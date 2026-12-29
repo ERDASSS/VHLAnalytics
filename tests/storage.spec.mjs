@@ -73,3 +73,39 @@ test('GitHub OIDC отправляет только файлы сайта, гл�
   expect(full.every(line=>line.startsWith(prefix))).toBe(true)
   expect(new Set(full).size).toBe(full.length)
 })
+
+test('После таймаута IAM повторяем обмен и сверяем JSON без токена',()=>{
+  const scenario=`
+    import assert from 'node:assert/strict'
+    let attempts=0, uploaded
+    globalThis.fetch=async (url,options)=>{
+      const {hostname,pathname}=new URL(url)
+      if(hostname==='issuer.example') return Response.json({value:'example-oidc'})
+      if(hostname==='auth.yandex.cloud'){
+        if(++attempts===1) throw new TypeError('timeout')
+        return Response.json({access_token:'example-iam'})
+      }
+      if(hostname==='storage.yandexcloud.net'){
+        assert.equal(pathname,'/yugra-dry-run/league.json')
+        assert.equal(options.headers.Authorization,'Bearer example-iam')
+        assert.equal(options.method,'PUT')
+        uploaded=options.body
+        return new Response(null)
+      }
+      assert.equal(hostname,'yugra-dry-run.website.yandexcloud.net')
+      assert.equal(pathname,'/league.json')
+      assert.equal(options.headers?.Authorization,undefined)
+      return new Response(uploaded)
+    }
+    process.argv.push('--oidc','--data-only','--verify-public')
+    await import('./scripts/deploy.mjs')
+    assert.equal(attempts,2)
+    assert.ok(uploaded.length)
+  `
+  const result=execFileSync(process.execPath,['--input-type=module','-e',scenario],{
+    env:{...process.env,FORCE_COLOR:'0',BUCKET:'yugra-dry-run',GITHUB_REPOSITORY:'example/test',
+      ACTIONS_ID_TOKEN_REQUEST_URL:'https://issuer.example/',ACTIONS_ID_TOKEN_REQUEST_TOKEN:'example',
+      YC_SERVICE_ACCOUNT_ID:'example'},encoding:'utf8',stdio:'pipe'
+  })
+  expect(result).toContain('Проверено файлов на сайте: 1')
+})

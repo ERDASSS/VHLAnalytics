@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { access, readFile, readdir } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
 
 const { BUCKET, S3_ENDPOINT } = process.env
 const aws = process.argv.includes('--aws')
@@ -33,15 +34,14 @@ async function iamToken() {
   }
   const url = new URL(ACTIONS_ID_TOKEN_REQUEST_URL)
   url.searchParams.set('audience', 'https://github.com/' + GITHUB_REPOSITORY)
-  const github = await fetch(url, {
-    headers: { Authorization: 'Bearer ' + ACTIONS_ID_TOKEN_REQUEST_TOKEN },
-    redirect: 'error', signal: AbortSignal.timeout(30000)
+  const github = await request(url, {
+    headers: { Authorization: 'Bearer ' + ACTIONS_ID_TOKEN_REQUEST_TOKEN }
   })
   if (!github.ok) throw Error('GitHub OIDC HTTP ' + github.status)
   const { value } = await github.json()
   if (!value) throw Error('GitHub не вернул токен OIDC')
-  const yc = await fetch('https://auth.yandex.cloud/oauth/token', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
+  const yc = await request('https://auth.yandex.cloud/oauth/token', {
+    method: 'POST',
     body: new URLSearchParams({
       grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
       requested_token_type: 'urn:ietf:params:oauth:token-type:access_token',
@@ -65,14 +65,18 @@ async function request(url, options) {
       await response.body?.cancel()
       if (![408,429].includes(response.status) && response.status<500) return response
       if (attempt===3) return response
+      console.warn('HTTP',response.status,new URL(url).hostname,'— повтор запроса')
     } catch (error) {
       if (attempt===3) throw error
+      console.warn('Сбой соединения с',new URL(url).hostname,'— повтор запроса')
     }
     await delay(1000 * attempt)
   }
 }
 
 async function publishSite() {
+  // Give IPv4 time to connect before switching to IPv6 on hosted runners.
+  setDefaultAutoSelectFamilyAttemptTimeout(3000)
   // Read the complete release before replacing any live objects.
   const release = []
   for (const [file,type] of files) {
