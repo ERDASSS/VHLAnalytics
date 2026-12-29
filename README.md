@@ -56,7 +56,8 @@ npm run deploy
 
 Для подключения другого бакета или репозитория выполните следующие шаги.
 
-1. Создайте отдельный сервисный аккаунт без ролей на каталог. В [политике бакета](https://yandex.cloud/ru/docs/storage/operations/buckets/policy) разрешите ему `s3:PutObject` по HTTPS на файлы из [deploy.mjs](scripts/deploy.mjs) и `logos/*`. При добавлении файлов обновляйте список разрешённых объектов.
+1. Создайте отдельный сервисный аккаунт без ролей на каталог. В [политике бакета](https://yandex.cloud/ru/docs/storage/operations/buckets/policy) сохраните доступ владельца к бакету и объектам. Для сервисного аккаунта разрешите только `s3:PutObject` по HTTPS на файлы из [deploy.mjs](scripts/deploy.mjs) и `logos/*`. Явно запретите ему чтение, листинг и удаление. При добавлении файлов обновляйте список разрешённых объектов.
+   Для записи также нужна [роль `storage.uploader`](https://yandex.cloud/ru/docs/storage/security/) на этот бакет. Сама роль даёт чтение, просмотр списка и перезапись всех объектов. Ограничения задаёт политика. Проверьте под сервисным аккаунтом, что запись эмблемы проходит, а чтение объекта и списка возвращает 403. Перед снятием политики отзовите роль.
 2. Настройте [федерацию сервисных аккаунтов](https://yandex.cloud/ru/docs/iam/tutorials/wlif-github-integration) для GitHub с audience `https://github.com/ВЛАДЕЛЕЦ/РЕПОЗИТОРИЙ`. Привяжите к аккаунту только [subject ветки main](https://docs.github.com/en/actions/reference/security/oidc), учитывая идентификаторы владельца и репозитория при включённом immutable subject.
 3. В Settings → Secrets and variables → Actions → Variables задайте `YC_SERVICE_ACCOUNT_ID` и `VHL_BUCKET`. Без любой из этих переменных задание пропускается. GitHub получает временный токен через OIDC. Статические ключи не нужны.
 
