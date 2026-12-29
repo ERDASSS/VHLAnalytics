@@ -23,15 +23,31 @@ function leaveClub() {
   clubPage.replaceChildren()
 }
 function changeClubSeason(next:Season) {
+  if (!activeTeam) { location.hash = 'leaders/' + next.id; return }
   const other = next.teams.find(t=>t.name===activeTeam?.name)
   if (other) location.hash = clubHref(other,clubSection,next)
 }
 function routeClub() {
   const [,id,code,section] = location.hash.split('/')
   const next = seasons.find(s=>s.id===id)
+  if (next && location.hash === '#leaders/' + next.id) {
+    leaveClub()
+    if (season !== next) pair = [0,1]
+    season = next
+    select.value = String(seasons.indexOf(next))
+    document.title = `Лидеры лиги · ${season.label} | Хоккейная Югра`
+    each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
+    each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view==='leaders')))
+    el('#club-title').hidden = clubPage.hidden = false
+    el('#club-title').innerHTML = `<h1>Лидеры лиги</h1><p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
+    el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/players/${season.id}/`
+    statsPage(null,clubPage)
+    window.scrollTo(0,0)
+    return
+  }
   const t = next?.teams.find(team=>team.code===code)
   if (!location.hash.startsWith('#club/') || !next || !t) {
-    if (activeTeam) { leaveClub(); render() }
+    if (!clubPage.hidden) { leaveClub(); render() }
     return
   }
   const changed = activeTeam !== t
@@ -276,33 +292,91 @@ function statNumber(p:Player,key:number) {
   return v??0
 }
 const preferLow = (goalie:boolean,k:number) => (goalie?[2,5,8,12]:[6,7]).includes(k)
-function eligible(players:Player[],key:number,minimum:number,goalie:boolean) {
+function eligible<T extends Player>(players:T[],key:number,minimum:number,goalie:boolean) {
   const direction=preferLow(goalie,key)?1:-1
   return players.filter(p=>Number(p.stats?.[0])>=minimum && p.stats?.[key]!=null)
     .sort((a,b)=>direction*(statNumber(a,key)-statNumber(b,key)) || statNumber(b,0)-statNumber(a,0) || a.name.localeCompare(b.name,'ru'))
 }
-function statsPage(t:Team,root:HTMLElement) {
+type RatedPlayer = Player & {clubs:Team[]}
+
+// Combine stints before applying the minimum number of games or comparing players.
+function leaguePlayers(teams:Team[]):RatedPlayer[] {
+  const groups = new Map<string,RatedPlayer[]>()
+  for (const team of teams) for (const player of team.players) {
+    if (!player.stats || !player.stats[0]) continue
+    const group = groups.get(player.id) ?? []
+    group.push({...player, clubs:[team]})
+    groups.set(player.id,group)
+  }
+  return [...groups.values()].map(group=>{
+    if (group.length===1) return group[0]
+    group.sort((a,b)=>Number(!!b.active)-Number(!!a.active) || statNumber(b,0)-statNumber(a,0))
+    const player = group[0]
+    const sum = (i:number)=>group.reduce((total,p)=>total+statNumber(p,i),0)
+    const weighted = (i:number)=>group.reduce((total,p)=>total+statNumber(p,i)*statNumber(p,0),0)/sum(0)
+    const rate = (n:number,d:number,digits=1)=>d ? Number((n/d).toFixed(digits)) : null
+    const minutes = (s:number)=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+    const stats:NonNullable<Player['stats']> = player.stats!.map((_,i)=>sum(i))
+    if (player.role) {
+      stats[15]=rate(100*sum(1),sum(14))
+      stats[16]=sum(14)?rate(sum(14),sum(0)):null
+      stats[19]=rate(100*sum(18),sum(17))
+      stats[20]=minutes(Math.round(weighted(20)))
+      stats[21]=Number(weighted(21).toFixed(1))
+    } else {
+      stats[7]=rate(100*sum(6),sum(4))
+      stats[8]=rate(3600*sum(5),sum(13),2)
+      stats[13]=minutes(sum(13))
+    }
+    return {...player,stats,clubs:group.flatMap(p=>p.clubs)}
+  })
+}
+
+function statsPage(t:Team|null,root:HTMLElement) {
+  const pool = t ? t.players.map(p=>({...p,clubs:[t]})) : leaguePlayers(season.teams)
+  const teamNames = (p:RatedPlayer)=>p.clubs.map(c=>c.name).join(' · ')
+  const source = `https://vhlru.ru/stats/players/${season.id}/${t?'all/'+t.code+'/':''}`
+  const played = t ? t.all.games : Math.max(...season.teams.map(team=>team.all.games))
   root.innerHTML=`<article class="panel box"><div class="box-title"><h2>Рейтинг игроков</h2>
     <div class="club-controls">
       <select aria-label="Амплуа" id="role"><option>Все полевые</option><option>Защитники</option><option>Нападающие</option><option>Вратари</option></select>
       <select aria-label="Показатель" id="metric"></select>
-      <select aria-label="Минимум матчей" id="minimum">${[1,5,10,20].map(n=>`<option value="${n}" ${n===5&&t.all.games>=5?'selected':''}>От ${n} ${n===1?'матча':'матчей'}</option>`).join('')}</select>
+      <select aria-label="Минимум матчей" id="minimum">${[1,5,10,20].map(n=>`<option value="${n}" ${n===5&&played>=5?'selected':''}>От ${n} ${n===1?'матча':'матчей'}</option>`).join('')}</select>
     </div></div>
     <div id="ratings"></div></article>
-    <article class="panel all-players"><div class="box-title"><h2>Статистика за клуб</h2>
-      ${externalLink(`https://vhlru.ru/stats/players/${season.id}/all/${t.code}/`,'Источник ВХЛ ↗')}</div>
-      <small>Участники сезона с выбранным амплуа, включая покинувших клуб. Минимум матчей применяется только к рейтингу.</small>
+    <article class="panel all-players ${t?'':'league-table'}"><div class="box-title"><h2>${t?'Статистика за клуб':'Статистика игроков лиги'}</h2>
+      ${t?'':'<label class="search">'+icon('search')+'<input type="search" id="find-player" placeholder="Игрок или клуб" aria-label="Игрок или клуб"></label>'}
+      ${externalLink(source,'Источник ВХЛ ↗')}</div>
+      <small>${t?'Участники сезона с выбранным амплуа, включая покинувших клуб. Минимум матчей применяется только к рейтингу.':
+        'Учитываются матчи за все клубы сезона. После перехода среднее время на льду и число смен рассчитаны по клубным средним с учётом числа игр.'}</small>
       <div class="scroll"><table aria-label="Статистика игроков"><thead></thead><tbody></tbody></table></div>
+      ${t?'':'<div class="player-count"><small role="status"></small><button type="button" class="primary">Показать ещё</button></div>'}
       <details><summary>Обозначения столбцов</summary><dl></dl></details></article>`
   const role=el<HTMLSelectElement>('#role'),metric=el<HTMLSelectElement>('#metric'),minimum=el<HTMLSelectElement>('#minimum')
   let key=3,ascending=false
   const isGoalie=()=>role.selectedIndex===3
   const fields=()=>isGoalie()?goalieStats:fieldStats
-  const players=()=>t.players.filter(p=>p.stats && (role.selectedIndex===0?p.role!==0:p.role===role.selectedIndex%3))
+  const players=()=>pool.filter(p=>p.stats && (role.selectedIndex===0?p.role!==0:p.role===role.selectedIndex%3))
+  const search = root.querySelector<HTMLInputElement>('#find-player')
+  const normalize = (s:string)=>s.toLowerCase().replaceAll('ё','е')
+  function leagueGroup(list:RatedPlayer[],k:number,best:boolean) {
+    const order = best ? list : [...list].sort((a,b)=>
+      (preferLow(isGoalie(),k)?-1:1)*(statNumber(a,k)-statNumber(b,k)))
+    const count=Math.min(3,Math.floor(order.length/2))
+    const cutoff = statNumber(order[count-1],k)
+    const entries = order.filter((p,i)=>i<count || statNumber(p,k)===cutoff)
+    const line = (p:RatedPlayer)=>externalLink(playerLink(p),
+      `${face(p.clubs[0],p)}<span>${h(p.name)}<small>${h(teamNames(p))} · И ${p.stats![0]}</small></span><b>${valueOfStat(p,k)}</b>`,'leader-line')
+    return `<div class="rank-group league-group">
+      <h3 class="${best?'positive':'negative'}">${best?'Лучшие':'Худшие'} · ${fields()[k][1]}</h3>
+      ${entries.slice(0,count).map(line).join('')}
+      ${entries.length>count?`<details><summary>Ещё ${entries.length-count} с тем же результатом</summary>${entries.slice(count).map(line).join('')}</details>`:''}</div>`
+  }
   function ranking() {
     const k=+metric.value
     const list=eligible(players(),k,+minimum.value,isGoalie())
     const rankBox=(best:boolean)=>{
+      if (!t) return leagueGroup(list,k,best)
       const extreme=best?list[0]:list.at(-1)!
       const ties=list.filter(p=>statNumber(p,k)===statNumber(extreme,k))
       return `<div class="rank-group"><h3 class="${best?'positive':'negative'}">${best?'Лучший':'Худший'} показатель · ${valueOfStat(extreme,k)}</h3>
@@ -315,19 +389,30 @@ function statsPage(t:Team,root:HTMLElement) {
         `<p>У всех одинаковый результат · ${valueOfStat(list[0],k)}</p>`:
         `<div class="rating-pair">${rankBox(true)}${rankBox(false)}</div>`)
   }
-  function statsTable() {
-    const all=players()
+  function statsTable(limit=50) {
+    const all=players().filter(p=>t || statNumber(p,0)>=+minimum.value)
     const headers=fields()
     all.sort((a,b)=>{
       if(key===-1) return (ascending?1:-1)*a.name.localeCompare(b.name,'ru')
       const missing=Number(a.stats![key]==null)-Number(b.stats![key]==null)
-      return missing || (ascending?1:-1)*(statNumber(a,key)-statNumber(b,key))
+      return missing || (ascending?1:-1)*(statNumber(a,key)-statNumber(b,key)) ||
+        statNumber(b,0)-statNumber(a,0) || a.name.localeCompare(b.name,'ru')
     })
     const column=(i:number,label:string,title:string)=>`<th ${i===key?`aria-sort="${ascending?'ascending':'descending'}"`:''}>
       <button title="${title}" data-player-sort="${i}">${label}${i===key?icon('arrow'):''}</button></th>`
     el('.all-players thead').innerHTML=`<tr>${column(-1,'Игрок','Фамилия и имя')}${headers.map(([abbr,title],i)=>column(i,abbr,title)).join('')}</tr>`
-    el('.all-players tbody').innerHTML=all.map(p=>`<tr><td>${externalLink(playerLink(p),`<small>${h(p.number)}</small> ${h(p.name)}`)}</td>
+    const q=normalize(search?.value.trim()??'')
+    const results=all.map((p,i)=>({p,i})).filter(({p})=>!q || normalize(p.name+' '+teamNames(p)).includes(q))
+    const shown=t?results:results.slice(0,limit)
+    el('.all-players tbody').innerHTML=shown.map(({p,i})=>`<tr><td>${externalLink(playerLink(p),`<small>${t?h(p.number):i+1}</small> ${h(p.name)}`)}
+      ${t?'':`<div class="player-clubs">${p.clubs.map(c=>`<a href="${clubHref(c,'players')}">${h(c.name)}</a>`).join(' · ')}</div>`}</td>
       ${headers.map(([,title],i)=>`<td title="${title}" class="${i===key?'sorted':''}">${valueOfStat(p,i)}</td>`).join('')}</tr>`).join('')
+    if (!t) {
+      el('.player-count small').textContent=results.length ? `Показано ${shown.length} из ${results.length}` : 'Игроки не найдены'
+      const more=el('.player-count button')
+      more.hidden=shown.length>=results.length
+      more.onclick=()=>statsTable(limit+50)
+    }
     el('.all-players dl').innerHTML=headers.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
     each('[data-player-sort]',b=>b.onclick=()=>{
       const next=Number(b.dataset.playerSort)
@@ -346,13 +431,15 @@ function statsPage(t:Team,root:HTMLElement) {
     scroll.scrollLeft=Math.max(0,sorted.offsetLeft+sorted.offsetWidth-scroll.clientWidth+18)
   }
   function changeRole() {
-    const categories=isGoalie()?[7,8,11,1,6,12]:[3,1,2,4,7,9,10,12,14,15,19,22,23]
+    const first=isGoalie()?7:3
+    const categories=[first,...fields().map((_,i)=>i).filter(i=>i!==first)]
     metric.innerHTML=categories.map(i=>`<option value="${i}">${fields()[i][1]}</option>`).join('')
     refresh()
   }
   role.onchange=changeRole
   metric.onchange=refresh
-  minimum.onchange=ranking
+  minimum.onchange=t?ranking:refresh
+  if(search) search.oninput=()=>statsTable()
   changeRole()
 }
 // Both deferred scripts are now ready, including direct links to a club.

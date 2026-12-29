@@ -155,14 +155,14 @@ function table() {
   const showForm = category === 0
   const keys: Key[] = compact.matches && showForm
     ? ['games','points','lostPoints','diff','w','otw','sw','sl','otl','l','gf','ga'] : tabs[category].keys
-  el('#listing thead').innerHTML = `<tr>${head('rank')}${head('name')}${keys.map(head).join('')}
+  el('#listing thead').innerHTML = `<tr><th scope="col" class="rank" title="${order==='points'?columns.rank[1]:'Номер строки'}">№</th>${head('name')}${keys.map(head).join('')}
     ${showForm?'<th title="Последние пять матчей, последний справа">Форма</th>':''}<th aria-label="Избранное"></th></tr>`
-  el('#listing tbody').innerHTML = teams.map(({team:t,index,stats:s}) => {
+  el('#listing tbody').innerHTML = teams.map(({team:t,index,stats:s},row) => {
     const fav = favorites.has(t.name)
     const name = escapeHtml(t.name)
     const label = (fav ? 'Убрать из избранного' : 'В избранное') + ' · ' + name
     return `<tr data-team="${index}"${t.name === 'Югра' ? ' class="yugra"' : ''}>
-      <td class="rank">${s.rank}</td>
+      <td class="rank">${order==='points'?s.rank:row+1}</td>
       <td class="name"><a href="#club/${season.id}/${t.code}">${logo(t)}<span>${name}</span></a></td>
       ${keys.map(key => `<td class="${key} ${key===order?'sorted':''} ${key==='diff'||key==='net' ? s[key]>0?'positive':s[key]<0?'negative':'':''}">${format(key,s[key])}</td>`).join('')}
       ${showForm?`<td><div class="form">${form(t)}</div></td>`:''}
@@ -213,6 +213,10 @@ function comparison() {
   })
 }
 function navigate(page: string) {
+  if (page === 'leaders') {
+    location.hash = 'leaders/' + season.id
+    return
+  }
   if (!el('#club').hidden) {
     leaveClub()
     location.hash = ''
@@ -223,9 +227,9 @@ function navigate(page: string) {
 }
 function exportCsv() {
   const keys = tabs[category].keys
-  const rows = visibleTeams().map(({stats,team}) => {
+  const rows = visibleTeams().map(({stats,team},row) => {
     const name = /^[=+@-]/.test(team.name) ? "'" + team.name : team.name
-    return [String(stats.rank),name,...keys.map(k => format(k,stats[k]))]
+    return [String(order==='points'?stats.rank:row+1),name,...keys.map(k => format(k,stats[k]))]
   })
   rows.unshift(['№','Клуб',...keys.map(k => columns[k][1])])
   const text = rows.map(row => row.map(cell => '"' + cell.replaceAll('"','""') + '"').join(';')).join('\r\n')
@@ -263,7 +267,7 @@ each('[data-category]', b => b.onclick = () => {
   if (category === 2) venue = 'all'
   order = tabs[category].sort
   asc = lower.includes(order)
-  el('.scroll').scrollLeft = 0
+  el('#listing .scroll').scrollLeft = 0
   render()
 })
 each('[data-venue]', b => b.onclick = () => { venue = b.dataset.venue as Venue; render() })
@@ -289,8 +293,8 @@ el('main').onclick = event => {
 query.oninput = table
 el('#csv').onclick = exportCsv
 el('#legend').onclick = () => show(`<h2 id="modal-title">Обозначения</h2>
-  <dl>${(['rank', ...tabs[category].keys] as Key[]).map(k => `<dt>${columns[k][0]}</dt><dd>${columns[k][1]}</dd>`).join('')}</dl>
-  <small>Нажмите на заголовок столбца для сортировки. Номер места сохраняется по таблице ВХЛ.</small>`)
+  <dl><dt>№</dt><dd>${order==='points'?columns.rank[1]:'Номер строки'}</dd>${tabs[category].keys.map(k => `<dt>${columns[k][0]}</dt><dd>${columns[k][1]}</dd>`).join('')}</dl>
+  <small>При сортировке по очкам показано место по данным ВХЛ. При любой другой сортировке строки нумеруются с единицы.</small>`)
 el('.close').onclick = () => modal.close()
 modal.onclick = e => { if (e.target === modal) modal.close() }
 

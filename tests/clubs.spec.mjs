@@ -77,7 +77,77 @@ test('Потерянные очки по каждому клубу, месту �
   await page.locator('#csv').click()
   const [header, firstRow] = (await readFile(await (await download).path(),'utf8')).split('\r\n')
   expect(header).toContain('"Очки";"Потерянные очки"')
+  expect(firstRow.split(';')[0]).toBe('"1"')
   expect(firstRow.split(';').at(-1)).toBe(`"${sorted[0]}"`)
+})
+
+test('Нумерация видимых строк и возврат мест при сортировке по очкам',async({page})=>{
+  for (const selector of ['.name','.w','.lostPoints','.lostPoints']) {
+    await page.locator('th'+selector+' button').click()
+    await expect(page.locator('tbody .rank')).toHaveText(current.teams.map((_,i)=>String(i+1)))
+  }
+  const team=current.teams.find(t=>t.all.rank>1 && t.name==='Югра')??current.teams.at(-1)
+  await page.locator('#query').fill(team.name)
+  const rank=page.locator('tr').filter({has:page.getByText(team.name,{exact:true})}).locator('.rank')
+  await expect(page.locator('td.rank').first()).toHaveText('1')
+  await page.locator('th.points button').click()
+  await expect(rank).toHaveText(String(team.all.rank))
+  await page.locator('#query').clear()
+  await page.getByText('Спецбригады',{exact:true}).click()
+  await expect(page.locator('tbody .rank')).toHaveText(current.teams.map((_,i)=>String(i+1)))
+})
+
+test('Лидеры лиги за два сезона, поиск, переходы и фильтры',async({page})=>{
+  await page.getByRole('button',{name:'Лидеры лиги'}).click()
+  await expect(page).toHaveURL(new RegExp('#leaders/'+current.id+'$'))
+  await page.reload()
+  for(const [index,s] of seasons.entries()){
+    await page.locator('#season').selectOption(String(index))
+    await expect(page).toHaveURL(new RegExp('#leaders/'+s.id+'$'))
+    await page.locator('#role').selectOption({index:0})
+    await page.locator('#minimum').selectOption('1')
+    await expect(page.locator('#metric option')).toHaveCount(24)
+    const groups=new Map()
+    for (const team of s.teams) for(const p of team.players) {
+      if(!p.stats?.[0]) continue
+      if(!groups.has(p.id)) groups.set(p.id,[])
+      groups.get(p.id).push({...p,club:team.name})
+    }
+    const totals=(group,k)=>group.reduce((sum,p)=>sum+p.stats[k],0)
+    const skaters=[...groups.values()].filter(g=>g[0].role)
+    const points=skaters.map(g=>totals(g,3))
+    const scores=page.locator('.league-group > .leader-line b')
+    await expect(scores.first()).toHaveText(String(Math.max(...points)))
+    await expect(scores.nth(3)).toHaveText(String(Math.min(...points)))
+    await expect(page.locator('.player-count small')).toHaveText(`Показано 50 из ${skaters.length}`)
+    await page.locator('.player-count button').click()
+    await expect(page.locator('.league-table tbody tr')).toHaveCount(100)
+    const transferred=skaters.find(g=>g.length>1&&totals(g,14)>0)
+    if(transferred){
+      await page.locator('#find-player').fill(transferred[0].name)
+      const row=page.locator(`.league-table tr:has(a[href$="/players/${transferred[0].id}/"])`)
+      await expect(row).toHaveCount(1)
+      await expect(row.locator('.player-clubs a')).toHaveCount(transferred.length)
+      await expect(row.locator('td').nth(4)).toHaveText(String(totals(transferred,3)))
+      await expect(row.locator('td').nth(16)).toHaveText((100*totals(transferred,1)/totals(transferred,14)).toFixed(1).replace('.',',')+'%')
+      await page.locator('#find-player').clear()
+    }
+    await page.locator('#role').selectOption({index:3})
+    await expect(page.locator('#metric option')).toHaveCount(14)
+    await page.locator('#metric').selectOption('8')
+    await page.locator('#minimum').selectOption('5')
+    await expect(page.locator('#ratings')).toContainText('меньше')
+    await expect(page.locator('.league-table th[aria-sort]')).toHaveAttribute('aria-sort','ascending')
+    await expect(page.locator('.league-table')).not.toContainText(/undefined|NaN|Infinity/)
+    await page.setViewportSize({width:360,height:800})
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360)
+  }
+  await page.locator('.player-clubs a').first().click()
+  await expect(page.locator('.club-tabs')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('.league-table')).toBeVisible()
+  await page.locator('[data-view="clubs"]').click()
+  await expect(page.locator('#listing')).toBeVisible()
 })
 
 test('Сезоны, показатели и выгрузка', async ({page}) => {
