@@ -1,0 +1,30 @@
+name: Обновить статистику ВХЛ
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */2 * * *'
+permissions:
+  contents: read
+concurrency: vhl-publish
+jobs:
+  publish:
+    if: vars.VHL_BUCKET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run update
+      - run: npm test
+      - run: node scripts/deploy.mjs --aws
+        env:
+          BUCKET: ${{ vars.VHL_BUCKET }}
+          S3_ENDPOINT: ${{ vars.S3_ENDPOINT || 'https://storage.yandexcloud.net' }}
+          AWS_DEFAULT_REGION: ${{ vars.S3_REGION || 'ru-central1' }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Статистика клубов · ВХЛ Аналитика</title>
+  <meta name="description" content="Статистика клубов ВХЛ. Турнирная таблица, результаты матчей, игра в большинстве и меньшинстве, сравнение команд.">
+  <link rel="icon" href="puck.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="index.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="./index.html"><img src="puck.svg" alt="" width="45" height="38"><strong>ВХЛ</strong> Аналитика</a>
+      <nav aria-label="Разделы">
+        <button data-view="clubs"><i data-icon="shield"></i>Клубы</button>
+        <button data-view="compare"><i data-icon="compare"></i>Сравнение</button>
+        <button data-view="favorites"><i data-icon="star"></i>Избранное</button>
+      </nav>
+      <div class="tools">
+        <a href="https://vhlru.ru/" target="_blank" rel="noopener">Сайт ВХЛ <i data-icon="external"></i></a>
+        <button id="theme"></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>Статистика клубов</h1>
+        <div id="subtitle"></div>
+      </div>
+      <div class="season">
+        <label class="select"><i data-icon="calendar"></i><select id="season" aria-label="Сезон"></select><i data-icon="down"></i></label>
+        <div id="updated"></div>
+      </div>
+    </div>
+    <section id="leaders" aria-label="Лидеры сезона"></section>
+    <section id="listing" class="panel" aria-label="Таблица клубов">
+      <div class="sections">
+        <div id="tabs" role="group" aria-label="Статистика"></div>
+        <div class="actions">
+          <button id="legend" title="Обозначения" aria-label="Обозначения"><i data-icon="info"></i></button>
+          <button id="csv" title="Скачать CSV"><i data-icon="download"></i><span>Скачать CSV</span></button>
+        </div>
+      </div>
+      <div class="filters">
+        <div id="venue" role="group" aria-label="Место проведения">
+          <button data-venue="all">Все матчи</button>
+          <button data-venue="home">Дома</button>
+          <button data-venue="away">На выезде</button>
+        </div>
+        <label class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="Поиск клуба" aria-label="Поиск клуба"></label>
+      </div>
+      <div class="scroll"><table aria-label="Статистика клубов"><thead></thead><tbody></tbody></table></div>
+      <div id="empty" role="status" hidden></div>
+      <div class="hint"></div>
+    </section>
+    <section id="comparison" class="panel" hidden></section>
+  </main>
+  <footer class="wrap"><span>ВХЛ Аналитика · Независимый проект</span><span>Источник данных и эмблем — <a id="source" href="https://vhlru.ru/stats/teams/" target="_blank" rel="noopener">Всероссийская хоккейная лига</a></span></footer>
+  <dialog aria-labelledby="modal-title"><button class="close" aria-label="Закрыть"><i data-icon="close"></i></button><div id="details"></div></dialog>
+  <script type="application/json" id="data"><!-- snapshot --></script>
+</body>
+</html>
