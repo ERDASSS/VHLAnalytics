@@ -58,3 +58,18 @@ test('По расписанию выгружается только JSON',()=>{
   expect(output).toContain('dist/league.json s3://yugra-dry-run/league.json')
   expect(output).toContain('application/json')
 })
+
+test('GitHub OIDC отправляет только файлы сайта, главную страницу последней',()=>{
+  const plan=(...flags)=>execFileSync(process.execPath,[
+    'scripts/deploy.mjs','--oidc','--verify-public','--dry-run',...flags
+  ],{env:{...process.env,BUCKET:'yugra-dry-run'}, encoding:'utf8'}).trim().split(/\r?\n/)
+  const prefix='PUT https://storage.yandexcloud.net/yugra-dry-run/'
+  expect(plan('--data-only')).toEqual([prefix+'league.json'])
+  const full=plan()
+  expect(full.at(-1)).toBe(prefix+'index.html')
+  expect(full).toContain(prefix+'league.json')
+  expect(full).toContain(prefix+'snapshot.js')
+  expect(full.some(line=>line.startsWith(prefix+'logos/'))).toBe(true)
+  expect(full.every(line=>line.startsWith(prefix))).toBe(true)
+  expect(new Set(full).size).toBe(full.length)
+})

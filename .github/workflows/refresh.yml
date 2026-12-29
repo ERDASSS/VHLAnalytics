@@ -1,12 +1,21 @@
 name: Обновить статистику ВХЛ
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      data_only:
+        description: Обновить только статистику (league.json)
+        type: boolean
+        default: false
   schedule:
     - cron: '17,47 * * * *'
 permissions:
   contents: read
   id-token: write
-concurrency: vhl-publish
+concurrency:
+  group: vhl-publish
+  queue: max
 jobs:
   publish:
     if: github.ref == 'refs/heads/main' && vars.VHL_BUCKET != '' && vars.YC_SERVICE_ACCOUNT_ID != ''
@@ -23,8 +32,8 @@ jobs:
       - run: npm ci
       - run: npm run update
       - run: npm test
-      - name: Опубликовать статистику по расписанию или весь сайт при ручном запуске
-        run: node scripts/deploy.mjs --oidc ${{ github.event_name == 'schedule' && '--data-only' || '' }}
+      - name: Загрузить проверенную сборку и сверить опубликованные файлы
+        run: node scripts/deploy.mjs --oidc --verify-public ${{ (github.event_name == 'schedule' || inputs.data_only == true) && '--data-only' || '' }}
         env:
           BUCKET: ${{ vars.VHL_BUCKET }}
           YC_SERVICE_ACCOUNT_ID: ${{ vars.YC_SERVICE_ACCOUNT_ID }}

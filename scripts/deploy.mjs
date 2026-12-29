@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process'
 import { access, readFile, readdir } from 'node:fs/promises'
+import { setTimeout as delay } from 'node:timers/promises'
 
 const { BUCKET, S3_ENDPOINT } = process.env
 const aws = process.argv.includes('--aws')
 const oidc = process.argv.includes('--oidc')
+const verifyPublic = process.argv.includes('--verify-public')
 const dry = process.argv.includes('--dry-run')
 const dataOnly = process.argv.includes('--data-only')
 if (!BUCKET || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(BUCKET)) {
@@ -54,30 +56,67 @@ async function iamToken() {
   return access_token
 }
 
-const token = oidc && !dry ? await iamToken() : null
-// Publish the entry page only after all assets are available.
-for (const [file, type] of files) {
-  if (dataOnly && file !== 'league.json') continue
-  await access('dist/' + file)
-  const cache = file === 'logos/' ? 'public,max-age=86400' : 'no-cache'
-  if (oidc) {
+// Only retry temporary failures. Never send the IAM token to the public website.
+async function request(url, options) {
+  for (let attempt=1; ; attempt++) {
+    try {
+      const response = await fetch(url, {...options, redirect:'error', signal:AbortSignal.timeout(30000)})
+      if (response.ok) return response
+      await response.body?.cancel()
+      if (![408,429].includes(response.status) && response.status<500) return response
+      if (attempt===3) return response
+    } catch (error) {
+      if (attempt===3) throw error
+    }
+    await delay(1000 * attempt)
+  }
+}
+
+async function publishSite() {
+  // Read the complete release before replacing any live objects.
+  const release = []
+  for (const [file,type] of files) {
+    if (dataOnly && file!=='league.json') continue
     const keys = file === 'logos/'
       ? (await readdir('dist/logos')).filter(name => /^\d+\.png$/.test(name)).map(name => file + name)
       : [file]
+    if (!keys.length) throw Error('Нет эмблем клубов')
     for (const key of keys) {
-      const url = `https://storage.yandexcloud.net/${BUCKET}/${key}`
-      console.log('PUT', url)
-      if (dry) continue
-      const response = await fetch(url, {
-        method: 'PUT', redirect: 'error', signal: AbortSignal.timeout(60000),
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': type, 'Cache-Control': cache },
-        body: await readFile('dist/' + key)
-      })
-      if (!response.ok) throw Error(`${key}: Object Storage HTTP ${response.status}`)
-      await response.body?.cancel()
+      const body = await readFile('dist/' + key)
+      if (!body.length) throw Error('Пустой файл ' + key)
+      release.push({key,type,body})
     }
-    continue
   }
+  const token = dry ? null : await iamToken()
+  for (const {key,type,body} of release) {
+    const url = `https://storage.yandexcloud.net/${BUCKET}/${key}`
+    console.log('PUT', url)
+    if (dry) continue
+    const cache = key.startsWith('logos/') ? 'public,max-age=86400' : 'no-cache'
+    const response = await request(url, {
+      method:'PUT', body,
+      headers: { Authorization:'Bearer ' + token, 'Content-Type':type, 'Cache-Control':cache }
+    })
+    if (!response.ok) throw Error(`${key}: Object Storage HTTP ${response.status}`)
+    await response.body?.cancel()
+  }
+  if (dry || !verifyPublic) return
+  for (const {key,body} of release) {
+    const path = key === 'index.html' ? '' : key
+    const response = await request(`https://${BUCKET}.website.yandexcloud.net/${path}`, {cache:'no-store'})
+    if (!response.ok || !body.equals(Buffer.from(await response.arrayBuffer()))) {
+      throw Error(`${key}: опубликованный файл не прошёл проверку, HTTP ${response.status}`)
+    }
+  }
+  console.log('Проверено файлов на сайте:', release.length)
+}
+
+if (oidc) await publishSite()
+// Publish the entry page only after all assets are available.
+else for (const [file, type] of files) {
+  if (dataOnly && file !== 'league.json') continue
+  await access('dist/' + file)
+  const cache = file === 'logos/' ? 'public,max-age=86400' : 'no-cache'
   const args = [...prefix, 's3','cp','dist/' + file, `s3://${BUCKET}/${file}`,
     '--no-follow-symlinks', '--content-type', type, '--cache-control', cache]
   if (file.endsWith('/')) args.push('--recursive')
