@@ -12,6 +12,7 @@ const el = <T extends HTMLElement = HTMLElement>(q: string) => document.querySel
 const each = (q: string, fn: (item: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(q).forEach(fn)
 const escapeHtml = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paths: Record<string,string> = {
+  chart:'M3 3v18h18M7 16v-4m5 4V5m5 11V9',
   star:'m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z',
   compare:'M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4',
   shield:'M12 2c3 2 6 3 9 3v6q0 7-9 11-9-4-9-11V5c3 0 6-1 9-3Z',
@@ -213,8 +214,8 @@ function comparison() {
   })
 }
 function navigate(page: string) {
-  if (page === 'leaders') {
-    location.hash = 'leaders/' + season.id
+  if (page === 'leaders' || page === 'analytics') {
+    location.hash = page + '/' + season.id
     return
   }
   if (!el('#club').hidden) {

@@ -15,6 +15,7 @@ const externalLink = (url:string,html:string,cls='') =>
   `<a class="${cls}" target="_blank" rel="noopener noreferrer" href="${h(url)}">${html}</a>`
 
 function leaveClub() {
+  closeLeagueMap()
   activeTeam = undefined
   document.title = leagueTitle
   el('#club-title').hidden = clubPage.hidden = true
@@ -23,25 +24,28 @@ function leaveClub() {
   clubPage.replaceChildren()
 }
 function changeClubSeason(next:Season) {
-  if (!activeTeam) { location.hash = 'leaders/' + next.id; return }
+  if (!activeTeam) { location.hash = location.hash.split('/')[0] + '/' + next.id; return }
   const other = next.teams.find(t=>t.name===activeTeam?.name)
   if (other) location.hash = clubHref(other,clubSection,next)
 }
 function routeClub() {
-  const [,id,code,section] = location.hash.split('/')
+  const [route,id,code,section] = location.hash.split('/')
   const next = seasons.find(s=>s.id===id)
-  if (next && location.hash === '#leaders/' + next.id) {
+  if (next && (route==='#leaders'||route==='#analytics') && !code) {
+    const analytics=route==='#analytics'
+    const title=analytics?'Аналитика лиги':'Лидеры лиги'
     leaveClub()
     if (season !== next) pair = [0,1]
     season = next
     select.value = String(seasons.indexOf(next))
-    document.title = `Лидеры лиги · ${season.label} | Хоккейная Югра`
+    document.title = `${title} · ${season.label} | Хоккейная Югра`
     each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
-    each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view==='leaders')))
+    each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view===route.slice(1))))
     el('#club-title').hidden = clubPage.hidden = false
-    el('#club-title').innerHTML = `<h1>Лидеры лиги</h1><p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
-    el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/players/${season.id}/`
-    statsPage(null,clubPage)
+    el('#club-title').innerHTML = `<h1>${title}</h1><p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
+    el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
+    if(analytics) leagueAnalytics(clubPage)
+    else statsPage(null,clubPage)
     window.scrollTo(0,0)
     return
   }
@@ -50,6 +54,7 @@ function routeClub() {
     if (!clubPage.hidden) { leaveClub(); render() }
     return
   }
+  closeLeagueMap()
   const changed = activeTeam !== t
   if (next !== season) pair = [0,1]
   season = next

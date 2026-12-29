@@ -1,0 +1,152 @@
+/* League navigation */
+@media(min-width:761px){
+  .bar,nav {gap:clamp(16px,2vw,30px)}
+}
+@media(min-width:761px) and (max-width:1160px){
+  .tools a {display:none}
+}
+@media(min-width:761px) and (max-width:1015px){
+  nav svg,.nav-long {display:none}
+  nav button {font-size:13px}
+}
+@media(min-width:761px) and (max-width:840px){
+  .brand img {width:75px}
+  .brand strong {font-size:29px}
+  .brand span {font-size:11px}
+  .bar,nav {gap:13px}
+}
+@media(max-width:650px){
+  .nav-long {display:none}
+  nav {height:61px}
+  nav button {flex-direction:column;gap:4px;font-size:clamp(10px,2.85vw,13px)}
+  nav svg {display:block;width:17px}
+}
+@media(min-width:651px) and (max-width:760px){
+  nav button {font-size:12px}
+}
+
+.strength,.meetings {font-variant-numeric:tabular-nums}
+.map-jump,#club .map-jump:hover {font-size:13px;color:var(--green);font-weight:650}
+.map-tabs {margin-bottom:20px}
+.map-tabs button {flex:1;white-space:nowrap;min-height:36px}
+.map-layout {display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:30px}
+#power-map {min-width:0}
+.map-y-title,.map-x-title {font-size:12px;font-weight:620;color:var(--sub)}
+.map-y-title {margin:0 0 15px 48px}
+.map-x-title {text-align:center;margin:35px 0 0 48px}
+.map-field {margin:0 18px 0 48px;position:relative;height:360px;background:var(--bg);border:1px solid var(--line);border-radius:8px;isolation:isolate}
+.map-field>span {position:absolute;font-size:11px;color:var(--sub)}
+.map-good {inset:0 0 calc(100% - var(--my)) var(--mx);background:#16ac7b18;border-radius:0 8px 0 0}
+.map-weak {inset:var(--my) calc(100% - var(--mx)) 0 0;background:#ee5c6e10;border-radius:0 0 0 8px}
+.map-horizontal {top:var(--my);width:100%;border-top:1px dashed var(--muted)}
+.map-vertical {left:var(--mx);height:100%;border-left:1px dashed var(--muted)}
+.map-ytop,.map-yavg,.map-ybottom {right:calc(100% + 9px);transform:translateY(-50%)}
+.map-ytop {top:0}
+.map-yavg {top:var(--my)}
+.map-ybottom {top:100%}
+.map-xstart,.map-xavg,.map-xend {top:calc(100% + 7px);transform:translateX(-50%)}
+.map-xstart {left:0}
+.map-xavg {left:var(--mx)}
+.map-xend {left:100%}
+.map-field :is(.map-xavg,.map-yavg) {color:var(--ink);font-weight:700}
+.map-link {position:absolute;transform-origin:left center;height:1px;background:var(--muted)}
+.map-link::before {content:"";position:absolute;top:-2px;left:-2px;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+.map-point {position:absolute;transform:translate(-50%,-50%);width:var(--diameter);height:var(--diameter);border-radius:50%;background:white;box-shadow:0 1px 5px #081e381c;border:1px solid #dce5eb;z-index:1}
+.map-point .logo {width:79%;height:79%;filter:none}
+.map-point.focus-yugra {border:2px solid var(--action);box-shadow:0 0 0 4px #0fbc8040;z-index:2}
+.map-point.inspected {z-index:3;outline:2px solid var(--blue);outline-offset:1px}
+.map-point.focus-yugra.inspected {outline-color:var(--green)}
+.map-point:focus-visible {outline:3px solid var(--blue);outline-offset:1px}
+.club-detail {background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:18px}
+.club-detail select {width:100%;font-weight:600}
+.map-id,.map-stat>div,.map-help,.matrix-legend,.matrix-legend span,#meetings-detail,.matrix-game,.matrix-scroll th a {display:flex;align-items:center}
+.map-id {gap:13px;padding:22px 0}
+.map-id .logo {width:54px;height:54px;background:white;border-radius:10px;padding:4px}
+.map-id b {font-size:18px;letter-spacing:-.4px;line-height:1.2}
+.map-id small {display:block;margin-top:3px}
+.map-stat {padding:15px 0;border-top:1px solid var(--line)}
+.map-stat>div {justify-content:space-between;margin:1px 0}
+.map-stat b {font-size:25px;letter-spacing:-.65px}
+.map-stat strong {font-size:14px}
+#map-details>a {display:inline-block;margin-top:8px;font-size:13px;font-weight:660;color:var(--green)}
+.map-help {justify-content:space-between;gap:15px;border-top:1px solid var(--line);margin-top:19px;padding-top:15px}
+.map-help small:last-child {text-align:right;max-width:52%}
+.meetings {margin-top:20px;scroll-margin-top:12px}
+.matrix-legend {gap:8px 20px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin:14px 0}
+.matrix-legend span {gap:6px}
+.matrix-legend i {width:11px;height:11px;border-radius:3px}
+#matrix .regular-win {background:#007650;color:white}
+#matrix .extra-win {background:#9eeacb;color:#074335}
+#matrix .extra-loss {background:#ffcf80;color:#6b3705}
+#matrix .regular-loss {background:#d94357;color:white}
+#matrix .future {background:var(--bg);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+#meetings-detail {border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:12px 15px;justify-content:space-between;gap:10px;min-height:61px;margin-bottom:12px}
+#meetings-detail>div {display:flex;gap:8px 30px;flex-wrap:wrap}
+.matrix-game {font-size:13px;gap:8px;font-weight:550}
+.matrix-game b {padding:0 5px;color:var(--green)}
+.matrix-game svg {width:14px;height:14px;color:var(--green)}
+.matrix-scroll {position:relative;max-height:min(65vh,635px);overflow:auto;border:1px solid var(--line);border-radius:9px;scroll-padding:48px 4px 4px 173px}
+.matrix-scroll table {table-layout:fixed;min-width:calc(169px + var(--clubs)*32px)}
+.matrix-scroll th,.matrix-scroll td,.matrix-scroll td:last-child {height:31px;min-width:0;width:auto;border:0;padding:1px}
+.matrix-scroll th {position:sticky;z-index:2;background:var(--surface);color:var(--ink)}
+.matrix-scroll thead th {top:0;height:44px;box-shadow:0 1px var(--line)}
+.matrix-scroll th:first-child {left:0;width:169px;text-align:left;box-shadow:1px 0 var(--line);padding-left:8px}
+.matrix-scroll thead th:first-child {z-index:3;color:var(--sub);font-size:11px}
+.matrix-scroll thead th:first-child span {float:right;margin-right:8px}
+.matrix-scroll .logo {width:24px;height:24px;vertical-align:middle}
+.matrix-scroll th a {gap:7px;letter-spacing:-.18px;font-size:12px}
+.matrix-scroll th a .logo {width:21px;height:21px}
+.matrix-scroll .ugra-axis {background:var(--soft);color:var(--green)}
+.matrix-scroll tr {cursor:auto}
+.matrix-scroll button {width:100%;height:100%;border-radius:4px;font-size:11px;line-height:1;font-weight:700}
+.matrix-scroll .matrix-selected,.matrix-scroll button:focus-visible {outline:2px solid var(--ink);outline-offset:0;position:relative}
+.matrix-scroll .matrix-col,.matrix-scroll .matrix-row th {background:var(--tint);box-shadow:inset 3px 0 var(--blue);color:var(--blue)}
+.matrix-scroll .matrix-col {box-shadow:inset 0 -3px var(--blue)}
+.same-club {color:var(--muted)}
+@media(max-width:980px){
+  .map-tabs {display:grid;grid-template-columns:repeat(3,1fr)}
+  .map-layout {grid-template-columns:minmax(0,1fr) 223px;gap:16px}
+  .club-detail {padding:12px}
+  .map-id .logo {width:43px;height:43px}
+  .map-id b {font-size:16px}
+  .map-id {gap:8px}
+}
+@media(max-width:760px){
+  .map-layout {display:block}
+  .map-tabs {margin-bottom:14px}
+  .map-field {height:330px;margin-left:40px}
+  .map-field>span {font-size:10px}
+  .map-y-title {margin-left:40px}
+  .map-ytop,.map-yavg,.map-ybottom {right:calc(100% + 5px)}
+  .club-detail {margin-top:12px}
+  #map-details {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+  .map-id,#map-details>a {grid-column:1/-1}
+  .map-id,.map-stat {padding:10px 0}
+  .map-stat b {font-size:19px}
+  .map-stat strong {font-size:11px}
+  .map-stat small {font-size:11px}
+  .map-help {display:block;margin-top:12px;padding-top:10px}
+  .map-help small {display:block}
+  .map-help small:last-child {margin-top:4px;text-align:left;max-width:none}
+  .map-jump {font-size:12px}
+  .matrix-scroll th:first-child {width:121px}
+  .matrix-scroll th a {font-size:11px;white-space:normal;line-height:1.12}
+  .matrix-scroll th a .logo {display:none}
+  .matrix-scroll thead th:first-child {font-size:10px}
+  .matrix-scroll {scroll-padding-left:125px;max-height:52vh}
+  .matrix-legend {gap:6px 12px;font-size:11px}
+  #meetings-detail {padding:9px 9px 29px;position:relative;min-height:85px}
+  #meetings-detail .map-jump {position:absolute;bottom:2px;right:9px;font-size:11px;min-height:25px}
+  .matrix-game,.matrix-game small {font-size:11px}
+  .matrix-game {gap:5px;flex-wrap:wrap}
+  .matrix-game b {padding:0}
+}
+@media(max-width:550px){
+  .map-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .map-tabs button {min-height:32px;font-size:11px}
+  .map-stat>div {flex-wrap:wrap;gap:4px}
+}
+@media(max-width:375px){
+  .map-stat>div {align-items:start;flex-direction:column}
+  .map-point .logo {font-size:10px}
+}
