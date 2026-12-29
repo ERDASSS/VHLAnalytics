@@ -4,7 +4,7 @@ type Player = {
 }
 const clubPage = el('#club')
 const leagueTitle = document.title
-const sections = {overview:'Обзор', games:'Матчи', roster:'Состав', players:'Статистика игроков', news:'Новости'}
+const sections = {overview:'Обзор', analytics:'Аналитика', games:'Матчи', roster:'Состав', players:'Статистика игроков', news:'Новости'}
 type Section = keyof typeof sections
 let activeTeam: Team | undefined
 let clubSection: Section = 'overview'
@@ -83,6 +83,7 @@ function routeClub() {
   const content = el('#club-content')
   switch(clubSection) {
     case 'overview': overview(t,content); break
+    case 'analytics': dynamicsPage(t,content); break
     case 'games': gamesPage(t,content); break
     case 'roster': rosterPage(t,content); break
     case 'players': statsPage(t,content); break
@@ -122,7 +123,7 @@ function overview(t:Team,root:HTMLElement) {
       ${games.slice(0,5).map(g=>gameLine(t,g,true)).join('')||'<p>Сезон ещё не начался.</p>'}
       ${future.length?`<h3>Ближайший матч${future[0].time?' · МСК':''}</h3>${gameLine(t,future[0],true)}`:''}
     </article>
-    <article class="panel box"><div class="box-title"><h2>Командные показатели</h2></div>
+    <article class="panel box"><div class="box-title"><h2>Командные показатели</h2><a href="${clubHref(t,'analytics')}">Аналитика →</a></div>
       <div class="splits"><strong>Матчи</strong><strong>И</strong><strong>Победы</strong><strong>Шайбы</strong><strong>Очки</strong>
       ${(['all','home','away'] as Venue[]).map((v,i)=>{
         const stats = metrics(t,v)

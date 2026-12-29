@@ -12,6 +12,10 @@ for (const season of data.seasons) {
   }
 }
 await cp('data/logos', 'dist/logos', { recursive: true })
+// Keep the deployed scripts at the same two object keys.
+await copyFile('out-tsc/index.js','dist/index.js')
+const clubScripts = await Promise.all(['dynamics','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+await writeFile('dist/club.js',clubScripts.join('\n;\n'))
 for (const name of ['style.css', 'club.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
 await copyFile('logo/yugra-ornament.svg', 'dist/yugra-ornament.svg')
 for (const lang of ['latin', 'cyrillic']) {
