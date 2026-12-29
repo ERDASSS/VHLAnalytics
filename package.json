@@ -6,7 +6,9 @@
   "scripts": {
     "build": "tsc && node scripts/build.mjs",
     "update": "node scripts/update.mjs",
+    "photos": "node scripts/portraits.mjs",
     "refresh": "npm run update && npm run build",
+    "publish:data": "npm run refresh && node scripts/deploy.mjs --data-only",
     "deploy": "npm run build && node scripts/deploy.mjs",
     "preview": "node scripts/preview.mjs",
     "test": "npm run build && playwright test"

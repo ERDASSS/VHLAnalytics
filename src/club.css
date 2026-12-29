@@ -1,0 +1,137 @@
+.back {display:inline-flex; font-size:13px; font-weight:550; color:#d5eee4; margin-bottom:13px}
+.back:hover {color:white}
+.club-id,.club-tabs,.club-kpi,.box-title,.position-labels,.axis,.club-controls,.role-total,.athlete,.article,.leader-line,.match-line a {display:flex;align-items:center}
+.club-id {gap:20px}
+.club-id .logo {width:86px;height:86px;padding:8px;background:white;border-radius:16px;filter:none}
+.club-id p {color:#daf2ea;margin:7px 0 0}
+.club-bar {margin-bottom:20px}
+.club-kpi {padding:24px 12px;gap:0}
+.club-kpi div {flex:1;text-align:center;border-right:1px solid var(--line);line-height:1.2}
+.club-kpi div:last-of-type {border:0}
+.club-kpi b {display:block;font-size:26px;margin-top:5px;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+.club-kpi small {font-weight:550;font-size:13px}
+#versus {width:auto;margin:0 12px;white-space:nowrap;font-size:13px;padding:13px 17px}
+.club-tabs {position:relative;overflow-x:auto;gap:32px;padding:0 24px;border-top:1px solid var(--line);scrollbar-width:thin}
+.club-tabs a {padding:16px 0 13px;border-bottom:3px solid transparent;color:var(--sub);font-weight:620;white-space:nowrap}
+.club-tabs a[aria-current],.club-tabs a:hover {color:var(--green);border-color:currentColor}
+.dashboard {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr);gap:20px}
+.box {padding:24px}
+.box-title,.role-total,.article,.axis {justify-content:space-between}
+.box-title {gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.box-title h2 {margin:0;font-size:20px;letter-spacing:-.5px}
+.box-title a,.box small a,#readout {color:var(--green);font-weight:630;font-size:13px}
+#club a:hover {color:var(--green)}
+#club h3 {margin:20px 0 10px}
+#club details {font-size:12px;color:var(--sub);margin-top:16px}
+#club summary {cursor:pointer;font-weight:600}
+#club details[open] summary {margin-bottom:8px}
+#readout {background:var(--soft);border-radius:7px;padding:6px 10px;font-variant-numeric:tabular-nums}
+.plot {margin:25px 0 14px;padding:0 3px 0 30px}
+.trace {position:relative;height:184px;color:var(--green)}
+.trace svg {width:100%;height:100%;overflow:visible;display:block;position:relative}
+.trace input {cursor:crosshair;opacity:0;position:absolute;inset:0;height:100%;margin:0}
+.trace:focus-within {outline:1px dashed currentColor;outline-offset:5px}
+.gridline {position:absolute;width:100%;left:0;border-top:1px dashed var(--input)}
+.gridline i {position:absolute;right:calc(100% + 12px);transform:translateY(-55%);font:500 11px Inter;color:var(--sub)}
+#marker {position:absolute;top:0;height:100%;border-left:1px dashed var(--green)}
+#marker i {position:absolute;left:0;transform:translate(-55%,-50%);border:2px solid var(--surface);background:var(--green);width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 4px #14b2832e}
+.axis {margin-top:11px;color:var(--sub);font-size:11px}
+.position-labels {font-size:12px;gap:20px;color:var(--sub);padding-top:14px;border-top:1px solid var(--line)}
+.position-labels b {font-weight:620;color:var(--text)}
+.position-labels span {margin-left:auto}
+.splits {display:grid;grid-template-columns:1.2fr .65fr 1fr 1fr .75fr;font-size:13px;text-align:right}
+.splits>* {padding:10px 0;border-bottom:1px solid var(--line)}
+.splits strong {color:var(--sub);font-weight:530;font-size:12px}
+.splits :nth-child(5n+1) {text-align:left}
+#club .summary {margin-bottom:0}
+.match-line {display:grid;grid-template-columns:minmax(95px,.55fr) 2fr .5fr 88px;gap:9px;min-height:53px;padding:7px 0;align-items:center;border-bottom:1px solid var(--line)}
+.match-line:last-child,.leader-line:last-child,.article:last-child {border-bottom:none}
+.match-line a {gap:12px;font-weight:600}
+.match-line a:last-child {justify-content:end;white-space:nowrap;gap:7px}
+.match-line a:last-child svg {color:var(--muted);width:14px}
+.scores .match-line {grid-template-columns:47px minmax(100px,1fr) 46px 72px;font-size:13px;min-height:44px}
+.scores .logo {width:25px;height:25px}
+.scores h3 {font-size:14px}
+.role-total,.leader-line,.article {border-bottom:1px solid var(--line);padding:13px 0;gap:13px;font-weight:600}
+.article small,.leader-line span>small:first-child,.athlete b {display:block}
+.article small {margin-bottom:4px}
+.article svg {color:var(--green)}
+.role-total b,.leader-line b {color:var(--green);font-size:19px;margin-left:auto}
+.face {display:grid;place-items:center;position:relative;width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;color:var(--green);background:var(--soft);font-size:14px;font-weight:740}
+.face img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;background:#eef3f6}
+.roster-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:12px}
+.athlete {border:1px solid var(--line);border-radius:10px;padding:10px;gap:13px}
+.athlete:hover {border-color:var(--green)}
+.athlete .face {width:78px;height:88px;border-radius:7px;font-size:22px}
+.athlete b {margin:4px 0;line-height:1.25}
+.club-controls {gap:9px;flex-wrap:wrap}
+.club-controls select,.club-controls input {padding:0 10px;height:38px;max-width:100%;border:1px solid var(--input);border-radius:8px;background:var(--surface);font-size:13px;color:var(--text)}
+.club-controls input:focus {border-color:var(--green)}
+.rating-pair {display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.rank-group .leader-line {padding:8px 0}
+.rank-group .leader-line small {margin-left:auto;white-space:nowrap}
+.all-players {margin-top:20px;padding:24px 0}
+.all-players>.box-title,.all-players>small,.all-players>details {margin-inline:24px}
+.all-players>small {display:block}
+.all-players .scroll {position:relative;margin-top:16px}
+.all-players table {font-size:13px}
+.all-players td {height:46px;font-size:13px}
+.all-players th:first-child,.all-players td:first-child {position:sticky;left:0;text-align:left;min-width:215px;padding-left:22px}
+.all-players th:first-child button {justify-content:start}
+.all-players td:first-child {background:var(--surface);box-shadow:1px 0 var(--line)}
+.all-players td:first-child small {display:inline-block;width:23px}
+.all-players td:last-child {width:auto}
+.all-players tr {cursor:auto}
+.all-players tbody tr:hover td:first-child {background:var(--soft)}
+@media(max-width:980px){
+  .dashboard {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .history,.dashboard .box:nth-child(3){grid-column:1/-1}
+  .dashboard .box:nth-child(3) {grid-row:3}
+  .box {padding:18px}
+  .club-kpi {flex-wrap:wrap;row-gap:16px}
+  #versus {padding:11px;font-size:12px}
+  .scores .match-line {grid-template-columns:42px 1fr 43px 58px;gap:5px}
+  .scores .match-line a {gap:5px}
+  .scores .match-line svg {display:none}
+}
+@media(max-width:760px){
+  .club-id {gap:13px}
+  .club-id .logo {width:65px;height:65px;border-radius:11px}
+  .club-id p {font-size:12px;margin:4px 0 0}
+  .club-id h1 {font-size:25px}
+  .club-kpi {padding:16px 5px}
+  .club-kpi div {flex:0 0 33.33%}
+  .club-kpi div:nth-child(3) {border:0}
+  .club-kpi small {font-size:11px}
+  .club-kpi b {font-size:21px}
+  #versus {width:100%}
+  .club-tabs {gap:8px 18px;padding:10px 15px;font-size:13px;flex-wrap:wrap}
+  .club-tabs a {padding:3px 0}
+  .dashboard,.rating-pair {display:flex;flex-direction:column;gap:13px}
+  .box,.all-players {padding:16px}
+  .box-title h2 {font-size:17px}
+  .club-bar {margin-bottom:13px}
+  .box-title a,.box-title strong,.match-line,.match-line small {font-size:11px}
+  .box-title {gap:8px}
+  .match-line,.scores .match-line {grid-template-columns:52px 1fr 38px 52px;font-size:12px;gap:4px}
+  .match-line .logo {width:21px;height:21px}
+  .match-line a {gap:6px}
+  .match-line svg {display:none}
+  .position-labels {gap:9px;font-size:11px}
+  #readout {padding:5px}
+  .plot {padding-left:22px}
+  .trace {height:150px}
+  .axis {font-size:10px}
+  .splits,.splits strong {font-size:11px}
+  .club-controls {width:100%}
+  .club-controls select {flex-grow:1;font-size:12px}
+  .all-players {padding-inline:0}
+  .all-players>.box-title,.all-players>small,.all-players>details {margin-inline:16px}
+  .all-players th:first-child,.all-players td:first-child {min-width:125px;max-width:125px;white-space:normal;padding-left:10px;font-size:12px}
+  .all-players td:first-child small {display:none}
+  .roster-grid {grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+}
+@media(max-width:380px){
+  .scores .logo,.match-line .logo {display:none}
+  .position-labels span {display:none}
+}

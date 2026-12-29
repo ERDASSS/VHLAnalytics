@@ -1,0 +1,359 @@
+type Player = {
+  id:string, name:string, role:number, number:string, birth?:string, country?:string,
+  active?:boolean, stats?:(number|string|null)[], photo?:string
+}
+const clubPage = el('#club')
+const leagueTitle = document.title
+const sections = {overview:'Обзор', games:'Матчи', roster:'Состав', players:'Статистика игроков', news:'Новости'}
+type Section = keyof typeof sections
+let activeTeam: Team | undefined
+let clubSection: Section = 'overview'
+const h = escapeHtml
+const clubHref = (t:Team, section:Section = 'overview', s=season) =>
+  `#club/${s.id}/${t.code}${section==='overview'?'':'/'+section}`
+const externalLink = (url:string,html:string,cls='') =>
+  `<a class="${cls}" target="_blank" rel="noopener noreferrer" href="${h(url)}">${html}</a>`
+
+function leaveClub() {
+  activeTeam = undefined
+  document.title = leagueTitle
+  el('#club-title').hidden = clubPage.hidden = true
+  el('#league-title').hidden = false
+  for (const option of select.options) option.disabled = false
+  clubPage.replaceChildren()
+}
+function changeClubSeason(next:Season) {
+  const other = next.teams.find(t=>t.name===activeTeam?.name)
+  if (other) location.hash = clubHref(other,clubSection,next)
+}
+function routeClub() {
+  const [,id,code,section] = location.hash.split('/')
+  const next = seasons.find(s=>s.id===id)
+  const t = next?.teams.find(team=>team.code===code)
+  if (!location.hash.startsWith('#club/') || !next || !t) {
+    if (activeTeam) { leaveClub(); render() }
+    return
+  }
+  const changed = activeTeam !== t
+  if (next !== season) pair = [0,1]
+  season = next
+  activeTeam = t
+  clubSection = Object.hasOwn(sections,section) ? section as Section : 'overview'
+  select.value = String(seasons.indexOf(season))
+  for (const option of select.options) option.disabled = !seasons[+option.value].teams.some(team=>team.name===t.name)
+  document.title = `${t.name} · ${sections[clubSection]} · ${season.label} | Хоккейная Югра`
+  each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
+  el('#club-title').hidden = clubPage.hidden = false
+  el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/players/${id}/all/${code}/`
+  each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view==='clubs')))
+  el('#club-title').innerHTML = `<a href="#" class="back">← К таблице</a>
+    <div class="club-id">${logo(t)}<div><h1>${h(t.name)}</h1><p>${h(t.city||'')} · Регулярный чемпионат</p></div></div>`
+  const summary:Key[] = ['rank','games','wins','points','lostPoints','diff']
+  const s = metrics(t,'all')
+  clubPage.innerHTML = `<div class="club-bar panel">
+    <div class="club-kpi">${summary.map((k,i)=>`<div><small>${['Место','Игры','Победы','Очки','Потеряно','Разница шайб'][i]}</small>
+      <b class="${k==='diff'?(s.diff>0?'positive':s.diff<0?'negative':''):''}">${format(k,s[k])}</b></div>`).join('')}
+      <button id="versus" class="primary">${icon('compare')}Сравнить с другим клубом</button>
+    </div>
+    <div class="club-tabs">${Object.entries(sections).map(([key,title])=>
+      `<a href="${clubHref(t,key as Section)}" ${key===clubSection?'aria-current="page"':''}>${title}</a>`).join('')}</div>
+    </div><div id="club-content"></div>`
+  el('#versus').onclick = () => {
+    const index = season.teams.indexOf(t)
+    pair = [index,index===0?1:0]
+    navigate('compare')
+    window.scrollTo(0,0)
+  }
+  const content = el('#club-content')
+  switch(clubSection) {
+    case 'overview': overview(t,content); break
+    case 'games': gamesPage(t,content); break
+    case 'roster': rosterPage(t,content); break
+    case 'players': statsPage(t,content); break
+    case 'news': content.innerHTML = newsPanel(t); break
+  }
+  if(changed) window.scrollTo(0,0)
+  else if (el('.club-tabs').getBoundingClientRect().top<0) el('.club-tabs').scrollIntoView()
+  const current = el('.club-tabs a[aria-current]')
+  el('.club-tabs').scrollLeft = current.offsetLeft - 20
+}
+
+function newsPanel(t:Team,limit=8) {
+  const articles = data.articles[t.name] || []
+  return `<article class="panel box news"><div class="box-title"><h2>Новости клуба</h2>
+    ${limit<8 ? `<a href="${clubHref(t,'news')}">Все новости →</a>` : externalLink('https://vhlru.ru/lenta/','Лента ВХЛ ↗')}</div>
+    <small>Последние упоминания в заголовках ВХЛ · Независимо от выбранного сезона</small>
+    ${articles.length ? articles.slice(0,limit).map(a=>externalLink('https://vhlru.ru/lenta/'+a.id+'/',
+      `<span><small>${h(a.date)}</small>${h(a.title)}</span>${icon('external')}`,'article')).join('') :
+      '<p>В последних публикациях ВХЛ упоминаний клуба нет.</p>'}</article>`
+}
+
+function overview(t:Team,root:HTMLElement) {
+  const games = matches(t,'all')
+  const s = metrics(t,'all')
+  const future = upcoming(t)
+  const ranks = t.ranks.filter((r):r is number=>r!==null)
+  root.innerHTML = `<div class="dashboard">
+    <article class="panel box history">
+      <div class="box-title"><h2>Место в таблице</h2><strong id="readout" aria-live="polite"></strong></div>
+      <div class="plot"></div>
+      <div class="position-labels"><b>Лучшее · ${ranks.length?Math.min(...ranks):'—'}</b>
+      <b>Худшее · ${ranks.length?Math.max(...ranks):'—'}</b><span>Из ${season.teams.length} клубов</span></div>
+      <details><summary>Как рассчитаны места</summary>На конец каждого игрового дня с первого матча клуба. При равенстве очков учитываются личные встречи, победы и шайбы по статье 18 регламента. При полном равенстве показано общее место. История расчётная, последняя точка взята из таблицы ВХЛ.</details>
+    </article>
+    <article class="panel box scores">
+      <div class="box-title"><h2>Последние матчи</h2><a href="${clubHref(t,'games')}">Все матчи →</a></div>
+      ${games.slice(0,5).map(g=>gameLine(t,g,true)).join('')||'<p>Сезон ещё не начался.</p>'}
+      ${future.length?`<h3>Ближайший матч${future[0].time?' · МСК':''}</h3>${gameLine(t,future[0],true)}`:''}
+    </article>
+    <article class="panel box"><div class="box-title"><h2>Командные показатели</h2></div>
+      <div class="splits"><strong>Матчи</strong><strong>И</strong><strong>Победы</strong><strong>Шайбы</strong><strong>Очки</strong>
+      ${(['all','home','away'] as Venue[]).map((v,i)=>{
+        const stats = metrics(t,v)
+        return `<b>${['Все','Дома','На выезде'][i]}</b><span>${stats.games}</span><span>${stats.wins}</span>
+          <span>${stats.gf}–${stats.ga}</span><b>${stats.points}</b>`
+      }).join('')}</div>
+      <div class="summary">${(['efficiency','clean','gfAvg','gaAvg','ppRate','pkRate','penalty','minAvg'] as Key[]).map(k=>
+        `<div><b>${format(k,s[k])}</b>${columns[k][1]}</div>`).join('')}</div>
+    </article>
+    <article class="panel box"><div class="box-title"><h2>Лидеры клуба</h2>
+      <a href="${clubHref(t,'players')}">Статистика →</a></div>
+      ${[3,1,2,4].map(k=>{
+        const players = eligible(t.players.filter(p=>p.role!==0),k,1,false)
+        if (!players.length) return ''
+        const p = players[0]
+        const tied = players.filter(other=>other.stats![k]===p.stats![k]).length
+        return externalLink(playerLink(p),`${face(t,p)}<span><small>${fieldStats[k][1]}</small>${h(p.name)}${tied>1?` <small>и ещё ${tied-1}</small>`:''}</span><b>${valueOfStat(p,k)}</b>`,'leader-line')
+      }).join('')}
+    </article>
+    ${newsPanel(t,3)}
+    <article class="panel box"><div class="box-title"><h2>Состав</h2><a href="${clubHref(t,'roster')}">Все игроки →</a></div>
+      ${t.coach?`<p><small>Главный тренер</small> ${h(t.coach)}</p>`:''}
+      ${roleNames.map((name,i)=>`<div class="role-total">${name} <b>${squad(t).filter(p=>p.role===i).length}</b></div>`).join('')}
+    </article>
+  </div>`
+  drawHistory(t)
+}
+
+function drawHistory(t:Team) {
+  const plot = el('.plot')
+  const first = t.ranks.findIndex(r=>r!==null)
+  if(first<0) { plot.textContent='График появится после первой игры'; return }
+  const ranks = t.ranks.slice(first) as number[]
+  const days = season.days.slice(first)
+  const last = ranks.length-1
+  const x = (i:number) => 1000*i/Math.max(1,last)
+  const y = (rank:number) => 240*(rank-1)/(season.teams.length-1)
+  const points = ranks.map((r,i)=>`${x(i).toFixed(2)},${y(r).toFixed(2)}`).join(' ')
+  const ticks = [...new Set([1,8,16,24,season.teams.length])].filter(r=>r<=season.teams.length)
+  plot.innerHTML = `<div class="trace">
+    ${ticks.map(r=>`<span class="gridline" style="top:${y(r)/2.4}%"><i>${r}</i></span>`).join('')}
+    <svg viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>
+      <polygon points="0,240 ${points} ${x(last)},240" fill="url(#wash)" stroke="none"/>
+      <polyline points="${points}" stroke-width="3" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div id="marker"><i></i></div>
+    <input type="range" min="0" max="${last}" value="${last}" aria-label="Игровой день">
+    </div><div class="axis">${Array.from({length:Math.min(5,last+1)},(_,i)=>{
+      const day = days[Math.round(last*i/Math.max(1,Math.min(last,4)))]
+      return `<span>${h(day.slice(0,6))}</span>`
+    }).join('')}</div>`
+  const control = el<HTMLInputElement>('.trace input')
+  const move = (i:number) => {
+    const text = `${days[i]} · ${ranks[i]}-е место`
+    el('#readout').textContent = text
+    el('#marker').style.left = x(i)/10+'%'
+    el('#marker i').style.top = y(ranks[i])/2.4+'%'
+    control.value = String(i)
+    control.setAttribute('aria-valuetext',text)
+  }
+  control.oninput = () => move(+control.value)
+  control.onpointermove = event => {
+    if(event.pointerType==='mouse') move(Math.max(0,Math.min(last,Math.round(last*event.offsetX/control.clientWidth))))
+  }
+  move(last)
+}
+
+const upcoming = (t:Team) => season.upcoming.filter(m=>m.home===t.name||m.away===t.name)
+function gameLine(t:Team,m:Game|Fixture,short=false) {
+  const home = t.name===m.home
+  const rival = season.teams.find(o=>o.name===(home?m.away:m.home))!
+  const played = 'a' in m
+  const label = played ? (won(t,m)?'Победа':'Поражение') : 'Начало по Москве'
+  const value = played ? `${home?m.a:m.b}:${home?m.b:m.a} ${h(m.extra)}` : h(m.time||(m.game?'Онлайн':'—'))
+  const url = played ? `https://vhlru.ru/report/${season.id}/?idgame=${m.game}` : `https://online.vhlru.ru/online/${m.game}.html`
+  const score = `<b class="${played ? won(t,m)?'positive':'negative':''}" title="${label}">${value}</b>`
+  return `<div class="match-line"><small>${h(short?m.day.slice(0,6):m.day)}</small>
+    <a href="${clubHref(rival)}">${logo(rival)}${h(rival.name)}</a><small>${home?'Дома':'Выезд'}</small>
+    ${m.game ? externalLink(url,score+icon('external')):score}</div>`
+}
+function gamesPage(t:Team,root:HTMLElement) {
+  const played = matches(t,'all'), future = upcoming(t)
+  root.innerHTML = `<article class="panel box"><div class="box-title"><h2>Матчи сезона</h2>
+    <div class="club-controls">
+    <select id="when" aria-label="Статус матча"><option>Все матчи (${played.length+future.length})</option>
+    <option>Сыграно (${played.length})</option><option>Предстоит (${future.length})</option></select>
+    <select id="where" aria-label="Площадка"><option>Все площадки</option><option>Дома</option><option>На выезде</option></select></div></div>
+    <small>Счёт со стороны клуба «${h(t.name)}». Время начала по Москве. Нажмите на счёт для перехода к протоколу.</small><div id="matches"></div></article>`
+  const when=el<HTMLSelectElement>('#when'), where=el<HTMLSelectElement>('#where')
+  function refresh() {
+    const filter = (m:Fixture|Game) => !where.selectedIndex || (m.home===t.name)===(where.selectedIndex===1)
+    const group = (title:string,rows:(Fixture|Game)[]) => rows.length ?
+      `<h3>${title} · ${rows.length}</h3>${rows.map(m=>gameLine(t,m)).join('')}` : ''
+    el('#matches').innerHTML = (when.selectedIndex!==1?group('Предстоящие',future.filter(filter)):'')+
+      (when.selectedIndex!==2?group('Результаты',played.filter(filter)):'') || '<p>Матчей по этим условиям нет.</p>'
+  }
+  when.onchange = where.onchange = refresh
+  refresh()
+}
+
+const roleNames = ['Вратари','Защитники','Нападающие']
+const roleLabel = ['Вратарь','Защитник','Нападающий']
+const playerLink = (p:Player) => `https://vhlru.ru/players/${p.id}/`
+function squad(t:Team) {
+  return t.players.some(p=>p.active) ? t.players.filter(p=>p.active) : t.players.filter(p=>p.stats?.[0])
+}
+function face(t:Team,p:Player) {
+  const initials = p.name.split(' ').slice(0,2).map(n=>n[0]).join('')
+  const url = p.photo || `https://img.khl.ru/teamplayers/${t.code}/${p.id}/320.jpg`
+  return `<span class="face">${h(initials)}<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${h(url)}"></span>`
+}
+clubPage.addEventListener('error',event=>{
+  const image = event.target
+  if (image instanceof HTMLImageElement && image.parentElement?.classList.contains('face')) image.remove()
+},true)
+function rosterPage(t:Team,root:HTMLElement) {
+  const current = t.players.some(p=>p.active)
+  const people = squad(t)
+  root.innerHTML = `<article class="panel box"><div class="box-title"><h2>${current?'Заявка клуба':'Играли в сезоне'} · ${people.length}</h2>
+    <div class="club-controls"><input type="search" aria-label="Поиск игрока" placeholder="Имя или номер" id="roster-search"></div>
+    </div><small>${t.coach?'Главный тренер — '+h(t.coach)+'. ':''}Карточка открывает профиль в ВХЛ. ${t.photoSource ? externalLink(t.photoSource,'Фото с сайта клуба ↗'):''}</small>
+    <div id="squad"></div></article>`
+  const search = el<HTMLInputElement>('#roster-search')
+  function refresh() {
+    const q = search.value.toLowerCase().trim().replaceAll('ё','е')
+    el('#squad').innerHTML = roleNames.map((name,i)=>{
+      const group = people.filter(p=>p.role===i && (p.name+' '+p.number).toLowerCase().replaceAll('ё','е').includes(q))
+        .sort((a,b)=>a.name.localeCompare(b.name,'ru'))
+      if (!group.length) return ''
+      return `<h3>${name} · ${group.length}</h3><div class="roster-grid">${group.map(p=>externalLink(playerLink(p),
+        `${face(t,p)}<div><small>№ ${h(p.number)} · ${roleLabel[i]}</small><b>${h(p.name)}</b>
+         <small>${p.birth?h(p.birth)+' · '+h(p.country||''):`Матчей · ${p.stats?.[0]??0}`}</small></div>`,'athlete')).join('')}</div>`
+    }).join('') || '<p>Игрок не найден.</p>'
+  }
+  search.oninput=refresh
+  refresh()
+}
+
+// Indices follow the VHL tables, starting immediately after the club column.
+const fieldStats = [
+  ['И','Игры'],['Ш','Голы'],['А','Передачи'],['О','Очки'],['+/−','Полезность'],['+','Плюсы'],['−','Минусы'],
+  ['Штр','Штрафные минуты'],['ШР','Голы в равных составах'],['ШБ','Голы в большинстве'],['ШМ','Голы в меньшинстве'],
+  ['ШО','Голы в овертайме'],['ШП','Победные голы'],['РБ','Решающие буллиты'],['БВ','Броски в створ'],
+  ['%БВ','Реализация бросков'],['БВ/И','Броски за матч'],['Вбр','Вбрасывания'],['ВВбр','Выигранные вбрасывания'],
+  ['%Вбр','Выиграно вбрасываний'],['ВП/И','Время на льду за матч'],['См/И','Смены за матч'],['СПр','Силовые приёмы'],['БлБ','Блокированные броски']
+]
+const goalieStats = [
+  ['И','Игры'],['В','Победы'],['П','Поражения'],['ИБ','Игры с буллитами'],['БВ','Броски по воротам'],['ПШ','Пропущенные шайбы'],
+  ['ОБ','Отражённые броски'],['%ОБ','Процент отражённых бросков'],['КН','Коэффициент надёжности'],
+  ['Ш','Голы'],['А','Передачи'],['СМ','Сухие матчи'],['Штр','Штрафные минуты'],['ВП','Время на льду']
+]
+function valueOfStat(p:Player,key:number) {
+  const val=p.stats?.[key]
+  if(val==null) return '—'
+  if(typeof val==='string') return h(val)
+  if(!p.role && key===8) return val.toFixed(2).replace('.',',')
+  if((p.role?fieldStats:goalieStats)[key][0].startsWith('%')) return val.toFixed(1).replace('.',',')+'%'
+  return (key===4 && p.role && val>0?'+':'')+String(val).replace('.',',')
+}
+function statNumber(p:Player,key:number) {
+  const v=p.stats?.[key]
+  if(typeof v==='string') {
+    const [min,sec]=v.split(':').map(Number)
+    return 60*min+sec
+  }
+  return v??0
+}
+const preferLow = (goalie:boolean,k:number) => (goalie?[2,5,8,12]:[6,7]).includes(k)
+function eligible(players:Player[],key:number,minimum:number,goalie:boolean) {
+  const direction=preferLow(goalie,key)?1:-1
+  return players.filter(p=>Number(p.stats?.[0])>=minimum && p.stats?.[key]!=null)
+    .sort((a,b)=>direction*(statNumber(a,key)-statNumber(b,key)) || statNumber(b,0)-statNumber(a,0) || a.name.localeCompare(b.name,'ru'))
+}
+function statsPage(t:Team,root:HTMLElement) {
+  root.innerHTML=`<article class="panel box"><div class="box-title"><h2>Рейтинг игроков</h2>
+    <div class="club-controls">
+      <select aria-label="Амплуа" id="role"><option>Все полевые</option><option>Защитники</option><option>Нападающие</option><option>Вратари</option></select>
+      <select aria-label="Показатель" id="metric"></select>
+      <select aria-label="Минимум матчей" id="minimum">${[1,5,10,20].map(n=>`<option value="${n}" ${n===5&&t.all.games>=5?'selected':''}>От ${n} ${n===1?'матча':'матчей'}</option>`).join('')}</select>
+    </div></div>
+    <div id="ratings"></div></article>
+    <article class="panel all-players"><div class="box-title"><h2>Статистика за клуб</h2>
+      ${externalLink(`https://vhlru.ru/stats/players/${season.id}/all/${t.code}/`,'Источник ВХЛ ↗')}</div>
+      <small>Участники сезона с выбранным амплуа, включая покинувших клуб. Минимум матчей применяется только к рейтингу.</small>
+      <div class="scroll"><table aria-label="Статистика игроков"><thead></thead><tbody></tbody></table></div>
+      <details><summary>Обозначения столбцов</summary><dl></dl></details></article>`
+  const role=el<HTMLSelectElement>('#role'),metric=el<HTMLSelectElement>('#metric'),minimum=el<HTMLSelectElement>('#minimum')
+  let key=3,ascending=false
+  const isGoalie=()=>role.selectedIndex===3
+  const fields=()=>isGoalie()?goalieStats:fieldStats
+  const players=()=>t.players.filter(p=>p.stats && (role.selectedIndex===0?p.role!==0:p.role===role.selectedIndex%3))
+  function ranking() {
+    const k=+metric.value
+    const list=eligible(players(),k,+minimum.value,isGoalie())
+    const rankBox=(best:boolean)=>{
+      const extreme=best?list[0]:list.at(-1)!
+      const ties=list.filter(p=>statNumber(p,k)===statNumber(extreme,k))
+      return `<div class="rank-group"><h3 class="${best?'positive':'negative'}">${best?'Лучший':'Худший'} показатель · ${valueOfStat(extreme,k)}</h3>
+        ${ties.map(p=>externalLink(playerLink(p),`${face(t,p)}<span>${h(p.name)}</span><small>И · ${p.stats![0]}</small>`,'leader-line')).join('')}</div>`
+    }
+    const note=`${fields()[k][1]} · ${preferLow(isGoalie(),k)?'меньше':'больше'} — лучше. В выборке ${list.length}.`
+    el('#ratings').innerHTML=`<small>${note}</small>`+(list.length<2?
+      '<p>Недостаточно игроков с данными. Уменьшите минимум матчей.</p>':
+      statNumber(list[0],k)===statNumber(list.at(-1)!,k)?
+        `<p>У всех одинаковый результат · ${valueOfStat(list[0],k)}</p>`:
+        `<div class="rating-pair">${rankBox(true)}${rankBox(false)}</div>`)
+  }
+  function statsTable() {
+    const all=players()
+    const headers=fields()
+    all.sort((a,b)=>{
+      if(key===-1) return (ascending?1:-1)*a.name.localeCompare(b.name,'ru')
+      const missing=Number(a.stats![key]==null)-Number(b.stats![key]==null)
+      return missing || (ascending?1:-1)*(statNumber(a,key)-statNumber(b,key))
+    })
+    const column=(i:number,label:string,title:string)=>`<th ${i===key?`aria-sort="${ascending?'ascending':'descending'}"`:''}>
+      <button title="${title}" data-player-sort="${i}">${label}${i===key?icon('arrow'):''}</button></th>`
+    el('.all-players thead').innerHTML=`<tr>${column(-1,'Игрок','Фамилия и имя')}${headers.map(([abbr,title],i)=>column(i,abbr,title)).join('')}</tr>`
+    el('.all-players tbody').innerHTML=all.map(p=>`<tr><td>${externalLink(playerLink(p),`<small>${h(p.number)}</small> ${h(p.name)}`)}</td>
+      ${headers.map(([,title],i)=>`<td title="${title}" class="${i===key?'sorted':''}">${valueOfStat(p,i)}</td>`).join('')}</tr>`).join('')
+    el('.all-players dl').innerHTML=headers.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')
+    each('[data-player-sort]',b=>b.onclick=()=>{
+      const next=Number(b.dataset.playerSort)
+      ascending=key===next?!ascending:next===-1||preferLow(isGoalie(),next)
+      key=next
+      statsTable()
+    })
+  }
+  function refresh() {
+    key=+metric.value
+    ascending=preferLow(isGoalie(),key)
+    ranking()
+    statsTable()
+    const scroll=el('.all-players .scroll')
+    const sorted=el('.all-players th[aria-sort]')
+    scroll.scrollLeft=Math.max(0,sorted.offsetLeft+sorted.offsetWidth-scroll.clientWidth+18)
+  }
+  function changeRole() {
+    const categories=isGoalie()?[7,8,11,1,6,12]:[3,1,2,4,7,9,10,12,14,15,19,22,23]
+    metric.innerHTML=categories.map(i=>`<option value="${i}">${fields()[i][1]}</option>`).join('')
+    refresh()
+  }
+  role.onchange=changeRole
+  metric.onchange=refresh
+  minimum.onchange=ranking
+  changeRole()
+}
+// Both deferred scripts are now ready, including direct links to a club.
+void loadLeague()

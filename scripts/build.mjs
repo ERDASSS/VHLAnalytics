@@ -1,15 +1,26 @@
 import { readFile, writeFile, copyFile, cp } from 'node:fs/promises'
 const font = 'node_modules/@fontsource-variable/inter/'
 const data = JSON.parse(await readFile('data/league.json', 'utf8'))
-const html = await readFile('src/index.html', 'utf8')
+const portraits = JSON.parse(await readFile('data/portraits.json','utf8'))
+for (const season of data.seasons) {
+  if (season.id !== portraits.season) continue
+  for (const team of season.teams) {
+    const source = portraits.clubs[team.code]
+    if (!source) continue
+    team.photoSource = source.url
+    for (const p of team.players) p.photo = source.images[p.id]
+  }
+}
 await cp('data/logos', 'dist/logos', { recursive: true })
-for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
+for (const name of ['style.css', 'club.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
 await copyFile('logo/yugra-ornament.svg', 'dist/yugra-ornament.svg')
 for (const lang of ['latin', 'cyrillic']) {
   await copyFile(font + `files/inter-${lang}-wght-normal.woff2`, `dist/${lang}.woff2`)
 }
 await copyFile(font + 'LICENSE', 'dist/Inter-LICENSE.txt')
-// Inline the snapshot so the same build works on file:// and in a bucket subfolder.
-const json = JSON.stringify(data, (key, val) => key === 'image' ? undefined : val).replaceAll('<', '\\u003c')
-await writeFile('dist/index.html', html.replace('<!-- snapshot -->', () => json))
+const json = JSON.stringify(data, (key, val) => key === 'image' ? undefined : val)
+await writeFile('dist/league.json', json)
+// Local file:// previews cannot fetch JSON. Only load this copy offline or on an HTTP error.
+await writeFile('dist/snapshot.js', 'window.leagueSnapshot = ' + json + ';\n')
+await copyFile('src/index.html','dist/index.html')
 console.log('Готово: dist/index.html')

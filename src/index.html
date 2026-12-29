@@ -8,9 +8,12 @@
   <meta name="description" content="Статистика клубов ВХЛ. Турнирная таблица, результаты матчей, игра в большинстве и меньшинстве, сравнение команд.">
   <link rel="icon" type="image/svg+xml" href="yugra-ornament.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="club.css">
   <script defer src="index.js"></script>
+  <script defer src="club.js"></script>
 </head>
-<body>
+<body class="loading">
+  <div id="load-status" role="status">Загружаем статистику…</div>
   <header>
     <div class="wrap bar">
       <a class="brand" href="./index.html" aria-label="Хоккейная Югра">
@@ -31,15 +34,17 @@
   <main class="wrap">
     <div class="intro">
       <div class="ornament" aria-hidden="true"></div>
-      <div>
+      <div id="league-title">
         <h1>Статистика клубов</h1>
         <div id="subtitle"></div>
       </div>
+      <div id="club-title" hidden></div>
       <div class="season">
         <label class="select"><i data-icon="calendar"></i><select id="season" aria-label="Сезон"></select><i data-icon="down"></i></label>
         <div id="updated"></div>
       </div>
     </div>
+    <section id="club" hidden></section>
     <section id="leaders" aria-label="Лидеры сезона"></section>
     <section id="listing" class="panel" aria-label="Таблица клубов">
       <div class="sections">
@@ -65,6 +70,5 @@
   </main>
   <footer class="wrap"><span>Хоккейная Югра · Независимый проект</span><span>Источник статистики и эмблем клубов — <a id="source" href="https://vhlru.ru/stats/teams/" target="_blank" rel="noopener">Всероссийская хоккейная лига</a></span></footer>
   <dialog aria-labelledby="modal-title"><button class="close" aria-label="Закрыть"><i data-icon="close"></i></button><div id="details"></div></dialog>
-  <script type="application/json" id="data"><!-- snapshot --></script>
 </body>
 </html>

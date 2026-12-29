@@ -2,6 +2,8 @@ import { load } from 'cheerio'
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
+import { collectPlayers, news } from './club-data.mjs'
+import { positions } from './positions.mjs'
 
 const source = 'https://vhlru.ru'
 const path = 'data/league.json'
@@ -80,27 +82,36 @@ function stats([rank, games, w, otw, sw, sl, otl, l, points, blank, clean, gf, g
 
 async function calendar(id, teams) {
   const $ = await get(`/calendar/${id}/0/`)
-  const matches = []
-  for (const el of $('.calendar-page__group--code-past .calendar-page__match')) {
+  const matches = [], upcoming = [], codes = new Map()
+  for (const option of $('option')) {
+    const code = $(option).attr('value')?.match(/^\/calendar\/\d+\/0\/(\d+)\/$/)?.[1]
+    if (code) codes.set(nameOf($(option).text()),code)
+  }
+  for (const el of $('.calendar-page__match')) {
     const day = normalize($(el).closest('.calendar-page__day').find('.calendar-page__day-date').text()).toLowerCase()
     const find = field => normalize($(el).find('.calendar-page__match-' + field).text())
     const [home, away] = $(el).find('.calendar-page__match-team-name').toArray().map(node => nameOf($(node).text()))
+    assert(teams.has(home) && teams.has(away), `Неизвестный клуб: ${home} — ${away}`)
+    if ($(el).closest('.calendar-page__group--code-future').length) {
+      const game = $(el).find('.calendar-page__match-detail-link').attr('href')?.match(/online\/(\d+)\.html/)?.[1]
+      upcoming.push({day, home, away, time: find('date-time'), game})
+      continue
+    }
     const score = find('score_total').match(/^(\d+)\s*:\s*(\d+)$/)
     if (!score || score[1] === score[2]) continue
-    assert(teams.has(home) && teams.has(away), `Неизвестный клуб: ${home} — ${away}`)
     const game = $(el).find('.calendar-page__match-detail-link').attr('href')?.match(/idgame=(\d+)/)?.[1]
     matches.push({ day, home, away, a: +score[1], b: +score[2], extra: find('score_type'), game })
   }
-  return matches
+  return {matches, upcoming, codes}
 }
 
-async function season({id, label}, directory) {
+async function season({id, label}, directory, current) {
   console.log(`Загрузка сезона ${label}`)
   const all = await table(id, 'standings')
   const home = await table(id, 'home')
   const away = await table(id, 'road')
   const power = await table(id, 'powerplay-gf', special)
-  const matches = await calendar(id, all)
+  const {matches, upcoming, codes} = await calendar(id, all)
   const teams = []
   for (const [name, values] of all) {
     const total = stats(values)
@@ -121,11 +132,14 @@ async function season({id, label}, directory) {
     assert.equal(goals, total.gf, message)
     const club = directory.get(name)
     const city = club?.city ?? ({'Торпедо-Горький':'Нижний Новгород','Ростов':'Ростов-на-Дону','Челны':'Набережные Челны'})[name]
-    teams.push({ name, ...club, city, all: total, home: atHome, away: onRoad,
+    assert(codes.has(name), name)
+    teams.push({ name, code:codes.get(name), ...club, city, all: total, home: atHome, away: onRoad,
       power: { pp, ppGoals, ppRate, ppLost, pk, pkLost, pkRate, pkGoals } })
   }
   console.log(`${teams.length} клубов, ${matches.length} матчей`)
-  return { id, label, teams, matches }
+  const days = positions(teams,matches)
+  for (const team of teams) await collectPlayers(get,id,team,current)
+  return { id, label, teams, matches, upcoming, days }
 }
 
 const $ = await get('/stats/teams/')
@@ -138,8 +152,10 @@ assert.equal(regular.length, 2)
 const directoryByName = await clubs()
 const seasons = []
 for (const item of regular) {
-  const archive = seasons.length && !process.argv.includes('--all') && cached?.seasons[1]?.id === item.id
-  seasons.push(archive ? cached.seasons[1] : await season(item, directoryByName))
+  const archive = seasons.length && !process.argv.includes('--all') && cached?.seasons[1]?.id === item.id && cached.seasons[1].days
+  seasons.push(archive ? cached.seasons[1] : await season(item, directoryByName, !seasons.length))
 }
-await writeFile(path + '.tmp', JSON.stringify({ updated: new Date().toISOString(), seasons }))
+const namesInLeague = new Set(seasons.flatMap(s=>s.teams.map(t=>t.name)))
+const articles = await news(get,namesInLeague,process.argv.includes('--all') ? {} : cached?.articles)
+await writeFile(path + '.tmp', JSON.stringify({ updated: new Date().toISOString(), seasons, articles }))
 await rename(path + '.tmp', path)

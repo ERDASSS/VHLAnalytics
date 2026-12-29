@@ -1,11 +1,13 @@
 type Venue = 'all' | 'home' | 'away'
 type Stats = Record<'rank'|'games'|'w'|'otw'|'sw'|'sl'|'otl'|'l'|'points'|'blank'|'clean'|'gf'|'ga'|'penalty'|'drawn', number>
 type Team = Record<Venue, Stats> & {
-  name: string, city?: string, logo?: string,
+  name: string, city?: string, logo?: string, coach?: string, code:string,
+  ranks:(number|null)[], players:Player[], photoSource?:string,
   power: Record<'pp'|'ppGoals'|'ppRate'|'ppLost'|'pk'|'pkLost'|'pkRate'|'pkGoals', number>
 }
 type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string}
-type Season = {id: string, label: string, teams: Team[], matches: Game[]}
+type Fixture = Pick<Game,'day'|'home'|'away'|'game'> & {time:string}
+type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[]}
 const el = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
 const each = (q: string, fn: (item: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(q).forEach(fn)
 const escapeHtml = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -27,12 +29,14 @@ const paths: Record<string,string> = {
 }
 const icon = (key: string) => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`
 each('[data-icon]', node => node.outerHTML = icon(node.dataset.icon!))
-const data: { updated:string, seasons: Season[] } = JSON.parse(el('#data').textContent!)
+type League = { updated:string, seasons: Season[], articles: Record<string,{title:string,date:string,id:string}[]> }
+interface Window { leagueSnapshot?: League }
+let data: League
 const select = el<HTMLSelectElement>('#season')
 const query = el<HTMLInputElement>('#query')
 const modal = el<HTMLDialogElement>('dialog')
-const {seasons} = data
-let season = seasons[0]
+let seasons: Season[]
+let season: Season
 let view = 'clubs'
 let venue: Venue = 'all'
 let category = 0
@@ -146,21 +150,20 @@ function head(key: Key | 'name') {
     <button data-sort="${key}" title="${title}">${label}${active?icon('arrow'):''}</button></th>`
 }
 const compact = matchMedia('(max-width: 760px)')
-compact.onchange = () => table()
 function table() {
   const teams = visibleTeams()
   const showForm = category === 0
   const keys: Key[] = compact.matches && showForm
     ? ['games','points','lostPoints','diff','w','otw','sw','sl','otl','l','gf','ga'] : tabs[category].keys
-  el('thead').innerHTML = `<tr>${head('rank')}${head('name')}${keys.map(head).join('')}
+  el('#listing thead').innerHTML = `<tr>${head('rank')}${head('name')}${keys.map(head).join('')}
     ${showForm?'<th title="Последние пять матчей, последний справа">Форма</th>':''}<th aria-label="Избранное"></th></tr>`
-  el('tbody').innerHTML = teams.map(({team:t,index,stats:s}) => {
+  el('#listing tbody').innerHTML = teams.map(({team:t,index,stats:s}) => {
     const fav = favorites.has(t.name)
     const name = escapeHtml(t.name)
     const label = (fav ? 'Убрать из избранного' : 'В избранное') + ' · ' + name
     return `<tr data-team="${index}"${t.name === 'Югра' ? ' class="yugra"' : ''}>
       <td class="rank">${s.rank}</td>
-      <td class="name"><button>${logo(t)}<span>${name}</span></button></td>
+      <td class="name"><a href="#club/${season.id}/${t.code}">${logo(t)}<span>${name}</span></a></td>
       ${keys.map(key => `<td class="${key} ${key===order?'sorted':''} ${key==='diff'||key==='net' ? s[key]>0?'positive':s[key]<0?'negative':'':''}">${format(key,s[key])}</td>`).join('')}
       ${showForm?`<td><div class="form">${form(t)}</div></td>`:''}
       <td><button class="star" data-star="${index}" aria-pressed="${fav}" aria-label="${label}" title="${label}">${icon('star')}</button></td>
@@ -195,29 +198,6 @@ function show(content: string) {
   modal.showModal()
   modal.scrollTop = 0
 }
-function details(index: number) {
-  const t = season.teams[index]
-  const s = metrics(t,'all')
-  const rows = matches(t,'all').slice(0,5).map(m => {
-    const line = `<small>${escapeHtml(m.day)}</small><span>${escapeHtml(m.home)}</span>
-      <b class="${won(t,m)?'positive':'negative'}">${m.a}:${m.b} ${escapeHtml(m.extra)}</b><span>${escapeHtml(m.away)}</span>`
-    return m.game ? `<a class="game" href="https://vhlru.ru/report/${season.id}/?idgame=${m.game}" target="_blank" rel="noopener">${line}</a>` : `<div class="game">${line}</div>`
-  }).join('')
-  show(`<div class="team-title">${logo(t)}<div><h2 id="modal-title">${escapeHtml(t.name)}</h2>
-    <small>${t.city ? escapeHtml(t.city)+' · ' : ''}${season.label} · ${s.rank}-е место</small></div></div>
-    <div class="summary">${(['games','wins','points','efficiency','gfAvg','gaAvg','ppRate','pkRate'] as Key[]).map(k =>
-      `<div><b>${format(k,s[k])}</b>${columns[k][1]}</div>`).join('')}</div>
-    <h3>Дома и на выезде</h3>
-    ${([t.home,t.away]).map((v,i) => `<div class="split"><strong>${i?'На выезде':'Дома'}</strong><span>И ${v.games}</span><span>Шайбы ${v.gf}–${v.ga}</span><b>${v.points} очк.</b></div>`).join('')}
-    <h3>Последние матчи</h3>${rows}
-    <button class="primary" id="versus">${icon('compare')}Сравнить с другим клубом</button>`)
-  el('#versus').onclick = () => {
-    pair = [index,index === 0 ? 1 : 0]
-    modal.close()
-    navigate('compare')
-    window.scrollTo(0,0)
-  }
-}
 function comparison() {
   const [a,b] = pair.map(i => metrics(season.teams[i],'all'))
   const keys: Key[] = ['rank','games','points','lostPoints','efficiency','wins','winRate','gf','ga','diff','gfAvg','gaAvg','clean','ppRate','pkRate','penalty','minAvg']
@@ -233,6 +213,10 @@ function comparison() {
   })
 }
 function navigate(page: string) {
+  if (!el('#club').hidden) {
+    leaveClub()
+    location.hash = ''
+  }
   view = page
   query.value = ''
   render()
@@ -251,10 +235,27 @@ function exportCsv() {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
-select.innerHTML = seasons.map((s,i) => `<option value="${i}">Сезон ${s.label}</option>`).join('')
-select.onchange = () => { season = seasons[+select.value]; pair = [0,1]; query.value = ''; render() }
-el('#updated').textContent = 'Обновлено ' + new Date(data.updated).toLocaleString('ru-RU',
-  {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}) + ' МСК'
+function startLeague(snapshot:League) {
+  data = snapshot
+  seasons = data.seasons
+  season = seasons[0]
+  compact.onchange = () => table()
+  select.innerHTML = seasons.map((s,i) => `<option value="${i}">Сезон ${s.label}</option>`).join('')
+  el('#updated').textContent = 'Данные на ' + new Date(data.updated).toLocaleString('ru-RU',
+    {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}) + ' МСК'
+  document.body.classList.remove('loading')
+  render()
+  window.addEventListener('hashchange',routeClub)
+  routeClub()
+}
+select.onchange = () => {
+  const next = seasons[+select.value]
+  if (!el('#club').hidden) return changeClubSeason(next)
+  season = next
+  pair = [0,1]
+  query.value = ''
+  render()
+}
 el('#tabs').innerHTML = tabs.map((t,i) => `<button data-category="${i}">${t.name}</button>`).join('')
 each('[data-view]', b => b.onclick = () => navigate(b.dataset.view!))
 each('[data-category]', b => b.onclick = () => {
@@ -277,7 +278,7 @@ el('main').onclick = event => {
     else favorites.add(name)
     remember('stars',JSON.stringify([...favorites]))
     table()
-  } else if (team) details(Number(team.dataset.team))
+  } else if (team && !target.closest('a')) location.hash = 'club/' + season.id + '/' + season.teams[Number(team.dataset.team)].code
   else if (sort) {
     const key = sort.dataset.sort as typeof order
     asc = order === key ? !asc : lower.includes(key) || key === 'name'
@@ -292,4 +293,51 @@ el('#legend').onclick = () => show(`<h2 id="modal-title">Обозначения<
   <small>Нажмите на заголовок столбца для сортировки. Номер места сохраняется по таблице ВХЛ.</small>`)
 el('.close').onclick = () => modal.close()
 modal.onclick = e => { if (e.target === modal) modal.close() }
-render()
+
+function checkedLeague(snapshot:League | undefined): League {
+  if (!snapshot || !Number.isFinite(Date.parse(snapshot.updated)) ||
+      !Array.isArray(snapshot.seasons) || !snapshot.seasons.length || !snapshot.articles ||
+      !snapshot.seasons.every(s=>Array.isArray(s.teams) && s.teams.length>=2 &&
+        Array.isArray(s.days) && Array.isArray(s.matches) && Array.isArray(s.upcoming) &&
+        s.teams.every(t=>t.name && t.code && t.all && t.home && t.away && t.power &&
+          Array.isArray(t.players) && Array.isArray(t.ranks)))) {
+    throw Error('Некорректный снимок статистики')
+  }
+  return snapshot
+}
+
+async function loadLeague() {
+  const status = el('#load-status')
+  const local = location.protocol === 'file:'
+  let snapshot: League | undefined
+  if (!local) {
+    try {
+      const response = await fetch('./league.json', {
+        cache:'no-store', credentials:'omit', signal:AbortSignal.timeout(10000)
+      })
+      if (!response.ok) throw Error('HTTP '+response.status)
+      snapshot = checkedLeague(await response.json())
+    } catch (error) {
+      console.warn('Не удалось получить league.json',error)
+    }
+  }
+  status.hidden = local || !!snapshot
+  if (!snapshot) {
+    try {
+      await new Promise<void>((resolve,reject) => {
+        const script = document.createElement('script')
+        script.src = './snapshot.js'
+        script.onload = () => resolve()
+        script.onerror = reject
+        document.head.append(script)
+      })
+      snapshot = checkedLeague(window.leagueSnapshot)
+      status.textContent = 'Не удалось загрузить актуальные данные. Показана резервная копия на дату, указанную в шапке.'
+    } catch {
+      status.hidden = false
+      status.textContent = 'Статистика недоступна. Попробуйте перезагрузить страницу позже.'
+      return
+    }
+  }
+  startLeague(snapshot)
+}

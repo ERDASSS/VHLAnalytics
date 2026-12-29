@@ -20,7 +20,8 @@ jobs:
       - run: npm ci
       - run: npm run update
       - run: npm test
-      - run: node scripts/deploy.mjs --aws
+      - name: Опубликовать статистику по расписанию или весь сайт при ручном запуске
+        run: node scripts/deploy.mjs --aws ${{ github.event_name == 'schedule' && '--data-only' || '' }}
         env:
           BUCKET: ${{ vars.VHL_BUCKET }}
           S3_ENDPOINT: ${{ vars.S3_ENDPOINT || 'https://storage.yandexcloud.net' }}
