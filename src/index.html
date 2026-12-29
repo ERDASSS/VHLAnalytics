@@ -3,16 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Статистика клубов · ВХЛ Аналитика</title>
+  <title>Хоккейная Югра · Статистика клубов ВХЛ</title>
+  <meta name="theme-color" content="#042b31">
   <meta name="description" content="Статистика клубов ВХЛ. Турнирная таблица, результаты матчей, игра в большинстве и меньшинстве, сравнение команд.">
-  <link rel="icon" href="puck.svg">
+  <link rel="icon" type="image/svg+xml" href="yugra-ornament.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="index.js"></script>
 </head>
 <body>
   <header>
     <div class="wrap bar">
-      <a class="brand" href="./index.html"><img src="puck.svg" alt="" width="45" height="38"><strong>ВХЛ</strong> Аналитика</a>
+      <a class="brand" href="./index.html" aria-label="Хоккейная Югра">
+        <img src="yugra-ornament.svg" alt="" width="100" height="68">
+        <span>Хоккейная <strong>Югра</strong></span>
+      </a>
       <nav aria-label="Разделы">
         <button data-view="clubs"><i data-icon="shield"></i>Клубы</button>
         <button data-view="compare"><i data-icon="compare"></i>Сравнение</button>
@@ -26,6 +30,7 @@
   </header>
   <main class="wrap">
     <div class="intro">
+      <div class="ornament" aria-hidden="true"></div>
       <div>
         <h1>Статистика клубов</h1>
         <div id="subtitle"></div>
@@ -58,7 +63,7 @@
     </section>
     <section id="comparison" class="panel" hidden></section>
   </main>
-  <footer class="wrap"><span>ВХЛ Аналитика · Независимый проект</span><span>Источник данных и эмблем — <a id="source" href="https://vhlru.ru/stats/teams/" target="_blank" rel="noopener">Всероссийская хоккейная лига</a></span></footer>
+  <footer class="wrap"><span>Хоккейная Югра · Независимый проект</span><span>Источник статистики и эмблем клубов — <a id="source" href="https://vhlru.ru/stats/teams/" target="_blank" rel="noopener">Всероссийская хоккейная лига</a></span></footer>
   <dialog aria-labelledby="modal-title"><button class="close" aria-label="Закрыть"><i data-icon="close"></i></button><div id="details"></div></dialog>
   <script type="application/json" id="data"><!-- snapshot --></script>
 </body>

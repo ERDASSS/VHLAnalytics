@@ -1,15 +1,19 @@
 @font-face{font-family:Inter;src:url(latin.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Inter;src:url(cyrillic.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 :root {
-  --bg:#f3f6fb; --surface:white; --soft:#f6f8fc; --ink:#101d35; --text:#27364e;
-  --sub:#637189; --muted:#8795aa; --line:#e4e9f1; --input:#dbe2ed;
-  --blue:#195fee; --tint:#edf4ff; --green:#09855e; --red:#d74255; --top:#0c1a32;
-  --shadow:0 2px 4px #172b4d04,0 5px 15px #172b4d03;
+  --navy:#031634; --steel:#1b5079; --silver:#dde0e7; --white:#fbfcff;
+  --forest:#02290e; --green:#007650; --mint:#42e59d; --action:#007650;
+  --bg:#eff5f4; --surface:white; --soft:#f0f8f5; --ink:var(--navy); --text:#203953;
+  --sub:#526a80; --muted:#687e93; --line:#dce7e7; --input:#cbdadf;
+  --blue:#195fee; --tint:#edf4ff; --positive:#09855e; --negative:#d74255;
+  --shadow:0 2px 3px #00132d05,0 6px 18px #021e3e08;
+  --weave-opacity:.54;
 }
 .dark {
-  color-scheme:dark; --bg:#091325; --surface:#13223a; --soft:#192a45; --ink:#f2f6ff;
-  --text:#e2e9f6; --sub:#aebed5; --muted:#8194b2; --line:#253651; --input:#354962;
-  --blue:#78acff; --tint:#1b365d; --green:#50d5a5; --red:#ff818e;
+  color-scheme:dark; --bg:#041622; --surface:#0a2335; --soft:#103446; --ink:var(--white);
+  --text:#e0e9f4; --sub:#afc4db; --muted:#97aec8; --line:#1e3c4d; --input:#365567;
+  --blue:#78acff; --tint:#1b365d; --positive:#50d5a5; --negative:#ff818e;
+  --green:#61e5b3; --weave-opacity:.095;
 }
 * {box-sizing:border-box}
 [hidden] {display:none!important}
@@ -21,58 +25,72 @@ button:disabled {opacity:.5; cursor:default}
 button,a {touch-action:manipulation}
 button {display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:550}
 a {text-decoration:none}
-button:focus-visible,a:focus-visible,select:focus-visible {outline:2px solid #529dff; outline-offset:-2px}
+button:focus-visible,a:focus-visible,select:focus-visible {outline:2px solid #22bd88; outline-offset:-2px}
 svg {width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.85; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0}
 .wrap {width:min(1240px,92%); margin:auto}
-header {background:var(--top); color:white}
+header {background:linear-gradient(105deg,var(--forest),#042b31 35%,var(--navy) 85%); color:var(--white); border-bottom:1px solid #ffffff24}
 .bar,nav,.brand,.tools,.tools a,.intro,#subtitle,.select,.eyebrow,.metric,.sections,#tabs,.actions,.filters,.search,#venue,.form,footer,.game,.split,.pair,.team-title,.versus {display:flex; align-items:center}
-.bar {height:72px; gap:clamp(34px,6vw,92px)}
-.brand {font-size:21px; font-weight:660; letter-spacing:-.8px; gap:6px; white-space:nowrap}
-.brand strong {font-weight:920; font-size:24px; transform:skewX(-11deg); letter-spacing:-1.3px; margin-right:1px}
-.brand img {margin-right:3px}
+.bar {height:88px; gap:clamp(34px,6vw,92px)}
+.brand {gap:12px; text-transform:uppercase; line-height:1; white-space:nowrap}
+.brand span {font-size:13px; font-weight:730; letter-spacing:2px; transform:skewX(-8deg)}
+.brand strong {display:block; font-size:36px; font-weight:920; letter-spacing:-1.1px; margin-top:1px}
+.brand strong::after {content:""; display:inline-block; width:.39em; height:.72em; margin-left:.16em;
+  transform:skewX(-18deg); background:linear-gradient(to right,#fbfcff 32%,transparent 32% 57%,var(--mint) 57% 89%,transparent 89%)}
+.brand img {height:auto}
 nav,#tabs {height:100%; gap:32px}
 nav button,#tabs button {height:100%; position:relative; white-space:nowrap; font-size:14px; font-weight:600}
-nav button,.tools {color:#b6c3d7}
+nav button,.tools {color:#c4d2e3}
 nav button[aria-pressed=true],nav button:hover,.tools a:hover,.tools button:hover {color:white}
-nav button[aria-pressed=true]::after,#tabs button[aria-pressed=true]::after {content:""; position:absolute; inset:auto 0 0; height:3px; background:#4387ff; border-radius:3px 3px 0 0}
+nav button[aria-pressed=true]::after,#tabs button[aria-pressed=true]::after {content:""; position:absolute; inset:auto 0 0; height:3px; background:var(--mint); border-radius:3px 3px 0 0}
+nav button[aria-pressed=true] svg {color:var(--mint)}
 .tools {margin-left:auto; gap:22px}
 .tools a {gap:4px; font-size:13px; font-weight:550}
 .tools a svg {width:16px}
-#theme {padding:2px 0 2px 22px; border-left:1px solid #344057}
+#theme {padding:2px 0 2px 22px; border-left:1px solid #365472}
 #theme svg {width:20px; height:20px}
-.intro {justify-content:space-between; margin:34px 0 24px; gap:16px}
+.intro {position:relative; justify-content:space-between; padding:32px 0 27px; gap:16px; color:var(--white)}
+.ornament {position:absolute; z-index:-1; inset:0 calc((100% - 100vw)/2) -66px; overflow:hidden;
+  background:linear-gradient(112deg,#034124,#006548 43%,#06464a 61%,#103b61 81%,#021333)}
+body {overflow-x:clip}
+.ornament::before,.ornament::after {content:""; position:absolute; top:-230px; bottom:-230px; transform:rotate(33deg)}
+.ornament::before {left:52%; width:330px;
+  background:linear-gradient(90deg,transparent 4%,#59ffbc14 4% 19%,transparent 19% 23%,#03163444 23% 61%,transparent 61% 64%,#55f9bb40 64% 67%,transparent 67% 72%,#02133340 72% 96%,transparent 96%)}
+.ornament::after {left:calc(52% + 84px); width:110px;
+  background:url(weave.svg) center/110px auto repeat-y; opacity:.14; transform:rotate(33deg) scaleX(-1)}
 h1,h2,h3 {margin:0; line-height:1.17}
-h1 {font-size:36px; font-weight:760; letter-spacing:-1.35px}
-#subtitle {color:var(--sub); margin-top:9px; gap:11px; font-size:14px}
-em {width:4px; height:4px; border-radius:50%; background:#9daac0}
+h1 {font-size:38px; font-weight:780; letter-spacing:-1.25px}
+#subtitle {color:#daf2ea; margin-top:9px; gap:11px; font-size:14px}
+em {width:4px; height:4px; border-radius:50%; background:#88d5b9}
 .season {display:grid; justify-items:end; gap:8px}
 .select,.search,.pair select {border:1px solid var(--input); border-radius:9px; background:var(--surface); height:41px; position:relative}
-.select {box-shadow:var(--shadow)}
-.select svg {position:absolute; left:14px; pointer-events:none; color:var(--sub)}
+.select {box-shadow:var(--shadow); background:#fbfcff10; border-color:#c8e1ff69}
+.select:hover {background:#fbfcff21}
+.select svg {position:absolute; left:14px; pointer-events:none; color:var(--silver)}
 .select svg:last-child {left:auto; right:12px; width:16px}
 .select select {appearance:none; padding:0 38px 0 42px; height:100%; font-weight:600}
-select option {background:var(--surface)}
-#updated {font-size:12px; color:var(--sub)}
-#updated::before {content:""; display:inline-block; width:7px; height:7px; background:#18b780; border-radius:50%; margin:0 7px 1px 0}
-#leaders {display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-bottom:26px}
-.card,.panel,dialog {border:1px solid var(--line); background:var(--surface); border-radius:16px; box-shadow:var(--shadow); overflow:hidden}
-.card {
-  position:relative; isolation:isolate; display:block; text-align:left; padding:21px 24px; min-height:152px;
-  background:linear-gradient(110deg,transparent 46%,rgb(var(--color)/.14)),var(--surface);
-  transition:transform .18s,box-shadow .18s;
-}
+select option {background:var(--surface); color:var(--ink)}
+#updated {font-size:12px; color:#c3d5e8}
+#updated::before {content:""; display:inline-block; width:6px; height:6px; background:var(--mint); border-radius:50%; margin:0 8px 2px 0; box-shadow:0 0 0 3px #42e59d20}
+#leaders {display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-bottom:24px}
+.card,.panel,dialog {border:1px solid var(--line); background:var(--surface); border-radius:13px; box-shadow:var(--shadow); overflow:hidden}
 .trophy {--color:241 162 25; --accent:#ec9800}
 .target {--color:44 115 252; --accent:#2d73f6}
 .shield {--color:9 180 153; --accent:#06a688}
+.card {
+  --stripe:rgb(var(--color)/.11);
+  position:relative; isolation:isolate; display:block; text-align:left; padding:21px 24px; min-height:152px;
+  background:linear-gradient(110deg,transparent 44%,rgb(var(--color)/.15)),var(--surface);
+  transition:transform .18s,box-shadow .18s;
+}
 .card::before,.card::after {content:""; position:absolute; z-index:-1; inset:0}
-.card::before {background:linear-gradient(119deg,transparent 59%,rgb(var(--color)/.075) 59% 65%,transparent 65% 67%,rgb(var(--color)/.13) 67% 81%,transparent 81% 85%,rgb(var(--color)/.085) 85%)}
-.card::after {background:radial-gradient(rgb(var(--color)/.44) 1px,transparent 1.4px) 0 0/7px 7px; mask-image:radial-gradient(ellipse 42% 85% at 100% 100%,black,transparent)}
+.card::before {background:linear-gradient(123deg,transparent 56%,var(--stripe) 56% 58%,transparent 58% 60%,var(--stripe) 60% 75%,transparent 75% 84%,var(--stripe) 84%)}
+.card::after {inset:-60px -12% -60px auto; width:46%; transform:rotate(33deg); background:url(weave.svg) center/76px auto; opacity:var(--weave-opacity)}
 .card:hover {transform:translateY(-2px); box-shadow:0 6px 16px #132f5610}
 .eyebrow {color:var(--sub); gap:9px; font-size:11.5px; font-weight:720; letter-spacing:.9px; text-transform:uppercase}
 .eyebrow svg {width:20px; height:20px; color:var(--accent); stroke-width:2.1}
 .card strong {display:block; font-size:22px; line-height:1.25; letter-spacing:-.65px; margin:15px 0 8px; width:67%; font-weight:720}
 .metric {gap:7px; align-items:baseline; color:var(--sub); font-size:14px; font-weight:500}
-.metric b {font-weight:760; font-size:31px; letter-spacing:-1.2px; color:var(--ink); line-height:1.1}
+.metric b {font-weight:800; font-size:32px; letter-spacing:-1.2px; color:var(--ink); line-height:1.1}
 .logo {object-fit:contain; width:34px; height:34px; flex:none}
 .card .logo {position:absolute; right:6%; width:29%; height:70%; top:15%; filter:drop-shadow(0 5px 4px #0f24451c)}
 .trophy .logo {width:31%; right:5%; height:78%; top:11%}
@@ -82,8 +100,8 @@ select option {background:var(--surface)}
 .sections {height:62px; border-bottom:1px solid var(--line)}
 #tabs {overflow-x:auto; scrollbar-width:none; gap:30px}
 #tabs button,.actions {color:var(--sub)}
-#tabs button[aria-pressed=true],#tabs button:hover,.actions button:hover {color:var(--blue)}
-#tabs button[aria-pressed=true]::after {background:var(--blue)}
+#tabs button[aria-pressed=true],#tabs button:hover,.actions button:hover {color:var(--green)}
+#tabs button[aria-pressed=true]::after {background:var(--green)}
 .actions {gap:18px; font-size:13px; white-space:nowrap}
 #legend {width:28px; height:36px}
 #csv {padding:8px 13px; border-radius:8px; border:1px solid var(--input); color:var(--text); font-weight:600}
@@ -91,44 +109,59 @@ select option {background:var(--surface)}
 .filters {padding-block:17px}
 #venue {background:var(--bg); padding:4px; gap:2px; border-radius:9px}
 #venue button {height:31px; border-radius:6px; padding:0 17px; color:var(--sub); font-size:13px; font-weight:600}
-#venue button[aria-pressed=true] {background:var(--surface); color:var(--blue); box-shadow:0 1px 4px #12336621}
+#venue button[aria-pressed=true] {background:var(--action); color:var(--white); box-shadow:0 1px 4px #021e3e22}
 .search {padding:0 13px; gap:9px; height:39px; color:var(--muted); margin-left:auto; width:245px}
-.search:focus-within {border-color:var(--blue)}
+.search:focus-within {border-color:var(--green)}
 input {outline:none; width:100%; min-width:0; color:var(--text); font-size:13px}
 input::placeholder {color:var(--muted)}
 .scroll {overflow:auto}
 table {border-spacing:0; width:100%; white-space:nowrap; text-align:center; font-variant-numeric:tabular-nums; color:var(--text)}
 th,td {padding:0 8px; border-bottom:1px solid var(--line); min-width:46px}
-th {background:var(--soft); color:var(--sub); height:43px; font-size:12px; font-weight:650; border-top:1px solid var(--line)}
+th {background:#0d2e50; color:#e4edf6; height:43px; font-size:12px; font-weight:650; border-top:1px solid var(--line)}
 th button {font-weight:inherit; gap:3px; width:100%; height:100%}
-th button:hover,tr:hover .name button {color:var(--blue)}
+th button:hover {color:white; text-decoration:underline}
+tr:hover .name button {color:var(--green)}
 th svg {width:14px; height:14px; stroke-width:2.4}
 [aria-sort=ascending] svg {transform:rotate(180deg)}
-th[aria-sort],.sorted {color:var(--blue); background:var(--tint); font-weight:720}
+th[aria-sort] {color:white; background:var(--steel)}
+.sorted {color:var(--blue); background:var(--tint); font-weight:720}
 td {height:58px; font-size:14px; font-weight:500}
 tbody tr {cursor:pointer}
 tbody tr:hover {background:var(--soft)}
-.rank {width:5%; min-width:52px; color:var(--sub); font-weight:600}
+.rank {width:5%; min-width:52px; font-weight:600}
+td.rank {color:var(--sub)}
 .name {text-align:left; width:21%; min-width:205px}
 .name button {justify-content:start; text-align:left; gap:14px}
 td.name button {font-weight:650; letter-spacing:-.22px; color:var(--ink)}
+.yugra {--row:#dcf6e9; --tint:#d3eee9; --edge:#9adbc1}
+.yugra:hover {--row:#c9f0df}
+.dark .yugra {--row:#103e3e; --tint:#164650; --edge:#226758}
+.dark .yugra:hover {--row:#154f49}
+.yugra td {background:var(--row); border-color:var(--edge); border-top:1px solid var(--edge); font-weight:650}
+.yugra .sorted {background:var(--tint); font-weight:800}
+.yugra .rank {box-shadow:inset 4px 0 var(--action); color:var(--green); font-weight:800}
+.yugra .name button {font-weight:820; font-size:1.12em}
+.yugra .name span::after {content:""; display:inline-block; margin-left:9px; width:4px; height:.78em;
+  transform:skewX(-25deg); background:var(--green); box-shadow:6px 0 #16ac7b}
+.yugra .logo {transform:scale(1.12)}
 .points {min-width:57px; font-weight:750}
-.positive {color:var(--green)}
-.negative {color:var(--red)}
+.lostPoints {font-weight:650}
+.positive {color:var(--positive)}
+.negative {color:var(--negative)}
 .diff,.net {font-weight:650}
 .form {justify-content:center; gap:4px}
 .form span {display:grid; place-items:center; border-radius:5px; width:21px; height:22px; font-size:11px; font-weight:720; color:white}
 .win {background:#16ac7b}
 .loss {background:#ee5c6e}
 td:last-child {width:50px; padding-right:15px}
-.star {width:32px; height:34px; color:#b5c1d3}
+.star {width:32px; height:34px; color:var(--muted)}
 .star[aria-pressed=true],.star:hover {color:#f4a714}
 .star[aria-pressed=true] svg {fill:currentColor}
 .hint,footer,small {font-size:12px; color:var(--sub)}
 .hint {padding:18px 24px}
 #empty {padding:50px 20px; text-align:center; color:var(--sub)}
 footer {padding:28px 0; justify-content:space-between; gap:12px; flex-wrap:wrap}
-footer a {color:var(--blue)}
+footer a {color:var(--green)}
 dialog {width:min(640px,95vw); max-height:90dvh; padding:0; overflow:auto; color:var(--ink)}
 dialog::backdrop {background:#09162d85; backdrop-filter:blur(3px)}
 body:has(dialog[open]) {overflow:hidden}
@@ -145,8 +178,9 @@ h3 {font-size:16px; margin:22px 0 9px}
 .game {grid-template-columns:90px 1fr 70px 1fr}
 .game span:first-of-type {text-align:right}
 .game b {text-align:center; white-space:nowrap}
-.game:hover {color:var(--blue)}
-.primary {border-radius:8px; padding:12px; background:#195fee; color:white; width:100%; margin-top:16px}
+.game:hover {color:var(--green)}
+.primary {border-radius:8px; padding:12px; background:var(--action); color:white; width:100%; margin-top:16px}
+.primary:hover {background:#005e44}
 dl {display:grid; grid-template-columns:auto 1fr; gap:10px; margin:24px 0}
 dt {color:var(--blue); font-weight:700}
 dd {margin:0}
@@ -183,22 +217,25 @@ dd {margin:0}
   .metric b {font-size:26px}
   #tabs {gap:20px}
   #tabs button {font-size:13px}
-  .name {position:sticky; left:0; background:var(--surface); box-shadow:1px 0 var(--line)}
-  th.name {background:var(--soft)}
+  .name {position:sticky; left:0}
+  td.name {background:var(--row,var(--surface)); box-shadow:1px 0 var(--line)}
 }
 @media(max-width:760px) {
   .wrap {width:92%}
   .bar {height:auto; flex-wrap:wrap; gap:0; padding-top:12px}
-  .brand {font-size:18px}
-  .brand img {width:38px}
-  .brand strong {font-size:21px}
+  .brand {gap:8px}
+  .brand img {width:73px}
+  .brand span {font-size:10px; letter-spacing:1.55px}
+  .brand strong {font-size:28px}
   .tools a {display:flex}
   .tools {gap:12px}
   #theme {padding-left:12px}
   nav {order:3; width:100%; height:49px; justify-content:space-between; gap:0; margin-top:3px}
   nav button {font-size:13px; gap:6px}
   nav svg {width:16px}
-  .intro {position:relative; flex-direction:column; align-items:start; gap:14px; margin:22px 0 16px}
+  .intro {flex-direction:column; align-items:start; gap:14px; padding:22px 0 18px}
+  .ornament::before {left:42%}
+  .ornament::after {left:calc(42% + 84px); opacity:.085}
   h1 {font-size:28px; letter-spacing:-1px}
   #subtitle {font-size:12px; gap:7px; margin-top:6px}
   .season {display:flex; align-items:center; justify-content:space-between; width:100%}
@@ -233,7 +270,14 @@ dd {margin:0}
   .pair select {padding:0 2px; font-size:12px; text-align:center; appearance:none}
   .versus {font-size:12px; grid-template-columns:1fr 2fr 1fr}
 }
+@media(max-width:415px) {
+  .name {min-width:125px; max-width:125px}
+  .name button {width:100%}
+  .points,.games {min-width:36px}
+}
 @media(max-width:380px) {
+  .name {min-width:112px; max-width:112px}
+  th.lostPoints {font-size:11px}
   .tools a,nav svg {display:none}
   #subtitle {font-size:10px}
   #updated {width:120px}

@@ -12,7 +12,8 @@ const prefix = aws ? (S3_ENDPOINT ? ['--endpoint-url', S3_ENDPOINT] : []) : ['st
 const files = [
   ['logos/', 'image/png'],
   ['latin.woff2','font/woff2'], ['cyrillic.woff2','font/woff2'],
-  ['Inter-LICENSE.txt','text/plain; charset=utf-8'], ['puck.svg','image/svg+xml'],
+  ['Inter-LICENSE.txt','text/plain; charset=utf-8'],
+  ['yugra-ornament.svg','image/svg+xml'], ['weave.svg','image/svg+xml'],
   ['style.css','text/css; charset=utf-8'], ['index.js','text/javascript; charset=utf-8'],
   ['index.html','text/html; charset=utf-8']
 ]

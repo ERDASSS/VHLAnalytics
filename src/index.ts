@@ -62,7 +62,8 @@ el('#theme').onclick = () => {
 function metrics(team: Team, venue: Venue) {
   const s = team[venue]
   const wins = s.w + s.otw + s.sw
-  return { ...s, ...team.power, wins, diff: s.gf - s.ga, gfAvg: s.gf/s.games, gaAvg: s.ga/s.games,
+  return { ...s, ...team.power, wins, lostPoints: 2 * s.games - s.points,
+    diff: s.gf - s.ga, gfAvg: s.gf/s.games, gaAvg: s.ga/s.games,
     winRate: 100*wins/s.games, efficiency: 50*s.points/s.games, minAvg: s.penalty/s.games,
     net: s.drawn - s.penalty }
 }
@@ -71,6 +72,7 @@ const columns: Record<Key, [string,string]> = {
   rank:['№','Место по данным ВХЛ'], games:['И','Сыграно матчей'], w:['В','Победы в основное время'],
   otw:['ВО','Победы в овертайме'], sw:['ВБ','Победы по буллитам'], sl:['ПБ','Поражения по буллитам'],
   otl:['ПО','Поражения в овертайме'], l:['П','Поражения в основное время'], points:['О','Очки'],
+  lostPoints:['Потеряно','Потерянные очки'],
   gf:['ЗШ','Заброшено шайб'], ga:['ПШ','Пропущено шайб'], diff:['+/-','Разница шайб'],
   gfAvg:['ЗШ/И','Заброшено за матч'], gaAvg:['ПШ/И','Пропущено за матч'],
   blank:['Ибз','Матчи без заброшенных шайб'], clean:['СМ','Сухие матчи'],
@@ -83,12 +85,12 @@ const columns: Record<Key, [string,string]> = {
   minAvg:['Штр/И','Штрафных минут за матч'], net:['Баланс','Минуты соперников минус свои'],
 }
 const tabs: {name:string, keys: Key[], sort: Key}[] = [
-  {name:'Турнирная таблица', keys:['games','w','otw','sw','sl','otl','l','gf','ga','diff','points'], sort:'points'},
+  {name:'Турнирная таблица', keys:['games','w','otw','sw','sl','otl','l','gf','ga','diff','points','lostPoints'], sort:'points'},
   {name:'Атака и оборона', keys:['games','gf','ga','diff','gfAvg','gaAvg','clean','blank'], sort:'gfAvg'},
   {name:'Спецбригады', keys:['games','pp','ppGoals','ppRate','ppLost','pk','pkLost','pkRate','pkGoals'], sort:'ppRate'},
   {name:'Дисциплина', keys:['games','penalty','minAvg','drawn','net'], sort:'minAvg'}
 ]
-const lower = ['rank','ga','gaAvg','sl','otl','l','blank','ppLost','pkLost','penalty','minAvg']
+const lower = ['rank','lostPoints','ga','gaAvg','sl','otl','l','blank','ppLost','pkLost','penalty','minAvg']
 let order: Key | 'name' = 'points'
 let asc = false
 function format(key: Key, val: number) {
@@ -149,14 +151,14 @@ function table() {
   const teams = visibleTeams()
   const showForm = category === 0
   const keys: Key[] = compact.matches && showForm
-    ? ['games','points','diff','w','otw','sw','sl','otl','l','gf','ga'] : tabs[category].keys
+    ? ['games','points','lostPoints','diff','w','otw','sw','sl','otl','l','gf','ga'] : tabs[category].keys
   el('thead').innerHTML = `<tr>${head('rank')}${head('name')}${keys.map(head).join('')}
     ${showForm?'<th title="Последние пять матчей, последний справа">Форма</th>':''}<th aria-label="Избранное"></th></tr>`
   el('tbody').innerHTML = teams.map(({team:t,index,stats:s}) => {
     const fav = favorites.has(t.name)
     const name = escapeHtml(t.name)
     const label = (fav ? 'Убрать из избранного' : 'В избранное') + ' · ' + name
-    return `<tr data-team="${index}">
+    return `<tr data-team="${index}"${t.name === 'Югра' ? ' class="yugra"' : ''}>
       <td class="rank">${s.rank}</td>
       <td class="name"><button>${logo(t)}<span>${name}</span></button></td>
       ${keys.map(key => `<td class="${key} ${key===order?'sorted':''} ${key==='diff'||key==='net' ? s[key]>0?'positive':s[key]<0?'negative':'':''}">${format(key,s[key])}</td>`).join('')}
@@ -168,7 +170,7 @@ function table() {
   el('#empty').textContent = query.value.trim() ? 'Клуб не найден. Попробуйте другое название или город.' :
     'В этом сезоне нет избранных клубов. Нажмите на звезду рядом с клубом в таблице.'
   el<HTMLButtonElement>('#csv').disabled = !teams.length
-  el('.hint').textContent = showForm ? 'Форма за 5 матчей · В — победа, П — поражение. Последняя игра справа.' :
+  el('.hint').textContent = showForm ? 'Потерянные очки = 2 × число сыгранных матчей − набранные очки. Форма за 5 матчей · В — победа, П — поражение. Последняя игра справа.' :
     keys.slice(1).map(k => columns[k].join(' — ')).join('  ·  ')
 }
 function render() {
@@ -218,7 +220,7 @@ function details(index: number) {
 }
 function comparison() {
   const [a,b] = pair.map(i => metrics(season.teams[i],'all'))
-  const keys: Key[] = ['rank','games','points','efficiency','wins','winRate','gf','ga','diff','gfAvg','gaAvg','clean','ppRate','pkRate','penalty','minAvg']
+  const keys: Key[] = ['rank','games','points','lostPoints','efficiency','wins','winRate','gf','ga','diff','gfAvg','gaAvg','clean','ppRate','pkRate','penalty','minAvg']
   el('#comparison').innerHTML = `<div class="pair">${pair.map((id,i) =>
     `<label>${logo(season.teams[id])}<select aria-label="Клуб ${i+1}">${season.teams.map((t,j) =>
       `<option value="${j}" ${j===id?'selected':''} ${j===pair[1-i]?'disabled':''}>${escapeHtml(t.name)}</option>`).join('')}</select></label>`).join('<b>и</b>')}</div>
