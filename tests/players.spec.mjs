@@ -63,9 +63,27 @@ test('Полевые за 60 минут, переходы и взвешенны�
   }
 })
 
+test('Вкладки рейтинга на телефоне сохраняют клуб и помещаются в строку',async({page})=>{
+  await page.setViewportSize({width:320,height:740})
+  const ratings=url(`club/${s.id}/${team.code}/players`)
+  await page.goto(ratings)
+  const tabs=page.getByRole('navigation',{name:'Статистика игроков'})
+  await expect(tabs.locator('[aria-current]')).toHaveAccessibleName('Рейтинг игроков')
+  await expect(tabs.locator('a')).toHaveCount(3)
+  const positions=await tabs.locator('a').evaluateAll(links=>links.map(a=>a.offsetTop))
+  expect(new Set(positions).size).toBe(1)
+  await tabs.getByRole('link',{name:'Полевые за 60 минут'}).click()
+  await expect(page).toHaveURL(url(advanced(false)+'/'+team.code))
+  await tabs.getByRole('link',{name:'Аналитика вратарей'}).click()
+  await expect(tabs.locator('[aria-current]')).toHaveAccessibleName('Аналитика вратарей')
+  await tabs.getByRole('link',{name:'Рейтинг игроков'}).click()
+  await expect(page).toHaveURL(ratings)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320)
+})
+
 test('Расширенные рейтинги лиги и клуба, поиск и фильтр по времени',async({page})=>{
   await page.goto(url('leaders/'+s.id))
-  await page.getByText('Показатели за 60 минут →').click()
+  await page.getByRole('link',{name:'Полевые за 60 минут'}).click()
   await expect(page).toHaveURL(url(advanced(false)))
   await page.locator('#advanced-min').selectOption('0')
   await page.locator('#advanced-role').selectOption('1')
@@ -87,7 +105,7 @@ test('Расширенные рейтинги лиги и клуба, поиск
   const p=team.players.find(p=>p.role&&p.stats?.[0])
   await page.locator('#advanced-search').fill(p.name)
   await expect(rows.first()).toContainText(p.name)
-  await page.getByText('Аналитика вратарей →').click()
+  await page.getByRole('link',{name:'Аналитика вратарей'}).click()
   await expect(page).toHaveURL(url(advanced(true)+'/'+team.code))
   await expect(page.locator('.advanced-table th[aria-sort]')).toHaveText('GSAA')
   await page.locator('#advanced-min').selectOption('0')

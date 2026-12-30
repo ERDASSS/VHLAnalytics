@@ -1,9 +1,9 @@
-.player-links,.podium-link,.bio-head,.bio-facts,.player-legend,.player-legend b {display:flex;align-items:center;gap:12px}
-.player-links {flex-wrap:wrap;gap:10px 24px}
+.podium-link,.bio-head,.bio-facts,.player-legend,.player-legend b {display:flex;align-items:center;gap:12px}
+.rating-filters {margin-bottom:12px}
 .vhl-profile {margin-left:4px;color:var(--sub)}
 .advanced,.profile-box,.history-players {font-variant-numeric:tabular-nums}
 .advanced+.advanced,.profile-box+.profile-box,.history-players {margin-top:20px}
-.advanced .club-controls select {min-width:0}
+.advanced .club-controls select {min-width:0;text-overflow:ellipsis}
 #advanced-key {flex:1;min-width:min(100%,230px)}
 #stat-podium {margin-top:24px}
 #stat-podium .box-title h2 {font-size:18px}
@@ -72,7 +72,8 @@
   .bio-facts b {font-size:17px}
 }
 @media(max-width:760px) {
-  .player-links {gap:9px 15px}
+  .rating-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #metric {grid-column:1/-1}
   .bio-pair,.profile-layout {grid-template-columns:100%;gap:10px}
   .bio:only-child {gap:14px}
   .bio {padding:12px}

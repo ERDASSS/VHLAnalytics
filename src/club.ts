@@ -14,6 +14,15 @@ const clubHref = (t:Team, section:Section = 'overview', s=season) =>
 const externalLink = (url:string,html:string,cls='') =>
   `<a class="${cls}" target="_blank" rel="noopener noreferrer" href="${h(url)}">${html}</a>`
 
+type SectionLink = {label:string, short:string, icon:string, href:string, id?:string}
+function sectionSwitch(label:string,active:string,links:SectionLink[]) {
+  return `<div class="section-switch" role="navigation" aria-label="${label}">
+    ${links.map(link=>`<a href="${link.href}" ${link.id?`id="${link.id}"`:''}
+      ${link.href===active?'aria-current="page"':''} aria-label="${link.label}">
+      ${icon(link.icon)}<span>${link.label}</span><span class="compact-label">${link.short}</span></a>`).join('')}
+  </div>`
+}
+
 function leaveClub() {
   disconnectLeagueObserver()
   activeTeam = undefined
@@ -34,9 +43,9 @@ function changeClubSeason(next:Season) {
     location.hash=advancedHref(id==='goalies',next.teams.find(t=>t.name===name),next)
     return
   }
-  if(location.hash.startsWith('#forecast/')||location.hash.startsWith('#schedule/')) {
-    const name=season.teams.find(t=>t.code===location.hash.split('/')[2])?.name
-    const href=location.hash.startsWith('#schedule/')?scheduleHref:forecastHref
+  if(route==='#forecast'||route==='#schedule'||route==='#analytics') {
+    const name=season.teams.find(t=>t.code===id)?.name
+    const href=route==='#schedule'?scheduleHref:route==='#forecast'?forecastHref:mapHref
     location.hash=href(next.teams.find(t=>t.name===name),next)
     return
   }
@@ -50,7 +59,7 @@ function routeClub() {
   const next = seasons.find(s=>s.id===id)
   const forecast=route==='#forecast', schedule=route==='#schedule'
   const advanced=route==='#advanced',profile=route==='#player'
-  if (next && (advanced || profile || forecast || schedule || (route==='#leaders'||route==='#analytics') && !code)) {
+  if (next && (advanced || profile || forecast || schedule || route==='#analytics' || route==='#leaders' && !code)) {
     const analytics=forecast||schedule||route==='#analytics'
     const title=profile?'Профиль игрока':advanced?(code==='goalies'?'Аналитика вратарей':'Полевые за 60 минут'):
       schedule?'Сложность календаря':forecast?(next.upcoming.length?'Прогноз таблицы':'Итоги сезона'):analytics?'Аналитика лиги':'Лидеры лиги'
@@ -68,7 +77,7 @@ function routeClub() {
     else if(advanced) advancedPage(clubPage,code==='goalies',section)
     else if(schedule) schedulePage(clubPage,code,section)
     else if(forecast) forecastPage(clubPage,code)
-    else if(analytics) leagueAnalytics(clubPage)
+    else if(analytics) leagueAnalytics(clubPage,code)
     else statsPage(null,clubPage)
     window.scrollTo(0,0)
     return
@@ -103,11 +112,17 @@ function routeClub() {
   clubPage.innerHTML = `<div class="club-bar panel">
     <div class="club-kpi">${summary.map((k,i)=>`<div><small>${['Место','Игры','Победы','Очки','Потеряно','Разница шайб'][i]}</small>
       <b class="${k==='diff'?(s.diff>0?'positive':s.diff<0?'negative':''):''}">${format(k,s[k])}</b></div>`).join('')}
-      <button id="versus" class="primary">${icon('compare')}Сравнить с другим клубом</button>
     </div>
-    <div class="club-tabs">${Object.entries(sections).map(([key,title])=>
-      `<a href="${clubHref(t,key as Section)}" ${key===clubSection?'aria-current="page"':''}>${title}</a>`).join('')}</div>
+    <button id="versus" aria-label="Сравнить с другим клубом">${icon('compare')}Сравнить</button>
+    <div class="club-tabs" role="navigation" aria-label="Разделы клуба">
+      ${Object.entries(sections).map(([key,title])=>
+        `<a href="${clubHref(t,key as Section)}" ${key===clubSection?'aria-current="page"':''}>${title}</a>`).join('')}
+      <select aria-label="Раздел клуба" id="club-section">${Object.entries(sections).map(([key,title])=>
+        `<option value="${key}" ${key===clubSection?'selected':''}>${title}</option>`).join('')}</select>
+    </div>
     </div><div id="club-content"></div>`
+  const sectionPicker=el<HTMLSelectElement>('#club-section')
+  sectionPicker.onchange=()=>location.hash=clubHref(t,sectionPicker.value as Section)
   el('#versus').onclick = () => {
     const index = season.teams.indexOf(t)
     pair = [index,index===0?1:0]
@@ -379,15 +394,13 @@ function statsPage(t:Team|null,root:HTMLElement) {
   const teamNames = (p:RatedPlayer)=>p.clubs.map(c=>c.name).join(' · ')
   const source = `https://vhlru.ru/stats/players/${season.id}/${t?'all/'+t.code+'/':''}`
   const played = t ? t.all.games : Math.max(...season.teams.map(team=>team.all.games))
-  root.innerHTML=`<article class="panel box"><div class="box-title"><h2>Рейтинг игроков</h2>
-    <div class="player-links"><a href="${advancedHref(false,t)}">Показатели за 60 минут →</a>
-      <a href="${advancedHref(true,t)}">Аналитика вратарей →</a></div></div>
-    <div class="box-title">
-    <div class="club-controls">
+  root.innerHTML=`<article class="panel box">
+    ${playerSwitch(t,'ratings')}
+    <div class="club-controls rating-filters">
       <select aria-label="Амплуа" id="role"><option>Все полевые</option><option>Защитники</option><option>Нападающие</option><option>Вратари</option></select>
-      <select aria-label="Показатель" id="metric"></select>
       <select aria-label="Минимум матчей" id="minimum">${[1,5,10,20].map(n=>`<option value="${n}" ${n===5&&played>=5?'selected':''}>От ${n} ${n===1?'матча':'матчей'}</option>`).join('')}</select>
-    </div></div>
+      <select aria-label="Показатель" id="metric"></select>
+    </div>
     <div id="ratings"></div></article>
     <article class="panel all-players ${t?'':'league-table'}"><div class="box-title"><h2>${t?'Статистика за клуб':'Статистика игроков лиги'}</h2>
       ${t?'':'<label class="search">'+icon('search')+'<input type="search" id="find-player" placeholder="Игрок или клуб" aria-label="Игрок или клуб"></label>'}

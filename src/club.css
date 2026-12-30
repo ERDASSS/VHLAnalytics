@@ -4,16 +4,22 @@
 .club-id {gap:20px}
 .club-id .logo {width:86px;height:86px;padding:8px;background:white;border-radius:16px;filter:none}
 .club-id p {color:#daf2ea;margin:7px 0 0}
-.club-bar {margin-bottom:20px}
+.club-bar {margin-bottom:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .club-kpi {padding:24px 12px;gap:0}
 .club-kpi div {flex:1;text-align:center;border-right:1px solid var(--line);line-height:1.2}
 .club-kpi div:last-of-type {border:0}
 .club-kpi b {display:block;font-size:26px;margin-top:5px;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
 .club-kpi small {font-weight:550;font-size:13px}
-#versus {width:auto;margin:0 12px;white-space:nowrap;font-size:13px;padding:13px 17px}
-.club-tabs {position:relative;overflow-x:auto;gap:32px;padding:0 24px;border-top:1px solid var(--line);scrollbar-width:thin}
-.club-tabs a {padding:16px 0 13px;border-bottom:3px solid transparent;color:var(--sub);font-weight:620;white-space:nowrap}
-.club-tabs a[aria-current],.club-tabs a:hover {color:var(--green);border-color:currentColor}
+#versus {margin-right:24px;color:var(--green);font-size:13px;height:38px;padding:0 15px;border:1px solid var(--line);border-radius:8px}
+#versus:hover {background:var(--soft)}
+#club-section,.section-switch .compact-label {display:none}
+.club-tabs,.section-switch {display:flex;gap:clamp(16px,2.2vw,32px)}
+.club-tabs {grid-column:1/-1;position:relative;overflow-x:auto;padding:0 24px;border-top:1px solid var(--line);scrollbar-width:thin}
+.club-tabs a,.section-switch a {padding:16px 0 13px;border-bottom:3px solid transparent;color:var(--sub);font-weight:620;white-space:nowrap}
+.club-tabs a[aria-current],.club-tabs a:hover,.section-switch a[aria-current],.section-switch a:hover {color:var(--green);border-color:currentColor}
+.section-switch {margin:-9px 0 18px;border-bottom:1px solid var(--line)}
+.section-switch a {display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:-1px;font-size:15px;padding:6px 3px 14px;min-height:44px}
+.section-switch a:focus-visible,.club-tabs a:focus-visible {outline-offset:-2px}
 .dashboard {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr);gap:20px}
 .box {padding:24px}
 .box-title,.role-total,.article,.axis {justify-content:space-between}
@@ -65,7 +71,7 @@
 .athlete .face {width:78px;height:88px;border-radius:7px;font-size:22px}
 .athlete b {margin:4px 0;line-height:1.25}
 .club-controls {gap:9px;flex-wrap:wrap}
-.club-controls select,.club-controls input {padding:0 10px;height:38px;max-width:100%;border:1px solid var(--input);border-radius:8px;background:var(--surface);font-size:13px;color:var(--text)}
+.club-controls select,.club-controls input,#club-section {padding:0 10px;height:38px;max-width:100%;border:1px solid var(--input);border-radius:8px;background:var(--surface);font-size:13px;color:var(--text)}
 .club-controls input:focus {border-color:var(--green)}
 .rating-pair {display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .rank-group .leader-line {padding:8px 0}
@@ -101,7 +107,8 @@
   .dashboard .box:nth-child(3) {grid-row:3}
   .box {padding:18px}
   .club-kpi {flex-wrap:wrap;row-gap:16px}
-  #versus {padding:11px;font-size:12px}
+  #versus {padding:0 11px;font-size:12px}
+  .section-switch a {font-size:14px}
   .scores .match-line {grid-template-columns:42px 1fr 43px 58px;gap:5px}
   .scores .match-line a {gap:5px}
   .scores .match-line svg {display:none}
@@ -111,14 +118,18 @@
   .club-id .logo {width:65px;height:65px;border-radius:11px}
   .club-id p {font-size:12px;margin:4px 0 0}
   .club-id h1 {font-size:25px}
-  .club-kpi {padding:16px 5px}
+  .club-kpi {padding:16px 5px;grid-column:1/-1}
   .club-kpi div {flex:0 0 33.33%}
   .club-kpi div:nth-child(3) {border:0}
   .club-kpi small {font-size:11px}
   .club-kpi b {font-size:21px}
-  #versus {width:100%}
-  .club-tabs {gap:8px 18px;padding:10px 15px;font-size:13px;flex-wrap:wrap}
-  .club-tabs a {padding:3px 0}
+  #versus {grid-column:2;grid-row:2;margin:0 14px 14px 8px;gap:5px}
+  .club-tabs {grid-column:1;grid-row:2;padding:0 0 14px 14px;border:0}
+  .club-tabs a,.section-switch a>span:first-of-type {display:none}
+  #club-section {display:block;width:100%;min-width:0;font-weight:600;font-size:12px;padding-inline:6px}
+  .section-switch {gap:0;margin:-7px 0 14px}
+  .section-switch a {flex:1;padding:3px 0 9px;font-size:clamp(12px,3.55vw,14px)}
+  .section-switch .compact-label {display:inline}
   .dashboard,.rating-pair {display:flex;flex-direction:column;gap:13px}
   .box,.all-players {padding:16px}
   .box-title h2 {font-size:17px}
@@ -149,7 +160,11 @@
   .club-controls select {min-width:0}
   .roster-grid {grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
 }
+@media(max-width:440px){
+  .section-switch svg {display:none}
+}
 @media(max-width:380px){
+  #versus svg {display:none}
   .scores .logo,.match-line .logo {display:none}
   .position-labels span {display:none}
 }

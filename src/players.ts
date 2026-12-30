@@ -100,22 +100,29 @@ function metricGuide(goalie:boolean,average:number) {
   </details>`
 }
 
+function playerSwitch(team:Team|null|undefined,active:'ratings'|'skaters'|'goalies') {
+  const ratings=team?clubHref(team,'players'):'#leaders/'+season.id
+  const skaters=advancedHref(false,team),goalies=advancedHref(true,team)
+  return sectionSwitch('Статистика игроков',{ratings,skaters,goalies}[active],[
+    {label:'Рейтинг игроков',short:'Рейтинг',icon:'trophy',href:ratings},
+    {label:'Полевые за 60 минут',short:'За 60 мин',icon:'clock',href:skaters},
+    {label:'Аналитика вратарей',short:'Вратари',icon:'shield',href:goalies}
+  ])
+}
+
 function advancedPage(root:HTMLElement,goalie:boolean,code?:string) {
   const data=advancedStats(season)
   const team=season.teams.find(t=>t.code===code)
   const metrics=[...advancedKeys(goalie),'games','time']
   const rows=(team?[...data.clubRows.get(team)!.values()]:data.rows).filter(r=>!!r.p.role!==goalie)
   const initial=rows.some(r=>r.values.time>=12000)?200:0
-  const source=team?clubHref(team,'players'):'#leaders/'+season.id
   root.innerHTML=`<article class="panel box advanced">
-    <div class="box-title"><a href="${source}">← ${team?h(team.name):'Лидеры лиги'}</a>
-      <div class="player-links"><a href="${advancedHref(!goalie,team)}">${goalie?'Показатели за 60 минут':'Аналитика вратарей'} →</a></div>
-    </div>
+    ${playerSwitch(team,goalie?'goalies':'skaters')}
     <div class="club-controls">
       <select aria-label="Клуб" id="advanced-team"><option value="">Вся лига</option>${season.teams.map(t=>`<option value="${t.code}" ${t===team?'selected':''}>${h(t.name)}</option>`).join('')}</select>
       ${goalie?'':'<select aria-label="Амплуа" id="advanced-role"><option value="0">Все полевые</option><option value="1">Защитники</option><option value="2">Нападающие</option></select>'}
       <select aria-label="Минимум времени" id="advanced-min">${minuteOptions(initial)}</select>
-      <select aria-label="Показатель рейтинга" id="advanced-key">${metrics.map(k=>`<option value="${k}">${playerMetrics[k].short} · ${playerMetrics[k].title}</option>`).join('')}</select>
+      <select aria-label="Показатель рейтинга" id="advanced-key">${metrics.map(k=>`<option value="${k}">${playerMetrics[k].short} · ${k==='gsaa'?'Предотвращённые шайбы':playerMetrics[k].title}</option>`).join('')}</select>
     </div>
     <div id="stat-podium"></div>
     ${metricGuide(goalie,data.average)}

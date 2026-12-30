@@ -31,9 +31,10 @@ const topChance=(r:Prediction,k:number)=>chanceText(r.places.slice(0,k).reduce((
 
 function forecastPage(root:HTMLElement,code:string) {
   const teams=season.teams
-  const link=`<a href="#analytics/${season.id}">← Аналитика лиги</a>`
+  const initial=teams.find(t=>t.code===code)??teams.find(t=>t.name==='Югра')??teams[0]
+  const links=leagueSwitch('forecast',initial)
   if(!season.upcoming.length || !season.matches.length) {
-    root.innerHTML=`<article class="panel box"><div class="box-title"><h2>${season.upcoming.length?'Сезон ещё не начался':'Итоговая таблица'}</h2>${link}</div>
+    root.innerHTML=`<article class="panel box">${links}<div class="box-title"><h2>${season.upcoming.length?'Сезон ещё не начался':'Итоговая таблица'}</h2></div>
       ${season.upcoming.length?'Прогноз появится после первых матчей.':`<p>В календаре нет предстоящих игр. Показаны места и очки по данным ВХЛ.</p>
         <div class="scroll"><table class="analysis-table"><thead><tr><th>Клуб</th><th>Место</th><th>Игры</th><th>Очки</th></tr></thead>
         <tbody>${teams.map(t=>`<tr><td><a href="${clubHref(t)}">${h(t.name)}</a></td><td>${t.all.rank}</td><td>${t.all.games}</td><td>${t.all.points}</td></tr>`).join('')}</tbody></table></div>`}</article>`
@@ -41,9 +42,9 @@ function forecastPage(root:HTMLElement,code:string) {
   }
   if(!forecastCache.has(season)) forecastCache.set(season,seasonProjection(season))
   const {rows,cutoff}=forecastCache.get(season)!
-  const initial=teams.find(t=>t.code===code)??teams.find(t=>t.name==='Югра')??teams[0]
   root.innerHTML=`<article class="panel box forecast-head">
-    <div class="box-title">${link}<div class="club-controls">
+    ${links}
+    <div class="box-title"><div class="club-controls">
       <select aria-label="Клуб для прогноза" id="forecast-club">${teams.map(t=>`<option value="${t.code}">${h(t.name)}</option>`).join('')}</select>
     </div></div>
     <div id="forecast-focus"></div>
@@ -67,6 +68,7 @@ function forecastPage(root:HTMLElement,code:string) {
   </article>`
   const picker=el<HTMLSelectElement>('#forecast-club')
   function choose(team:Team) {
+    updateLeagueLinks(team)
     picker.value=team.code
     const row=rows.find(r=>r.team===team)!
     each('[data-forecast]',tr=>{
@@ -87,7 +89,6 @@ function forecastPage(root:HTMLElement,code:string) {
         <i></i><small>${[1,8,16,24,teams.length].includes(i+1)?i+1:''}</small></div>`).join('')}
         <input aria-label="Итоговое место" type="range" min="1" max="${teams.length}" value="${row.places.indexOf(peak)+1}"></div>
       <small>Зелёные столбцы — зона плей-офф. Выберите место на графике.</small>
-      <a class="calendar-link map-jump" href="${scheduleHref(team)}">Сложность календаря →</a>
     </div><div id="point-calculator"></div>`
     const range=el<HTMLInputElement>('.place-chart input')
     const highlight=()=>{

@@ -1,4 +1,4 @@
-.calendar-link,.season-comparison a {display:block;margin-top:12px}
+.season-comparison a {display:block;margin-top:12px}
 .schedule-panel,.season-box {font-variant-numeric:tabular-nums}
 .schedule-panel+.schedule-panel {margin-top:20px}
 .schedule-panel .scroll {max-height:620px}

@@ -39,7 +39,7 @@ test('Карта силы — шесть режимов, выбор клуба �
   const other=current.teams[index]
   await page.locator(`[data-map-id="${index}"]`).click()
   await expect(page.locator('#map-club')).toHaveValue(String(index))
-  await page.locator('#map-details a').click()
+  await page.getByRole('link',{name:'Динамика',exact:true}).click()
   await expect(page).toHaveURL(new RegExp(`#club/${current.id}/${other.code}/analytics$`))
   await expect(page.locator('#season-trend')).toBeVisible()
   await page.getByRole('button',{name:'Аналитика лиги'}).click()
@@ -82,6 +82,29 @@ test('Выбор пары, оба протокола, стрелки и снят
   await expect(page.locator('.matrix-selected')).toHaveAttribute('data-home','2')
   await page.keyboard.press('Escape')
   await expect(page.getByText('Открепить')).toBeHidden()
+})
+
+test('На узком экране вкладки аналитики сохраняют выбранный клуб',async({page})=>{
+  test.skip(!current.upcoming.length,'Нет предстоящих игр')
+  await page.setViewportSize({width:320,height:740})
+  const tabs=page.locator('.section-switch')
+  const index=current.teams.findIndex(t=>t.name!=='Югра')
+  const code=current.teams[index].code
+  await page.locator('#map-mode').selectOption({index:1})
+  await expect(page.locator('[data-mode="1"]')).toHaveAttribute('aria-pressed','true')
+  await page.locator('#map-club').selectOption(String(index))
+  await tabs.getByRole('link',{name:'Сложность календаря'}).click()
+  await expect(page.locator('#schedule-team')).toHaveValue(code)
+  await expect(tabs.locator('[aria-current]')).toHaveAttribute('id','map-schedule')
+  const other=current.teams.find(t=>t.code!==code)
+  await page.locator('#schedule-team').selectOption(other.code)
+  await tabs.getByRole('link',{name:'Прогноз таблицы'}).click()
+  await expect(page.locator('#forecast-club')).toHaveValue(other.code)
+  await page.locator('#forecast-club').selectOption(code)
+  await tabs.getByRole('link',{name:'Карта силы клубов'}).click()
+  await expect(page.locator('#map-club')).toHaveValue(String(index))
+  await expect(page.locator('#map-opponents')).toHaveAttribute('href',`#club/${current.id}/${code}/opponents`)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320)
 })
 
 test('Узкий экран и выбор клуба касанием в тёмной теме',async({browser})=>{

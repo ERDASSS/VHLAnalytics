@@ -51,25 +51,45 @@ function disconnectLeagueObserver(){
   leagueObserver=undefined
 }
 
-function leagueAnalytics(root:HTMLElement) {
+const mapHref=(t?:Team,s=season)=>`#analytics/${s.id}${t?'/'+t.code:''}`
+function leagueSwitch(active:'map'|'schedule'|'forecast',team:Team) {
+  const map=mapHref(team),schedule=scheduleHref(team),forecast=forecastHref(team)
+  const upcoming=season.upcoming.length>0
+  return sectionSwitch('Аналитика лиги',{map,schedule,forecast}[active],[
+    {label:'Карта силы клубов',short:'Карта силы',icon:'chart',href:map,id:'map-power'},
+    {label:'Сложность календаря',short:'Календарь',icon:'calendar',href:schedule,id:'map-schedule'},
+    {label:upcoming?'Прогноз таблицы':'Итоги сезона',short:upcoming?'Прогноз':'Итоги',icon:'trend',href:forecast,id:'map-forecast'}
+  ])
+}
+function updateLeagueLinks(team:Team) {
+  el<HTMLAnchorElement>('#map-power').href=mapHref(team)
+  el<HTMLAnchorElement>('#map-schedule').href=scheduleHref(team)
+  el<HTMLAnchorElement>('#map-forecast').href=forecastHref(team)
+}
+
+function leagueAnalytics(root:HTMLElement,code?:string) {
   const teams=season.teams
   const modes=powerMapModes(season)
-  let selected=Math.max(0,teams.findIndex(t=>t.name==='Югра'))
+  let selected=teams.indexOf(teams.find(t=>t.code===code)??teams.find(t=>t.name==='Югра')??teams[0])
   const clubs=teams.map((t,i)=>`<option value="${i}" ${i===selected?'selected':''}>${h(t.name)}</option>`).join('')
   root.innerHTML=`<article class="panel box strength">
-    <div class="box-title"><h2>Карта силы клубов</h2><div class="analysis-links">
-      <button class="map-jump">Личные встречи ↓</button>
-      <a id="map-opponents">Сила соперников →</a>
-      <a id="map-schedule">Сложность календаря →</a>
-      <a id="map-forecast">${season.upcoming.length?'Прогноз таблицы':'Итоги сезона'} →</a></div></div>
-    <div class="map-tabs trend-options" role="group" aria-label="Сравнить показатели">
-      ${modes.map((mode,i)=>`<button data-mode="${i}">${mode.name}</button>`).join('')}
+    ${leagueSwitch('map',teams[selected])}
+    <div class="map-tools club-controls">
+      <div class="map-tabs trend-options" role="group" aria-label="Сравнить показатели">
+        ${modes.map((mode,i)=>`<button data-mode="${i}">${mode.name}</button>`).join('')}
+      </div>
+      <select aria-label="Показатели на карте" id="map-mode">${modes.map(mode=>`<option>${mode.name}</option>`).join('')}</select>
+      <button class="map-jump">Личные встречи ${icon('arrow')}</button>
     </div>
     <div class="map-layout">
       <div id="power-map"></div>
       <aside class="club-detail">
         <div class="club-controls"><select aria-label="Клуб на карте" id="map-club">${clubs}</select></div>
         <div id="map-details"></div>
+        <div class="map-club-links">
+          <a id="map-dynamics">Динамика</a>
+          <a id="map-opponents">Сила соперников</a>
+        </div>
       </aside>
     </div>
     <div class="map-help"><small id="map-note"></small><small>Пунктир — среднее по клубам. В зелёном секторе оба показателя лучше среднего. Нажмите на эмблему, чтобы выбрать клуб.</small></div>
@@ -84,15 +104,30 @@ function leagueAnalytics(root:HTMLElement) {
   const pick=el<HTMLSelectElement>('#map-club')
   const map=el('#power-map')
   const detail=el('#map-details')
+  const modePicker=el<HTMLSelectElement>('#map-mode')
+  modePicker.onchange=()=>showMode(modePicker.selectedIndex)
+  function clubLinks(team:Team) {
+    el<HTMLAnchorElement>('#map-dynamics').href=clubHref(team,'analytics')
+    el<HTMLAnchorElement>('#map-opponents').href=clubHref(team,'opponents')
+  }
+  function selectClub(i:number) {
+    if(selected!==i) history.replaceState(null,'',mapHref(teams[i]))
+    selected=i
+    pick.value=String(i)
+    updateLeagueLinks(teams[i])
+    clubLinks(teams[i])
+  }
   function showMode(index:number) {
     disconnectLeagueObserver()
+    modePicker.selectedIndex=index
     const mode=modes[index]
     each('[data-mode]',b=>b.setAttribute('aria-pressed',String(Number(b.dataset.mode)===index)))
     const rows=teams.map((team,i)=>({team,i,x:mode.x.value(team),y:mode.y.value(team)}))
     const valid=rows.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))
     el('#map-note').textContent=mode.note
     if(!valid.length) {
-      pick.onchange=()=>{selected=+pick.value}
+      selectClub(selected)
+      pick.onchange=()=>selectClub(+pick.value)
       map.innerHTML='<p>Пока недостаточно матчей для сравнения.</p>'
       detail.replaceChildren()
       return
@@ -128,15 +163,11 @@ function leagueAnalytics(root:HTMLElement) {
           <small>Среднее по лиге · ${scale.format(scale.mean)}</small></div>`
       }
       detail.innerHTML=`<div class="map-id">${logo(team)}<div><b>${h(team.name)}</b><small>${team.all.rank}-е место · ${team.all.points} ${plural(team.all.points,'очко','очка','очков')}</small></div></div>
-        ${valid.includes(p)?stat(mode.x,x,p.x)+stat(mode.y,y,p.y):'<p>У клуба пока недостаточно данных по этим показателям.</p>'}
-        <a href="${clubHref(team,'analytics')}">Аналитика клуба →</a>`
+        ${valid.includes(p)?stat(mode.x,x,p.x)+stat(mode.y,y,p.y):'<p>У клуба пока недостаточно данных по этим показателям.</p>'}`
+      clubLinks(team)
     }
     function choose(i:number) {
-      selected=i
-      el<HTMLAnchorElement>('#map-opponents').href=clubHref(teams[i],'opponents')
-      el<HTMLAnchorElement>('#map-schedule').href=scheduleHref(teams[i])
-      el<HTMLAnchorElement>('#map-forecast').href=forecastHref(teams[i])
-      pick.value=String(i)
+      selectClub(i)
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.mapId)===i)))
       show(i)
     }

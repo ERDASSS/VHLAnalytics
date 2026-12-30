@@ -56,23 +56,23 @@ function remainingSchedule(s:Season,updated:string,windowDays:number) {
 type ScheduleRow=ReturnType<typeof remainingSchedule>[number]
 
 function schedulePage(root:HTMLElement,code:string,params='') {
-  const back=`<a href="#analytics/${season.id}">← Аналитика лиги</a>`
-  if(!season.upcoming.length) {
-    root.innerHTML=`<article class="panel box"><div class="box-title"><h2>В календаре нет предстоящих игр</h2>${back}</div>
-      <a class="map-jump" href="${forecastHref()}">Итоговая таблица →</a></article>`
-    return
-  }
   const teams=season.teams
   const teamByCode=(id:string)=>teams.find(t=>t.code===id)
   const [period,otherCode]=params.split('-')
   const windows=[0,7,14,30]
   let days=windows.includes(+period)?+period:0
   let selected=teamByCode(code)??teams.find(t=>t.name==='Югра')??teams[0]
+  const links=leagueSwitch('schedule',selected)
+  if(!season.upcoming.length) {
+    root.innerHTML=`<article class="panel box">${links}<div class="box-title"><h2>В календаре нет предстоящих игр</h2></div></article>`
+    return
+  }
   const neighbor=()=>teams.find(t=>t.all.rank===selected.all.rank+1)??teams.find(t=>t.all.rank===selected.all.rank-1)??teams.find(t=>t!==selected)!
   let other=teamByCode(otherCode)??neighbor()
   if(other===selected) other=neighbor()
   root.innerHTML=`<article class="panel box schedule-panel">
-    <div class="box-title">${back}
+    ${links}
+    <div class="box-title">
       <div class="trend-options" role="group" aria-label="Период календаря">
         ${windows.map(n=>`<button data-period="${n}">${n?n+' дней':'До конца сезона'}</button>`).join('')}
       </div></div>
@@ -101,6 +101,7 @@ function schedulePage(root:HTMLElement,code:string,params='') {
     picker.innerHTML=teams.map(t=>`<option value="${t.code}">${h(t.name)}</option>`).join('')
   }
   function show(save=true) {
+    updateLeagueLinks(selected)
     if(save) history.replaceState(null,'',scheduleHref(selected)+'/'+days+'-'+other.code)
     first.value=selected.code
     second.value=other.code
