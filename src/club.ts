@@ -24,6 +24,16 @@ function leaveClub() {
   clubPage.replaceChildren()
 }
 function changeClubSeason(next:Season) {
+  const [route,,id,detail]=location.hash.split('/')
+  if(route==='#player'){
+    location.hash=profileHref(id,detail,next)
+    return
+  }
+  if(route==='#advanced'){
+    const name=season.teams.find(t=>t.code===detail)?.name
+    location.hash=advancedHref(id==='goalies',next.teams.find(t=>t.name===name),next)
+    return
+  }
   if(location.hash.startsWith('#forecast/')||location.hash.startsWith('#schedule/')) {
     const name=season.teams.find(t=>t.code===location.hash.split('/')[2])?.name
     const href=location.hash.startsWith('#schedule/')?scheduleHref:forecastHref
@@ -39,9 +49,11 @@ function routeClub() {
   const [route,id,code,section,game] = location.hash.split('/')
   const next = seasons.find(s=>s.id===id)
   const forecast=route==='#forecast', schedule=route==='#schedule'
-  if (next && (forecast || schedule || (route==='#leaders'||route==='#analytics') && !code)) {
-    const analytics=route!=='#leaders'
-    const title=schedule?'Сложность календаря':forecast?(next.upcoming.length?'Прогноз таблицы':'Итоги сезона'):analytics?'Аналитика лиги':'Лидеры лиги'
+  const advanced=route==='#advanced',profile=route==='#player'
+  if (next && (advanced || profile || forecast || schedule || (route==='#leaders'||route==='#analytics') && !code)) {
+    const analytics=forecast||schedule||route==='#analytics'
+    const title=profile?'Профиль игрока':advanced?(code==='goalies'?'Аналитика вратарей':'Полевые за 60 минут'):
+      schedule?'Сложность календаря':forecast?(next.upcoming.length?'Прогноз таблицы':'Итоги сезона'):analytics?'Аналитика лиги':'Лидеры лиги'
     leaveClub()
     if (season !== next) pair = [0,1]
     season = next
@@ -52,7 +64,9 @@ function routeClub() {
     el('#club-title').hidden = clubPage.hidden = false
     el('#club-title').innerHTML = `<h1>${title}</h1><p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
     el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
-    if(schedule) schedulePage(clubPage,code,section)
+    if(profile) profilePage(clubPage,code,section)
+    else if(advanced) advancedPage(clubPage,code==='goalies',section)
+    else if(schedule) schedulePage(clubPage,code,section)
     else if(forecast) forecastPage(clubPage,code)
     else if(analytics) leagueAnalytics(clubPage)
     else statsPage(null,clubPage)
@@ -162,7 +176,7 @@ function overview(t:Team,root:HTMLElement) {
         if (!players.length) return ''
         const p = players[0]
         const tied = players.filter(other=>other.stats![k]===p.stats![k]).length
-        return externalLink(playerLink(p),`${face(t,p)}<span><small>${fieldStats[k][1]}</small>${h(p.name)}${tied>1?` <small>и ещё ${tied-1}</small>`:''}</span><b>${valueOfStat(p,k)}</b>`,'leader-line')
+        return playerAnchor(p,`${face(t,p)}<span><small>${fieldStats[k][1]}</small>${h(p.name)}${tied>1?` <small>и ещё ${tied-1}</small>`:''}</span><b>${valueOfStat(p,k)}</b>`,'leader-line')
       }).join('')}
     </article>
     ${newsPanel(t,3)}
@@ -272,7 +286,7 @@ function rosterPage(t:Team,root:HTMLElement) {
   const people = squad(t)
   root.innerHTML = `<article class="panel box"><div class="box-title"><h2>${current?'Заявка клуба':'Играли в сезоне'} · ${people.length}</h2>
     <div class="club-controls"><input type="search" aria-label="Поиск игрока" placeholder="Имя или номер" id="roster-search"></div>
-    </div><small>${t.coach?'Главный тренер — '+h(t.coach)+'. ':''}Карточка открывает профиль в ВХЛ. ${t.photoSource ? externalLink(t.photoSource,'Фото с сайта клуба ↗'):''}</small>
+    </div><small>${t.coach?'Главный тренер — '+h(t.coach)+'. ':''}Выберите игрока для просмотра профиля и сравнения. ${t.photoSource ? externalLink(t.photoSource,'Фото с сайта клуба ↗'):''}</small>
     <div id="squad"></div></article>`
   const search = el<HTMLInputElement>('#roster-search')
   function refresh() {
@@ -281,7 +295,7 @@ function rosterPage(t:Team,root:HTMLElement) {
       const group = people.filter(p=>p.role===i && (p.name+' '+p.number).toLowerCase().replaceAll('ё','е').includes(q))
         .sort((a,b)=>a.name.localeCompare(b.name,'ru'))
       if (!group.length) return ''
-      return `<h3>${name} · ${group.length}</h3><div class="roster-grid">${group.map(p=>externalLink(playerLink(p),
+      return `<h3>${name} · ${group.length}</h3><div class="roster-grid">${group.map(p=>playerAnchor(p,
         `${face(t,p)}<div><small>№ ${h(p.number)} · ${roleLabel[i]}</small><b>${h(p.name)}</b>
          <small>${p.birth?h(p.birth)+' · '+h(p.country||''):`Матчей · ${p.stats?.[0]??0}`}</small></div>`,'athlete')).join('')}</div>`
     }).join('') || '<p>Игрок не найден.</p>'
@@ -366,6 +380,9 @@ function statsPage(t:Team|null,root:HTMLElement) {
   const source = `https://vhlru.ru/stats/players/${season.id}/${t?'all/'+t.code+'/':''}`
   const played = t ? t.all.games : Math.max(...season.teams.map(team=>team.all.games))
   root.innerHTML=`<article class="panel box"><div class="box-title"><h2>Рейтинг игроков</h2>
+    <div class="player-links"><a href="${advancedHref(false,t)}">Показатели за 60 минут →</a>
+      <a href="${advancedHref(true,t)}">Аналитика вратарей →</a></div></div>
+    <div class="box-title">
     <div class="club-controls">
       <select aria-label="Амплуа" id="role"><option>Все полевые</option><option>Защитники</option><option>Нападающие</option><option>Вратари</option></select>
       <select aria-label="Показатель" id="metric"></select>
@@ -393,7 +410,7 @@ function statsPage(t:Team|null,root:HTMLElement) {
     const count=Math.min(3,Math.floor(order.length/2))
     const cutoff = statNumber(order[count-1],k)
     const entries = order.filter((p,i)=>i<count || statNumber(p,k)===cutoff)
-    const line = (p:RatedPlayer)=>externalLink(playerLink(p),
+    const line = (p:RatedPlayer)=>playerAnchor(p,
       `${face(p.clubs[0],p)}<span>${h(p.name)}<small>${h(teamNames(p))} · И ${p.stats![0]}</small></span><b>${valueOfStat(p,k)}</b>`,'leader-line')
     return `<div class="rank-group league-group">
       <h3 class="${best?'positive':'negative'}">${best?'Лучшие':'Худшие'} · ${fields()[k][1]}</h3>
@@ -408,7 +425,7 @@ function statsPage(t:Team|null,root:HTMLElement) {
       const extreme=best?list[0]:list.at(-1)!
       const ties=list.filter(p=>statNumber(p,k)===statNumber(extreme,k))
       return `<div class="rank-group"><h3 class="${best?'positive':'negative'}">${best?'Лучший':'Худший'} показатель · ${valueOfStat(extreme,k)}</h3>
-        ${ties.map(p=>externalLink(playerLink(p),`${face(t,p)}<span>${h(p.name)}</span><small>И · ${p.stats![0]}</small>`,'leader-line')).join('')}</div>`
+        ${ties.map(p=>playerAnchor(p,`${face(t,p)}<span>${h(p.name)}</span><small>И · ${p.stats![0]}</small>`,'leader-line')).join('')}</div>`
     }
     const note=`${fields()[k][1]} · ${preferLow(isGoalie(),k)?'меньше':'больше'} — лучше. В выборке ${list.length}.`
     el('#ratings').innerHTML=`<small>${note}</small>`+(list.length<2?
@@ -432,7 +449,8 @@ function statsPage(t:Team|null,root:HTMLElement) {
     const q=normalize(search?.value.trim()??'')
     const results=all.map((p,i)=>({p,i})).filter(({p})=>!q || normalize(p.name+' '+teamNames(p)).includes(q))
     const shown=t?results:results.slice(0,limit)
-    el('.all-players tbody').innerHTML=shown.map(({p,i})=>`<tr><td>${externalLink(playerLink(p),`<small>${t?h(p.number):i+1}</small> ${h(p.name)}`)}
+    el('.all-players tbody').innerHTML=shown.map(({p,i})=>`<tr><td>${playerAnchor(p,`<small>${t?h(p.number):i+1}</small> ${h(p.name)}`)}
+      ${externalLink(playerLink(p),`<span aria-label="Профиль ВХЛ · ${h(p.name)}">↗</span>`,'vhl-profile')}
       ${t?'':`<div class="player-clubs">${p.clubs.map(c=>`<a href="${clubHref(c,'players')}">${h(c.name)}</a>`).join(' · ')}</div>`}</td>
       ${headers.map(([,title],i)=>`<td title="${title}" class="${i===key?'sorted':''}">${valueOfStat(p,i)}</td>`).join('')}</tr>`).join('')
     if (!t) {

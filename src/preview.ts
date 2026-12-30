@@ -100,7 +100,7 @@ function previewMeetings(home:Team,away:Team) {
 function previewPlayers(t:Team) {
   const roster=squad(t)
   const list=(goalie:boolean)=>eligible(roster.filter(p=>(p.role===0)===goalie),goalie?13:3,1,goalie)
-    .slice(0,goalie?2:3).map(p=>externalLink(playerLink(p),`${face(t,p)}
+    .slice(0,goalie?2:3).map(p=>playerAnchor(p,`${face(t,p)}
       <span>${h(p.name)}<small>${gameCount(statNumber(p,0))} · ${goalie?
         'КН '+valueOfStat(p,8):valueOfStat(p,1)+' гол. + '+valueOfStat(p,2)+' пер.'}</small></span>
       <b>${valueOfStat(p,goalie?7:3)}</b>`,'leader-line')).join('') || '<small>Нет статистики</small>'
