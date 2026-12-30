@@ -4,7 +4,7 @@ type Player = {
 }
 const clubPage = el('#club')
 const leagueTitle = document.title
-const sections = {overview:'Обзор', analytics:'Аналитика', opponents:'Сила соперников', games:'Матчи', roster:'Состав', players:'Статистика игроков', news:'Новости'}
+const sections = {overview:'Обзор', analytics:'Аналитика', seasons:'Сравнение сезонов', opponents:'Сила соперников', games:'Матчи', roster:'Состав', players:'Статистика игроков', news:'Новости'}
 type Section = keyof typeof sections
 let activeTeam: Team | undefined
 let clubSection: Section = 'overview'
@@ -15,7 +15,7 @@ const externalLink = (url:string,html:string,cls='') =>
   `<a class="${cls}" target="_blank" rel="noopener noreferrer" href="${h(url)}">${html}</a>`
 
 function leaveClub() {
-  closeLeagueMap()
+  disconnectLeagueObserver()
   activeTeam = undefined
   document.title = leagueTitle
   el('#club-title').hidden = clubPage.hidden = true
@@ -24,22 +24,24 @@ function leaveClub() {
   clubPage.replaceChildren()
 }
 function changeClubSeason(next:Season) {
-  if(location.hash.startsWith('#forecast/')) {
+  if(location.hash.startsWith('#forecast/')||location.hash.startsWith('#schedule/')) {
     const name=season.teams.find(t=>t.code===location.hash.split('/')[2])?.name
-    location.hash=forecastHref(next.teams.find(t=>t.name===name),next)
+    const href=location.hash.startsWith('#schedule/')?scheduleHref:forecastHref
+    location.hash=href(next.teams.find(t=>t.name===name),next)
     return
   }
   if (!activeTeam) { location.hash = location.hash.split('/')[0] + '/' + next.id; return }
   const other = next.teams.find(t=>t.name===activeTeam?.name)
-  if (other) location.hash = clubHref(other,clubSection,next)
+  const distance=clubSection==='seasons' && location.hash.split('/')[4]
+  if (other) location.hash = clubHref(other,clubSection,next)+(distance?'/'+distance:'')
 }
 function routeClub() {
   const [route,id,code,section,game] = location.hash.split('/')
   const next = seasons.find(s=>s.id===id)
-  const forecast=route==='#forecast'
-  if (next && (forecast || (route==='#leaders'||route==='#analytics') && !code)) {
-    const analytics=route==='#analytics'||forecast
-    const title=forecast?(next.upcoming.length?'Прогноз таблицы':'Итоги сезона'):analytics?'Аналитика лиги':'Лидеры лиги'
+  const forecast=route==='#forecast', schedule=route==='#schedule'
+  if (next && (forecast || schedule || (route==='#leaders'||route==='#analytics') && !code)) {
+    const analytics=route!=='#leaders'
+    const title=schedule?'Сложность календаря':forecast?(next.upcoming.length?'Прогноз таблицы':'Итоги сезона'):analytics?'Аналитика лиги':'Лидеры лиги'
     leaveClub()
     if (season !== next) pair = [0,1]
     season = next
@@ -50,7 +52,8 @@ function routeClub() {
     el('#club-title').hidden = clubPage.hidden = false
     el('#club-title').innerHTML = `<h1>${title}</h1><p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
     el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
-    if(forecast) forecastPage(clubPage,code)
+    if(schedule) schedulePage(clubPage,code,section)
+    else if(forecast) forecastPage(clubPage,code)
     else if(analytics) leagueAnalytics(clubPage)
     else statsPage(null,clubPage)
     window.scrollTo(0,0)
@@ -61,7 +64,7 @@ function routeClub() {
     if (!clubPage.hidden) { leaveClub(); render() }
     return
   }
-  closeLeagueMap()
+  disconnectLeagueObserver()
   const changed = activeTeam !== t
   if (next !== season) pair = [0,1]
   season = next
@@ -101,6 +104,7 @@ function routeClub() {
   switch(clubSection) {
     case 'overview': overview(t,content); break
     case 'analytics': dynamicsPage(t,content); break
+    case 'seasons': compareSeasons(t,content,game); break
     case 'opponents': opponentsPage(t,content); break
     case 'games': gamesPage(t,content); break
     case 'roster': rosterPage(t,content); break
@@ -219,7 +223,8 @@ function gameLine(t:Team,m:Game|Fixture,short=false) {
   const value = played ? `${home?m.a:m.b}:${home?m.b:m.a} ${h(m.extra)}` : h(m.time||(m.game?'Онлайн':'—'))
   const url = played ? `https://vhlru.ru/report/${season.id}/?idgame=${m.game}` : `https://online.vhlru.ru/online/${m.game}.html`
   const score = `<b class="${played ? won(t,m)?'positive':'negative':''}" title="${label}">${value}</b>`
-  return `<div class="match-line"><small>${h(short?m.day.slice(0,6):m.day)}</small>
+  const band=played||short?'':scheduleBand(rival)
+  return `<div class="match-line ${band}" ${band?`title="Соперник · ${rival.all.rank}-е место"`:''}><small>${h(short?m.day.slice(0,6):m.day)}</small>
     <a href="${clubHref(rival)}">${logo(rival)}${h(rival.name)}</a><small>${home?'Дома':'Выезд'}</small>
     ${m.game ? externalLink(url,score+icon('external')):score}
     ${played?'':`<a class="preview-link" href="${clubHref(t,'games')}/${fixtureKey(t,m)}"
@@ -228,6 +233,7 @@ function gameLine(t:Team,m:Game|Fixture,short=false) {
 function gamesPage(t:Team,root:HTMLElement) {
   const played = matches(t,'all'), future = upcoming(t)
   root.innerHTML = `<article class="panel box"><div class="box-title"><h2>Матчи сезона</h2>
+    ${future.length?`<a href="${scheduleHref(t)}">Сложность календаря →</a>`:''}
     <div class="club-controls">
     <select id="when" aria-label="Статус матча"><option>Все матчи (${played.length+future.length})</option>
     <option>Сыграно (${played.length})</option><option>Предстоит (${future.length})</option></select>
@@ -238,7 +244,8 @@ function gamesPage(t:Team,root:HTMLElement) {
     const filter = (m:Fixture|Game) => !where.selectedIndex || (m.home===t.name)===(where.selectedIndex===1)
     const group = (title:string,rows:(Fixture|Game)[]) => rows.length ?
       `<h3>${title} · ${rows.length}</h3>${rows.map(m=>gameLine(t,m)).join('')}` : ''
-    el('#matches').innerHTML = (when.selectedIndex!==1?group('Предстоящие',future.filter(filter)):'')+
+    const next=future.filter(filter)
+    el('#matches').innerHTML = (when.selectedIndex!==1&&next.length?scheduleLegend()+group('Предстоящие',next):'')+
       (when.selectedIndex!==2?group('Результаты',played.filter(filter)):'') || '<p>Матчей по этим условиям нет.</p>'
   }
   when.onchange = where.onchange = refresh

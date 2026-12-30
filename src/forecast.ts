@@ -87,6 +87,7 @@ function forecastPage(root:HTMLElement,code:string) {
         <i></i><small>${[1,8,16,24,teams.length].includes(i+1)?i+1:''}</small></div>`).join('')}
         <input aria-label="Итоговое место" type="range" min="1" max="${teams.length}" value="${row.places.indexOf(peak)+1}"></div>
       <small>Зелёные столбцы — зона плей-офф. Выберите место на графике.</small>
+      <a class="calendar-link map-jump" href="${scheduleHref(team)}">Сложность календаря →</a>
     </div><div id="point-calculator"></div>`
     const range=el<HTMLInputElement>('.place-chart input')
     const highlight=()=>{

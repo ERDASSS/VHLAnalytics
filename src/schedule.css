@@ -1,0 +1,105 @@
+.calendar-link,.season-comparison a {display:block;margin-top:12px}
+.schedule-panel,.season-box {font-variant-numeric:tabular-nums}
+.schedule-panel+.schedule-panel {margin-top:20px}
+.schedule-panel .scroll {max-height:620px}
+.schedule-panel tr[data-schedule] {cursor:pointer}
+.schedule-panel .second-club td {background:var(--tint);color:var(--blue)}
+.schedule-panel .trend-options {flex-wrap:wrap}
+.schedule-pair,.schedule-select,.season-layout {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.schedule-select {margin-top:18px}
+.schedule-select label {display:flex;align-items:center;gap:14px;color:var(--sub);font-weight:550;font-size:13px}
+.schedule-select select {flex:1;min-width:0}
+.schedule-card {border-radius:11px;padding:17px;min-width:0;background:var(--soft);border:1px solid var(--line);--accent:var(--green)}
+.schedule-card+.schedule-card {background:var(--tint);--accent:var(--blue)}
+.schedule-id,.schedule-load,.trip-stats,.schedule-key,.schedule-key span,.schedule-strip,.fixture-list,.season-impact,.season-range,.outcome-bar,.outcome-bar>div,.outcome-key small {display:flex;align-items:center}
+.schedule-id {gap:12px}
+.schedule-id h2 {font-size:20px;margin-bottom:4px;overflow-wrap:anywhere}
+.schedule-id .logo {width:52px;height:52px}
+.schedule-score {margin-left:auto;text-align:right;white-space:nowrap}
+.schedule-score b {display:block;font-size:26px;letter-spacing:-.7px;color:var(--accent)}
+.schedule-load {margin:14px 0;padding:10px 0;border-block:1px solid var(--input);gap:8px;justify-content:space-between;font-size:12px;color:var(--sub)}
+.schedule-load b {color:var(--ink)}
+.trip-stats {font-size:12px;color:var(--sub);justify-content:space-between;gap:8px}
+.trip-stats b {display:block;font-size:19px;color:var(--ink)}
+.schedule-key {gap:7px 18px;font-size:12px;font-weight:600;flex-wrap:wrap;margin:15px 0}
+.schedule-key span {gap:6px}
+.elite {--band:#cd455b}
+.middle {--band:#bf8114}
+.outside {--band:#098261}
+.unrated {--band:var(--muted)}
+.schedule-key span:before,.outcome-key i {content:"";width:10px;height:10px;border-radius:3px;background:var(--band)}
+#matches .match-line:is(.elite,.middle,.outside,.unrated) {border-left:4px solid var(--band);padding-left:10px}
+.schedule-strip {margin:16px 0 6px;gap:3px}
+.schedule-strip span {font-weight:700;font-size:12px;text-align:center;line-height:24px;background:var(--band);border-radius:4px;color:white;min-width:20px}
+.schedule-strip .middle {background:#916215}
+.schedule-card p {margin:6px 0;font-size:13px}
+.fixture-nav {margin:8px 0 3px;display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.fixture-nav button {width:30px;height:30px;border:1px solid var(--input);background:var(--surface);border-radius:7px;margin-left:4px;font-size:16px}
+.fixture-nav button:not(:disabled):hover {color:var(--accent);border-color:currentColor}
+.fixture-list {overflow-x:auto;gap:7px;padding:4px 0 10px;margin-bottom:5px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.fixture-chip {display:grid;justify-items:center;align-content:start;flex:none;width:110px;text-align:center;gap:4px;padding:8px 4px;align-self:stretch;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--band);border-radius:8px;scroll-snap-align:start}
+.fixture-chip span,.fixture-chip small {font-size:11px}
+.fixture-chip b {font-size:12px;min-height:30px;line-height:1.2;overflow-wrap:anywhere}
+.schedule-pair+small {display:block;margin-top:10px}
+.season-range {padding:16px 20px;gap:18px;background:var(--soft);border-radius:10px}
+.season-range label,.season-range button {white-space:nowrap;font-size:13px}
+.season-range input {accent-color:var(--green);cursor:pointer}
+.season-range input:focus-visible {outline:2px solid var(--green);outline-offset:3px}
+.season-layout {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start;gap:24px}
+.season-table {white-space:normal;text-align:right;table-layout:fixed}
+.season-table tr {cursor:auto}
+.season-table tr>*:first-child {text-align:left;width:42%}
+.season-table tr>* {font-size:13px;min-width:0;padding:6px 10px;height:39px}
+.season-table td:nth-child(2) {color:var(--green);font-weight:700}
+.season-table td:last-child {font-weight:680;white-space:nowrap}
+.season-table tr:nth-child(4) td,.season-table tr:nth-child(11) td {border-top:2px solid var(--input)}
+.season-insights {background:var(--soft);padding:20px;border-radius:10px;border:1px solid var(--line)}
+.season-insights h2 {font-size:19px}
+.season-impact {margin-top:18px;gap:10px;font-weight:650;justify-content:space-between}
+.season-impact b {font-size:22px}
+.season-insights p {color:var(--text);margin:4px 0 0;font-size:13px;line-height:1.6}
+.outcome-bar {gap:10px;margin:12px 0;font-size:12px}
+.outcome-bar>div {flex:1;gap:2px}
+.outcome-bar span {background:var(--band);font-weight:650;color:white;line-height:27px;border-radius:4px;text-align:center;min-width:21px}
+.outcome-0 {--band:#007650}
+.outcome-1 {--band:#956516}
+.outcome-2 {--band:#bb354b}
+.outcome-key {display:grid;gap:6px;margin:16px 0}
+.outcome-key small {gap:8px}
+@media(max-width:980px){
+  .schedule-card {padding:12px}
+  .schedule-id {gap:8px}
+  .schedule-id h2 {font-size:17px}
+  .schedule-id .logo {width:38px;height:38px}
+  .schedule-score b {font-size:21px}
+  .trip-stats,.schedule-load {font-size:11px}
+  .schedule-pair,.schedule-select,.season-layout {gap:12px}
+  .season-layout {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+  .season-table tr>* {font-size:12px;padding:5px}
+  .season-insights {padding:14px}
+}
+@media(max-width:760px){
+  .schedule-pair,.schedule-select,.season-layout {grid-template-columns:minmax(0,1fr)}
+  .schedule-select label {display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px}
+  .schedule-panel .trend-options {width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+  .schedule-panel .trend-options button {font-size:11px;padding:6px 1px}
+  .trip-stats {align-items:stretch}
+  .trip-stats div {display:flex;flex-direction:column;justify-content:space-between}
+  .trip-stats b {font-size:16px;white-space:nowrap}
+  .schedule-key {gap:5px 12px}
+  .schedule-load b {display:block}
+  .schedule-id small {font-size:10px}
+  .season-layout aside {grid-row:1}
+  .season-range {padding:12px;flex-wrap:wrap;justify-content:space-between;gap:8px}
+  .season-range input {order:3}
+  .season-range label,.season-range button {font-size:12px}
+  .season-table tr>* {font-size:11px;padding:4px}
+  .season-table tr>*:first-child {width:34%}
+  .season-table tr>*:last-child {width:25%}
+}
+@media(max-width:380px){
+  .schedule-id .logo {display:none}
+  .schedule-id h2 {font-size:15px}
+  .season-table tr>* {font-size:10px;padding:3px 1px}
+  .season-table tr>*:first-child {width:33%;overflow-wrap:anywhere}
+}

@@ -173,7 +173,8 @@ function dynamicsPage(team:Team,root:HTMLElement) {
         return `<div class="trend-row"><span>${['Очки','Потеряно','Заброшено','Пропущено','Разница','% очков'][j]}</span><b>${formatCell(k,current)}</b>
           ${previous?`<span>${formatCell(k,previous)}</span><b class="${quality>0?'positive':quality<0?'negative':''}">${diff}</b>`:''}</div>`
       }).join('')}
-      ${!previous?`<small>${past.length?'Для сравнения выберите матч до № '+past.length+' включительно.':'Нет данных клуба за другой сезон.'}</small>`:''}`
+      ${!previous?`<small>${past.length?'Для сравнения выберите матч до № '+past.length+' включительно.':'Нет данных клуба за другой сезон.'}</small>`:
+        `<a class="map-jump" href="${clubHref(team,'seasons')}/all-${current.n}">Подробное сравнение →</a>`}`
   }
   function showMetric(metric:Metric) {
     each('[data-trend]',b=>b.setAttribute('aria-pressed',String(b.dataset.trend===metric)))

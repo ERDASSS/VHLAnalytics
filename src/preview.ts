@@ -28,14 +28,7 @@ function restDays(t:Team,m:Fixture) {
   const schedule=upcoming(t)
   const previous=schedule[schedule.indexOf(m)-1] ?? matches(t,'all')[0]
   if(!previous) return '—'
-  const months='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ')
-  function date(day:string) {
-    const [d,month]=day.split(' ')
-    const i=months.indexOf(month)
-    return i<0?NaN:Date.UTC(Number(season.label.slice(0,4))+Number(i<6),i,+d)
-  }
-  const gap=(date(m.day)-date(previous.day))/86400000
-  return Number.isFinite(gap)&&gap>0?String(gap-1):'—'
+  return String(restBetween(season,m,previous)??'—')
 }
 
 function previewForm(t:Team) {

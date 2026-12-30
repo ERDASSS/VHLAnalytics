@@ -46,7 +46,7 @@ function mapScale(values:number[],axis:MapAxis) {
 }
 
 let leagueObserver:ResizeObserver|undefined
-function closeLeagueMap(){
+function disconnectLeagueObserver(){
   leagueObserver?.disconnect()
   leagueObserver=undefined
 }
@@ -60,6 +60,7 @@ function leagueAnalytics(root:HTMLElement) {
     <div class="box-title"><h2>Карта силы клубов</h2><div class="analysis-links">
       <button class="map-jump">Личные встречи ↓</button>
       <a id="map-opponents">Сила соперников →</a>
+      <a id="map-schedule">Сложность календаря →</a>
       <a id="map-forecast">${season.upcoming.length?'Прогноз таблицы':'Итоги сезона'} →</a></div></div>
     <div class="map-tabs trend-options" role="group" aria-label="Сравнить показатели">
       ${modes.map((mode,i)=>`<button data-mode="${i}">${mode.name}</button>`).join('')}
@@ -84,7 +85,7 @@ function leagueAnalytics(root:HTMLElement) {
   const map=el('#power-map')
   const detail=el('#map-details')
   function showMode(index:number) {
-    closeLeagueMap()
+    disconnectLeagueObserver()
     const mode=modes[index]
     each('[data-mode]',b=>b.setAttribute('aria-pressed',String(Number(b.dataset.mode)===index)))
     const rows=teams.map((team,i)=>({team,i,x:mode.x.value(team),y:mode.y.value(team)}))
@@ -133,6 +134,7 @@ function leagueAnalytics(root:HTMLElement) {
     function choose(i:number) {
       selected=i
       el<HTMLAnchorElement>('#map-opponents').href=clubHref(teams[i],'opponents')
+      el<HTMLAnchorElement>('#map-schedule').href=scheduleHref(teams[i])
       el<HTMLAnchorElement>('#map-forecast').href=forecastHref(teams[i])
       pick.value=String(i)
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.mapId)===i)))
