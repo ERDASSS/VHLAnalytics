@@ -1,5 +1,6 @@
 type SeasonInfo={id:string,label:string,clubs:string[],ids?:number[]}
-interface Window {archiveIndex:SeasonInfo[],archiveSeason:(s:Season)=>void}
+type ArchiveEntry=SeasonInfo & {start:number,end:number}
+interface Window {archiveIndex:ArchiveEntry[],archivePack?:Record<string,string>}
 let catalog:SeasonInfo[]=[]
 const aliases:Record<string,string>={
   'Молот-Прикамье':'Молот','ХК Рязань':'Рязань-ВДВ','Горняк':'Горняк-УГМК','Мечел':'Челмет',
@@ -21,26 +22,48 @@ function initArchive(){
   catalog=seasons.map(s=>({id:s.id,label:s.label,clubs:s.teams.map(t=>t.name)}))
   catalog.push(...window.archiveIndex.filter(item=>!loadedSeason(item.id)).sort((a,b)=>b.label.localeCompare(a.label)))
   select.innerHTML=catalog.map((s,i)=>`<option value="${i}">Сезон ${s.label}</option>`).join('')
-  window.archiveSeason=s=>{
-    if(loadedSeason(s.id))return
-    for(const t of s.teams)t.winPoints=s.winPoints
-    seasons.push(s)
-    seasons.sort((a,b)=>b.label.localeCompare(a.label))
-  }
 }
-function loadSeason(id:string) {
-  if(loadedSeason(id))return Promise.resolve()
-  const existing=pending.get(id)
-  if(existing)return existing
-  const task=new Promise<void>((resolve,reject)=>{
-    const script=document.createElement('script')
-    script.src='archive/'+id+'.js'
-    script.onload=()=>loadedSeason(id)?resolve():reject(Error(id))
-    script.onerror=()=>reject(Error(id))
-    document.head.append(script)
-  }).finally(()=>pending.delete(id))
-  pending.set(id,task)
-  return task
+async function unpackSeason(id:string,block:string){
+  const bytes=Uint8Array.from(atob(block),c=>c.charCodeAt(0))
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const s:Season=await new Response(stream).json()
+  if(s.id!==id)throw Error(id)
+  for(const t of s.teams)t.winPoints=s.winPoints
+  return s
+}
+async function readArchive(entries:ArchiveEntry[]){
+  // The local file preview and the fallback snapshot already have all blocks.
+  if(window.archivePack){
+    const pack=window.archivePack
+    return Promise.all(entries.map(e=>unpackSeason(e.id,pack[e.id])))
+  }
+  const start=entries[0].start,end=entries.at(-1)!.end
+  const response=await fetch('./snapshot.js',{headers:{Range:'bytes='+start+'-'+end},signal:AbortSignal.timeout(30000)})
+  if(!response.ok)throw Error('HTTP '+response.status)
+  // Static preview servers can ignore Range and send the entire file.
+  const offset=response.status===206?start:0
+  const text=await response.text()
+  return Promise.all(entries.map(e=>unpackSeason(e.id,text.slice(e.start-offset,e.end-offset+1))))
+}
+async function loadSeasons(items:SeasonInfo[]){
+  const ids=new Set(items.map(item=>item.id))
+  // Adjacent blocks share one request, including the full history page.
+  const groups:ArchiveEntry[][]=[]
+  let group:ArchiveEntry[]|undefined
+  for(const entry of window.archiveIndex){
+    if(!ids.has(entry.id)||pending.has(entry.id)){group=undefined;continue}
+    if(!group)groups.push(group=[])
+    group.push(entry)
+  }
+  for(const entries of groups){
+    const task=readArchive(entries).then(batch=>{
+      seasons.push(...batch)
+      seasons.sort((a,b)=>b.label.localeCompare(a.label))
+    }).finally(()=>entries.forEach(e=>pending.delete(e.id)))
+    for(const e of entries)pending.set(e.id,task)
+  }
+  await Promise.all([...ids].map(id=>pending.get(id)))
+  if(items.some(s=>!loadedSeason(s.id)))throw Error('Сезон отсутствует в архиве')
 }
 let routeVersion=0
 async function withSeasons(items:SeasonInfo[],show:()=>void){
@@ -51,7 +74,7 @@ async function withSeasons(items:SeasonInfo[],show:()=>void){
   if(missing.length){
     status.hidden=false
     status.textContent='Загружаем архив ВХЛ…'
-    try{await Promise.all(missing.map(s=>loadSeason(s.id)))}
+    try{await loadSeasons(missing)}
     catch{
       if(routeVersion!==version)return
       status.innerHTML='Не удалось загрузить архив. <button class="map-jump">Повторить</button>'

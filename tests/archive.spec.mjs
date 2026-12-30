@@ -62,15 +62,13 @@ test('История очков, периоды и группы всех клу�
   expect(failures).toEqual([])
 })
 
-test('На старте не загружается архив, в 2010/11 действует трёхочковая система',async({page})=>{
-  const scripts=[]
-  page.on('request',req=>{if(req.url().includes('/archive/'))scripts.push(req.url())})
+test('Локально распаковывается только выбранный сезон, в 2010/11 действует трёхочковая система',async({page})=>{
   await page.goto(url(''))
   await expect(page.locator('#season option')).toHaveCount(17)
-  expect(scripts).toEqual([])
+  expect(await page.evaluate(()=>seasons.length)).toBe(2)
   await page.locator('#season').selectOption({label:'Сезон 2010/11'})
   await expect(page.locator('#listing tbody tr')).toHaveCount(20)
-  expect(scripts).toHaveLength(1)
+  expect(await page.evaluate(()=>seasons.map(s=>s.id))).toEqual([...seasons.map(s=>s.id),'189'])
   await expect(page.locator('#listing tbody tr').first().locator('.lostPoints')).toHaveText('44')
   await page.reload()
   await expect(page.locator('#season')).toHaveValue('16')

@@ -16,7 +16,6 @@ const client = aws ? 'aws' : 'yc'
 const prefix = aws ? (S3_ENDPOINT ? ['--endpoint-url', S3_ENDPOINT] : []) : ['storage']
 const files = [
   ['logos/', 'image/png'],
-  ['archive/', 'text/javascript; charset=utf-8'],
   ['latin.woff2','font/woff2'], ['cyrillic.woff2','font/woff2'],
   ['Inter-LICENSE.txt','text/plain; charset=utf-8'],
   ['yugra-ornament.svg','image/svg+xml'], ['weave.svg','image/svg+xml'],
@@ -82,9 +81,7 @@ async function publishSite() {
   const release = []
   for (const [file,type] of files) {
     if (dataOnly && file!=='league.json') continue
-    const keys = file === 'archive/'
-      ? (await readdir('dist/archive')).filter(name=>/^\d+\.js$/.test(name)).map(name=>file+name)
-      : file === 'logos/'
+    const keys = file === 'logos/'
       ? (await readdir('dist/logos')).filter(name => /^\d+\.png$/.test(name)).map(name => file + name)
       : [file]
     if (!keys.length) throw Error('Нет эмблем клубов')

@@ -50,6 +50,32 @@ test('При открытии получаем новый JSON, при сбое 
   }
 })
 
+test('Архив запрашивает только нужный диапазон, поддерживает и полный ответ',async({page})=>{
+  const snapshot=await readFile('dist/snapshot.js')
+  const ranges=[]
+  await page.route('https://vhl.test/**',async route=>{
+    const file=new URL(route.request().url()).pathname.slice(1)
+    if(file!=='snapshot.js')return route.fulfill({path:'dist/'+file})
+    const range=route.request().headers().range
+    ranges.push(range)
+    if(ranges.length===2)return route.fulfill({body:snapshot})
+    const [,start,end]=range.match(/^bytes=(\d+)-(\d+)$/).map(Number)
+    await route.fulfill({status:206,body:snapshot.subarray(start,end+1),
+      headers:{'Content-Range':'bytes '+start+'-'+end+'/'+snapshot.length}})
+  })
+  await page.goto('https://vhl.test/index.html')
+  await expect(page.locator('#season option')).toHaveCount(17)
+  expect(ranges).toEqual([])
+  await page.locator('#season').selectOption({label:'Сезон 2010/11'})
+  await expect(page.locator('#listing tbody tr')).toHaveCount(20)
+  expect(ranges).toHaveLength(1)
+  const [,start,end]=ranges[0].match(/^bytes=(\d+)-(\d+)$/).map(Number)
+  expect(end-start).toBeLessThan(snapshot.length/10)
+  await page.goto('https://vhl.test/index.html#history')
+  await expect(page.locator('#all-time')).toBeVisible()
+  expect(ranges).toHaveLength(3)
+})
+
 test('По расписанию выгружается только JSON',()=>{
   const output=execFileSync(process.execPath,['scripts/deploy.mjs','--aws','--data-only','--dry-run'],{
     env:{...process.env,BUCKET:'yugra-dry-run'}, encoding:'utf8'

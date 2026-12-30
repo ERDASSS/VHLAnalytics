@@ -1,4 +1,5 @@
-import { readFile, writeFile, copyFile, cp, mkdir, readdir } from 'node:fs/promises'
+import { readFile, writeFile, copyFile, cp, readdir } from 'node:fs/promises'
+import { gzipSync } from 'node:zlib'
 import { compileFunction } from 'node:vm'
 import { attachReports } from './reports.mjs'
 const font = 'node_modules/@fontsource-variable/inter/'
@@ -21,14 +22,19 @@ for (const season of data.seasons) {
 await cp('data/logos', 'dist/logos', { recursive: true })
 // Keep the deployed scripts at the same two object keys.
 await copyFile('out-tsc/index.js','dist/index.js')
-await mkdir('dist/archive',{recursive:true})
+// Place independent gzip blocks before the changing league data. ASCII keeps
+// the byte offsets equal to string indices even for Cyrillic season data.
+let pack='window.archivePack={'
 const catalog=[]
-for(const file of await readdir('data/archive')){
+for(const file of (await readdir('data/archive')).sort()){
   if(!/^\d+\.json$/.test(file)) continue
   const raw=await readFile('data/archive/'+file,'utf8')
   const {id,label,teams}=JSON.parse(raw)
-  catalog.push({id,label,clubs:teams.map(t=>t.name),ids:[...new Set(teams.flatMap(t=>t.players.map(p=>Number(p.id))))]})
-  await writeFile('dist/archive/'+id+'.js','window.archiveSeason('+raw+');')
+  const block=gzipSync(raw,{level:9}).toString('base64')
+  pack+=(catalog.length?',':'')+JSON.stringify(id)+':"'
+  const start=pack.length
+  pack+=block+'"'
+  catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(teams.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
 const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','archive','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
 await writeFile('dist/club.js',[model,'window.archiveIndex='+JSON.stringify(catalog),...clubScripts].join('\n;\n'))
@@ -43,6 +49,6 @@ await copyFile(font + 'LICENSE', 'dist/Inter-LICENSE.txt')
 const json = JSON.stringify(data, (key, val) => key === 'image' ? undefined : val)
 await writeFile('dist/league.json', json)
 // Local file:// previews cannot fetch JSON. Only load this copy offline or on an HTTP error.
-await writeFile('dist/snapshot.js', 'window.leagueSnapshot = ' + json + ';\n')
+await writeFile('dist/snapshot.js', pack+'};\nwindow.leagueSnapshot = ' + json + ';\n')
 await copyFile('src/index.html','dist/index.html')
 console.log('Готово: dist/index.html')
