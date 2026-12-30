@@ -7,29 +7,6 @@ function calendarKey(t:Team,m:Meeting) {
   return encodeURIComponent([home?'home':'away',home?m.away:m.home,m.day].join('-'))
 }
 
-// Use only earlier results for each prediction, including the home-win benchmark.
-function seasonElo(s:Season) {
-  const ratings=new Map(s.teams.map(t=>[t.name,1500]))
-  const games=new Map(s.teams.map(t=>[t.name,0]))
-  const probability=(m:Meeting)=>1/(1+10**((ratings.get(m.away)!-ratings.get(m.home)!-35)/400))
-  const ready=(m:Meeting)=>games.get(m.home)!>=10 && games.get(m.away)!>=10
-  let wins=0, count=0, error=0, baseline=0
-  for(const [i,m] of [...s.matches].reverse().entries()) {
-    const p=probability(m), outcome=Number(m.a>m.b)
-    if(ready(m)) {
-      count++
-      error+=(outcome-p)**2
-      baseline+=(outcome-wins/i)**2
-    }
-    wins+=outcome
-    const change=20*(outcome-p)
-    ratings.set(m.home,ratings.get(m.home)!+change)
-    ratings.set(m.away,ratings.get(m.away)!-change)
-    for(const name of [m.home,m.away]) games.set(name,games.get(name)!+1)
-  }
-  return {probability,ready,count,error,baseline}
-}
-
 function oddsPanel(m:Fixture) {
   const {probability,ready,count,error,baseline}=seasonElo(season)
   if(!ready(m)) return '<small>Прогноз появится после 10 матчей каждой команды.</small>'

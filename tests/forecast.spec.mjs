@@ -66,8 +66,12 @@ test('Прогноз, прямые ссылки, сценарии и финал�
   test.skip(!current.upcoming.length,'Регулярный сезон завершён')
   await page.goto(url('analytics/'+current.id))
   await expect(page.locator('#map-opponents')).toHaveAttribute('href','#'+rivals)
+  await page.evaluate(()=>{
+    window.simulateSeason=()=>{throw Error('Для готового снимка повторная симуляция не нужна')}
+  })
   await page.locator('#map-forecast').click()
   await expect(page).toHaveURL(url(forecast))
+  await expect(page.locator('.forecast-table .box-title')).toContainText('100 000 симуляций')
   const table=page.locator('.forecast-table tbody')
   await expect(table.locator('tr')).toHaveCount(current.teams.length)
   const first=await table.textContent()
@@ -124,8 +128,14 @@ test('Каждое место занято одним клубом, сумма �
       tie:tie.rows.map(r=>r.team.name),sum:extra.rows.reduce((a,r)=>a+r.total,0)}
   })
   expect(data.tie).toEqual(['B','A','C'])
+  expect(data.runs).toBe(100_000)
   expect(data.sum).toBe(6*data.runs)
   if(current.upcoming.length) {
+    const snapshot=JSON.parse(await readFile('dist/league.json','utf8')).seasons[0].forecast
+    expect(snapshot.runs).toBe(data.runs)
+    expect(snapshot.rows.map(r=>r.places)).toEqual(data.places)
+    expect(snapshot.rows).toHaveLength(current.teams.length)
+    expect(snapshot.rows[0]).not.toHaveProperty('team')
     for(const [i,places] of data.places.entries()) {
       expect(places.reduce((a,b)=>a+b)).toBe(data.runs)
       expect(data.places.reduce((a,row)=>a+row[i],0)).toBe(data.runs)

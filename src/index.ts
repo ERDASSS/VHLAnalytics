@@ -7,7 +7,7 @@ type Team = Record<Venue, Stats> & {
 }
 type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string}
 type Fixture = Pick<Game,'day'|'home'|'away'|'game'> & {time:string}
-type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[]}
+type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot}
 const el = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
 const each = (q: string, fn: (item: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(q).forEach(fn)
 const escapeHtml = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
