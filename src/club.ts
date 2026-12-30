@@ -4,7 +4,7 @@ type Player = {
 }
 const clubPage = el('#club')
 const leagueTitle = document.title
-const sections = {overview:'Обзор', analytics:'Аналитика', games:'Матчи', roster:'Состав', players:'Статистика игроков', news:'Новости'}
+const sections = {overview:'Обзор', analytics:'Аналитика', opponents:'Сила соперников', games:'Матчи', roster:'Состав', players:'Статистика игроков', news:'Новости'}
 type Section = keyof typeof sections
 let activeTeam: Team | undefined
 let clubSection: Section = 'overview'
@@ -24,6 +24,11 @@ function leaveClub() {
   clubPage.replaceChildren()
 }
 function changeClubSeason(next:Season) {
+  if(location.hash.startsWith('#forecast/')) {
+    const name=season.teams.find(t=>t.code===location.hash.split('/')[2])?.name
+    location.hash=forecastHref(next.teams.find(t=>t.name===name),next)
+    return
+  }
   if (!activeTeam) { location.hash = location.hash.split('/')[0] + '/' + next.id; return }
   const other = next.teams.find(t=>t.name===activeTeam?.name)
   if (other) location.hash = clubHref(other,clubSection,next)
@@ -31,20 +36,22 @@ function changeClubSeason(next:Season) {
 function routeClub() {
   const [route,id,code,section,game] = location.hash.split('/')
   const next = seasons.find(s=>s.id===id)
-  if (next && (route==='#leaders'||route==='#analytics') && !code) {
-    const analytics=route==='#analytics'
-    const title=analytics?'Аналитика лиги':'Лидеры лиги'
+  const forecast=route==='#forecast'
+  if (next && (forecast || (route==='#leaders'||route==='#analytics') && !code)) {
+    const analytics=route==='#analytics'||forecast
+    const title=forecast?(next.upcoming.length?'Прогноз таблицы':'Итоги сезона'):analytics?'Аналитика лиги':'Лидеры лиги'
     leaveClub()
     if (season !== next) pair = [0,1]
     season = next
     select.value = String(seasons.indexOf(next))
     document.title = `${title} · ${season.label} | Хоккейная Югра`
     each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
-    each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view===route.slice(1))))
+    each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view===(analytics?'analytics':'leaders'))))
     el('#club-title').hidden = clubPage.hidden = false
     el('#club-title').innerHTML = `<h1>${title}</h1><p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
     el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
-    if(analytics) leagueAnalytics(clubPage)
+    if(forecast) forecastPage(clubPage,code)
+    else if(analytics) leagueAnalytics(clubPage)
     else statsPage(null,clubPage)
     window.scrollTo(0,0)
     return
@@ -94,6 +101,7 @@ function routeClub() {
   switch(clubSection) {
     case 'overview': overview(t,content); break
     case 'analytics': dynamicsPage(t,content); break
+    case 'opponents': opponentsPage(t,content); break
     case 'games': gamesPage(t,content); break
     case 'roster': rosterPage(t,content); break
     case 'players': statsPage(t,content); break

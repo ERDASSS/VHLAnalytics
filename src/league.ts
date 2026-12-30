@@ -57,7 +57,10 @@ function leagueAnalytics(root:HTMLElement) {
   let selected=Math.max(0,teams.findIndex(t=>t.name==='Югра'))
   const clubs=teams.map((t,i)=>`<option value="${i}" ${i===selected?'selected':''}>${h(t.name)}</option>`).join('')
   root.innerHTML=`<article class="panel box strength">
-    <div class="box-title"><h2>Карта силы клубов</h2><button class="map-jump">Личные встречи ↓</button></div>
+    <div class="box-title"><h2>Карта силы клубов</h2><div class="analysis-links">
+      <button class="map-jump">Личные встречи ↓</button>
+      <a id="map-opponents">Сила соперников →</a>
+      <a id="map-forecast">${season.upcoming.length?'Прогноз таблицы':'Итоги сезона'} →</a></div></div>
     <div class="map-tabs trend-options" role="group" aria-label="Сравнить показатели">
       ${modes.map((mode,i)=>`<button data-mode="${i}">${mode.name}</button>`).join('')}
     </div>
@@ -129,6 +132,8 @@ function leagueAnalytics(root:HTMLElement) {
     }
     function choose(i:number) {
       selected=i
+      el<HTMLAnchorElement>('#map-opponents').href=clubHref(teams[i],'opponents')
+      el<HTMLAnchorElement>('#map-forecast').href=forecastHref(teams[i])
       pick.value=String(i)
       buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.mapId)===i)))
       show(i)

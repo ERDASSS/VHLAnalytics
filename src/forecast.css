@@ -1,0 +1,94 @@
+.analysis-links,.forecast-team,.scenario-total,.forecast-kpi,#point-calculator label,.band-comparison>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.analysis-links {flex-wrap:wrap;gap:10px 24px}
+.analysis-links a:last-child {color:white;background:var(--action);padding:9px 14px;border-radius:8px}
+#club .analysis-links a:last-child:hover {background:#005e44;color:white}
+.analysis-note {font-size:13px;color:var(--sub);margin:10px 0 16px}
+.analysis-table {isolation:isolate}
+.analysis-table th:first-child,.analysis-table td:first-child {position:sticky;left:0;text-align:left;box-shadow:1px 0 var(--line);z-index:1;padding-left:13px}
+.analysis-table td:first-child {background:var(--surface);font-weight:650}
+.analysis-table td {height:47px;font-size:13px}
+.analysis-table tbody tr {cursor:auto}
+.analysis-table tbody tr:is([data-band],[data-forecast]) {cursor:pointer}
+.analysis-table tbody tr:hover td,.analysis-table tr.chosen td,.analysis-table tr:has([aria-pressed=true]) td {background:var(--soft)}
+.analysis-table tr.chosen td,.analysis-table button[aria-pressed=true] {color:var(--green);font-weight:750}
+.analysis-table .cutoff-row td {border-bottom:2px solid var(--green)}
+.analysis-table button {font-weight:650;justify-content:start;padding:9px 0;text-align:left}
+.analysis-table .logo {height:25px;width:25px}
+.analysis-table th {border:none}
+.analysis-table th:last-child {padding-right:15px}
+.analysis-table thead th {position:sticky;top:0;z-index:2}
+.analysis-table thead th:first-child {z-index:3}
+.forecast-table .scroll,.rival-breakdown .scroll,.rival-matches {max-height:620px;overflow:auto;scrollbar-width:thin}
+.rivals,.forecast-head,.forecast-table {font-variant-numeric:tabular-nums}
+.rivals+.rivals,.forecast-table {margin-top:20px}
+.rival-breakdown {display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.8fr);gap:24px}
+.rival-breakdown>div,#forecast-focus>div {min-width:0}
+.rival-matches>small {display:block;padding:10px 0;font-weight:600}
+.rival-matches .match-line {font-size:12px;gap:5px}
+.rival-matches .match-line a {gap:5px}
+.rate-bar {display:inline-flex;align-items:center;justify-content:flex-end;position:relative;width:100%;min-width:92px;background:var(--bg);border-radius:5px;overflow:hidden;height:26px}
+.rate-bar i {position:absolute;background:var(--green);opacity:.2;inset:0 auto 0 0}
+.rate-bar b {position:relative;padding-inline:8px;font-size:12px}
+.band-comparison {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.band-comparison>div {display:grid;grid-template-columns:auto 1fr;border:1px solid var(--line);border-radius:10px;padding:14px;gap:8px 12px}
+.band-comparison strong {justify-self:end;font-size:13px}
+.band-comparison small {font-size:11px}
+.band-comparison .rate-bar:last-child i {background:var(--blue)}
+#forecast-focus {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
+.forecast-team {justify-content:start;gap:16px}
+.forecast-team .logo {height:60px;width:60px}
+.forecast-team h2 {font-size:24px;margin-bottom:5px}
+.forecast-team a {font-weight:620;font-size:13px;color:var(--green)}
+.forecast-kpi {margin:20px 0 12px;font-size:13px;color:var(--sub)}
+.forecast-kpi>div {flex:1}
+.forecast-kpi b {display:block;font-size:clamp(20px,2.1vw,30px);letter-spacing:-.7px;color:var(--ink)}
+.forecast-kpi div:nth-child(3) b,#place-readout {color:var(--green)}
+#place-readout {font-size:13px;font-weight:650}
+.forecast-card .box-title {margin:20px 0 10px}
+#club .forecast-card h3 {margin:0}
+.place-chart {position:relative;height:104px;display:flex;gap:3px;margin:12px 0 29px;background:linear-gradient(transparent 49%,var(--line) 50%,transparent 51%);border-bottom:1px solid var(--line)}
+.place-chart>div {position:relative;flex:1;display:flex;align-items:end}
+.place-chart i {background:var(--blue);opacity:.62;display:block;width:100%;height:var(--height);border-radius:3px 3px 0 0}
+.place-chart .qualify i {background:var(--green)}
+.place-chart .highlight {background:var(--soft);box-shadow:inset 0 0 0 1px var(--green)}
+.place-chart .highlight i {opacity:1}
+.place-chart small {position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:11px;margin-top:3px}
+.place-chart input {position:absolute;inset:0;height:100%;margin:0;opacity:0;cursor:crosshair}
+.place-chart:focus-within,#point-calculator input:focus-visible {outline:2px dashed var(--green);outline-offset:3px}
+#point-calculator {background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:20px}
+#point-calculator label {font-size:13px;font-weight:600;margin-top:12px}
+#point-calculator output {font-size:18px;color:var(--green);font-weight:720}
+#point-calculator input {accent-color:var(--green);margin:3px 0;cursor:pointer}
+#points-needed {font-size:13px;color:var(--sub)}
+.scenario-total {padding:12px;margin:10px 0;background:var(--surface);border-radius:8px;font-size:12px}
+.scenario-total b {font-size:17px}
+.scenario-total strong {text-align:right}
+@media(max-width:1050px) {
+  .rival-breakdown {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .band-comparison {gap:8px}
+  .band-comparison>div {padding:9px;gap:8px}
+  .forecast-kpi {font-size:12px;gap:7px}
+}
+@media(max-width:850px) {
+  #forecast-focus,.rival-breakdown,.band-comparison {grid-template-columns:minmax(0,1fr);gap:14px}
+  .rival-matches {max-height:360px}
+  .rival-breakdown>div:last-child {grid-row:1}
+  .band-comparison>div {padding:12px}
+}
+@media(max-width:560px) {
+  .forecast-kpi {font-size:11px;gap:4px;flex-wrap:wrap}
+  .forecast-kpi b {font-size:17px}
+  .forecast-team h2 {font-size:20px}
+  #point-calculator {padding:12px}
+  .place-chart {gap:2px}
+  .analysis-table th,.analysis-table td {padding-inline:6px;min-width:40px;font-size:12px}
+  .analysis-table th:first-child,.analysis-table td:first-child {padding-left:6px;max-width:115px;white-space:normal}
+  .analysis-table td button,.analysis-table td a {font-size:11px;line-height:1.2}
+  .analysis-table .logo {display:none}
+  .analysis-links {gap:10px 14px}
+  .analysis-links .map-jump {font-size:11px}
+  .analysis-links a:last-child {padding:7px 10px}
+  .forecast-head .club-controls {width:auto;max-width:100%}
+  .rival-breakdown .scroll {max-height:420px}
+  .analysis-note {font-size:12px}
+}

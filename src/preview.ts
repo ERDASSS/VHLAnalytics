@@ -8,7 +8,7 @@ function calendarKey(t:Team,m:Meeting) {
 }
 
 // Use only earlier results for each prediction, including the home-win benchmark.
-function matchOdds(s:Season,fixture:Fixture) {
+function seasonElo(s:Season) {
   const ratings=new Map(s.teams.map(t=>[t.name,1500]))
   const games=new Map(s.teams.map(t=>[t.name,0]))
   const probability=(m:Meeting)=>1/(1+10**((ratings.get(m.away)!-ratings.get(m.home)!-35)/400))
@@ -27,12 +27,13 @@ function matchOdds(s:Season,fixture:Fixture) {
     ratings.set(m.away,ratings.get(m.away)!-change)
     for(const name of [m.home,m.away]) games.set(name,games.get(name)!+1)
   }
-  return {percent:ready(fixture)?Math.round(100*probability(fixture)):null,count,error,baseline}
+  return {probability,ready,count,error,baseline}
 }
 
 function oddsPanel(m:Fixture) {
-  const {percent,count,error,baseline}=matchOdds(season,m)
-  if(percent===null) return '<small>Прогноз появится после 10 матчей каждой команды.</small>'
+  const {probability,ready,count,error,baseline}=seasonElo(season)
+  if(!ready(m)) return '<small>Прогноз появится после 10 матчей каждой команды.</small>'
+  const percent=Math.round(100*probability(m))
   return `<div class="odds">
     <small>Шанс победы · с учётом ОТ и буллитов</small>
     <div><b>${percent}%</b><b>${100-percent}%</b></div>
