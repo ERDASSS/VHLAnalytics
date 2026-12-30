@@ -7,13 +7,13 @@ function analysisNav(t:Team,active:'trend'|'periods'|'insights') {
   ])
 }
 
-const pointValue=(t:Team,g:Game)=>won(t,g)?2:g.extra?1:0
+const pointValue=(t:Team,g:Game)=>earned(t,t.name,g)
 const clubPoints=(t:Team,games:Game[])=>games.reduce((sum,g)=>sum+pointValue(t,g),0)
 const scoreColor=(value:number)=>value>0?'positive':value<0?'negative':''
 const periodName=['Первый период','Второй период','Третий период','Овертайм']
 const stateName=['Забили первыми','Пропустили первыми','Вели после 1-го','Ничья после 1-го','Уступали после 1-го',
   'Вели после 2-го','Ничья после 2-го','Уступали после 2-го','Решилось в ОТ','Серия буллитов']
-const strengthName=['В равных составах','В большинстве','В меньшинстве','Штрафные броски','Другие голы']
+const strengthName=['В равных составах','В большинстве','В меньшинстве','Штрафные броски','Состав не указан']
 
 function situationStats(t:Team,games:Game[]) {
   const periods=periodName.map(label=>({label,gf:0,ga:0,w:0,d:0,l:0}))
@@ -76,7 +76,8 @@ function strengthBreakdown(data:Situations) {
   return `<div class="strength-breakdown"><div><b>Ситуация</b><b>Шайбы</b><b>+/−</b></div>
     ${data.strengths.filter((r,i)=>i<3||r.gf+r.ga).map(row).join('')}
     ${row({label:'Последние 5 минут',...data.late})}</div>
-    <small>Учитываем голы в игре, включая ОТ. Голы с 55:00 до конца основного времени также входят в строки выше.</small>`
+    <small>Учитываем голы в игре, включая ОТ. Голы с 55:00 до конца основного времени также входят в строки выше.
+    ${data.strengths[4].gf+data.strengths[4].ga?'В протоколах есть голы без указания состава. Поэтому разбивка может отличаться от сводной статистики спецбригад ВХЛ.':''}</small>`
 }
 
 function reportLine(t:Team,g:Game) {
@@ -105,8 +106,8 @@ function stateRows(t:Team,states:Situations['states']) {
     const n=row.games.length
     if(!n) return ''
     return `<details class="state-row" data-state="${i}"><summary>
-      <span>${row.label}</span><b>${row.wins} из ${n}</b>${percentBar(100*row.wins/n)}<span>${row.points} из ${2*n}</span>
-    </summary><div class="state-games"><small>Очки — ${row.points} из ${2*n}. Счёт указан со стороны клуба «${h(t.name)}».</small>
+      <span>${row.label}</span><b>${row.wins} из ${n}</b>${percentBar(100*row.wins/n)}<span>${row.points} из ${maximum(t)*n}</span>
+    </summary><div class="state-games"><small>Очки — ${row.points} из ${maximum(t)*n}. Счёт указан со стороны клуба «${h(t.name)}».</small>
       ${row.games.map(g=>reportLine(t,g)).join('')}</div></details>`
   }).join('')
 }
@@ -135,11 +136,15 @@ function periodsPage(t:Team,root:HTMLElement) {
   function refresh() {
     const games=matches(t,venue.value as Venue).slice(0,+limit.value||Infinity)
     const data=situationStats(t,games)
-    el('#report-count').textContent=`Проверено протоколов ВХЛ — ${data.n} из ${games.length}. Послематчевые буллиты не входят в счёт периодов.`
+    const technical=games.filter(g=>g.technical).length
+    const [,pp,pk]=data.strengths
+    const mismatch=games.length===t.all.games&&(pp.gf!==t.power.ppGoals||pp.ga!==t.power.ppLost||pk.gf!==t.power.pkGoals||pk.ga!==t.power.pkLost)
+    el('#report-count').textContent=`Проверено протоколов ВХЛ — ${data.n} из ${games.length-technical}. ${technical?'Технических результатов вне расчёта — '+technical+'. ':''}Послематчевые буллиты не входят в счёт периодов.`
     el('.game-states').hidden=!data.n
     el('#period-insight').textContent=periodInsight(data)
     el('#report-content').innerHTML=data.n?`${periodChart(data)}
-      <div><h3>Игровые ситуации</h3>${strengthBreakdown(data)}</div>`:
+      <div><h3>Игровые ситуации</h3>${strengthBreakdown(data)}
+        ${mismatch?`<p class="analysis-note">Итоги протоколов отличаются от таблицы ВХЛ. В разделе «Спецбригады» за сезон указаны шайбы в большинстве ${t.power.ppGoals}:${t.power.ppLost}, в меньшинстве ${t.power.pkGoals}:${t.power.pkLost}.</p>`:''}</div>`:
       `<p>${games.length?'Подробные протоколы пока недоступны.':'На выбранной площадке пока нет матчей.'}</p>`
     el('#state-list').innerHTML=stateRows(t,data.states)
   }
@@ -165,8 +170,8 @@ function formInsight(t:Team,games:Game[],length:number) {
   const diff=points-before
   const label=diff>0?'Команда прибавила':diff<0?'Команда набрала меньше очков':'Темп набора очков сохранился'
   const summary=previous.length===length?
-    `${label}. За последние ${length} игр — ${points} из ${2*length} очков, за предыдущие ${length} — ${before}.`:
-    `Со старта сезона команда набрала ${clubPoints(t,games)} из ${2*games.length} очков.`
+    `${label}. За последние ${length} игр — ${points} из ${maximum(t)*length} очков, за предыдущие ${length} — ${before}.`:
+    `Со старта сезона команда набрала ${clubPoints(t,games)} из ${maximum(t)*games.length} очков.`
   return {recent,previous,points,before,diff,summary}
 }
 
@@ -188,8 +193,8 @@ function benchmarks(s:Season,t:Team) {
   const sum=(fn:(club:Team)=>number)=>s.teams.reduce((total,club)=>total+fn(club),0)
   for(const [venue,title] of [['home','Очки дома'],['away','Очки на выезде']] as const) {
     const stats=t[venue]
-    compare(title,`Набрано ${stats.points} из ${2*stats.games} возможных очков за ${gameCount(stats.games)}.`,
-      stats.points,2*stats.games,sum(c=>c[venue].points),sum(c=>2*c[venue].games),10)
+    compare(title,`Набрано ${stats.points} из ${maximum(t)*stats.games} возможных очков за ${gameCount(stats.games)}.`,
+      stats.points,maximum(t)*stats.games,sum(c=>c[venue].points),sum(c=>maximum(c)*c[venue].games),5*maximum(t))
   }
   const p=t.power
   compare('Большинство',`Реализовано ${p.ppGoals} из ${p.pp} попыток большинства.`,
@@ -264,7 +269,7 @@ function insightsPage(t:Team,root:HTMLElement) {
       <small>${label}</small><div>${[...list].reverse().map(g=>{
         const pts=pointValue(t,g)
         return `<span class="points-${pts}" title="${h(result(g))}">${pts}</span>`
-      }).join('')}</div><b>${value} из ${2*length}</b></div>`
+      }).join('')}</div><b>${value} из ${maximum(t)*length}</b></div>`
     const goals=(list:Game[],ours:boolean)=>list.reduce((v,g)=>{
       const count=(g.home===t.name)===ours?g.a:g.b
       return v+count-Number(g.extra==='Б' && won(t,g)===ours)

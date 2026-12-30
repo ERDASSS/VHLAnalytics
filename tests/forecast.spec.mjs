@@ -58,7 +58,7 @@ test('Группы соперников, площадки и таблица до
   await page.setViewportSize({width:320,height:740})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320)
   await page.locator('#season').selectOption('1')
-  await expect(page.locator('#rival-summary .band-comparison')).toHaveCount(0)
+  await expect(page.locator('#rival-summary .band-comparison')).toContainText('2024/25')
   await expect(page.locator('[data-band="5"] td').nth(1)).toHaveText(String(archive.teams.find(t=>t.name===yugra.name).all.games))
 })
 

@@ -29,7 +29,7 @@ function powerMapModes(s:Season):MapMode[] {
       x:{label:'Очки за сезон',value:t=>metrics(t,'all').efficiency,percent:true},
       y:{label:'За 10 последних игр',value:t=>{
         const log=clubProgress(s,t.name)
-        return log.length<10?NaN:5*(log.at(-1)!.points-(log.at(-11)?.points??0))
+        return log.length<10?NaN:10/maximum(t)*(log.at(-1)!.points-(log.at(-11)?.points??0))
       },percent:true},
       note:'Процент набранных очков за сезон и за 10 последних матчей. На карте только клубы с 10 играми и более.'}
   ]
@@ -222,23 +222,28 @@ function leagueAnalytics(root:HTMLElement,code?:string) {
 type Meeting=Game|Fixture
 function meetingResult(m:Meeting) {
   if(!('a' in m)) return 'future'
-  if(m.a>m.b) return m.extra?'extra-win':'regular-win'
+  if(winner(m)===m.home) return m.extra?'extra-win':'regular-win'
   return m.extra?'extra-loss':'regular-loss'
 }
 
 function meetingMatrix(teams:Team[],initial:number) {
-  const fixtures=new Map([...season.matches,...season.upcoming].map(m=>[m.home+'|'+m.away,m]))
-  const get=(i:number,j:number)=>fixtures.get(teams[i].name+'|'+teams[j].name)
+  const fixtures=new Map<string,Meeting[]>()
+  for(const game of [...season.matches,...season.upcoming]){
+    const key=game.home+'|'+game.away
+    if(!fixtures.has(key))fixtures.set(key,[])
+    fixtures.get(key)!.push(game)
+  }
+  const get=(i:number,j:number)=>fixtures.get(teams[i].name+'|'+teams[j].name)??[]
   const categories={
     'regular-win':'Победа','extra-win':'Победа в ОТ или по буллитам',
     'extra-loss':'Поражение в ОТ или по буллитам','regular-loss':'Поражение',future:'Предстоит'
   }
-  const score=(m:Meeting)=>'a' in m?m.a+':'+m.b:'·'
+  const score=(m:Meeting)=>'a' in m?finalScore(m):'·'
   const label=(m:Meeting)=>'a' in m?result(m).trim():`${m.day} · ${m.home} — ${m.away} · Предстоит`
   const grid=el('#matrix')
   grid.style.setProperty('--clubs',String(teams.length))
   const pick=el<HTMLSelectElement>('#matrix-club')
-  grid.innerHTML=`<div class="matrix-help"><small>Строка — хозяева, столбец — гости. Цвет показывает результат хозяев. Выберите счёт, чтобы закрепить пару.</small>
+  grid.innerHTML=`<div class="matrix-help"><small>Строка — хозяева, столбец — гости. Цвет показывает результат хозяев. Выберите счёт, чтобы закрепить пару.${[...fixtures.values()].some(list=>list.length>1)?' Звёздочкой отмечены пары с несколькими играми на одной площадке. Показан последний счёт.':''}</small>
     <div class="matrix-legend">${Object.entries(categories).map(([cls,text])=>`<span><i class="${cls}"></i>${text}</span>`).join('')}</div></div>
     <div id="meetings-detail" aria-live="polite"></div>
     <div class="matrix-scroll"><table aria-label="Матрица личных встреч"><thead><tr>
@@ -248,9 +253,9 @@ function meetingMatrix(teams:Team[],initial:number) {
       ${teams.map((home,i)=>`<tr><th scope="row" class="${home.name==='Югра'?'ugra-axis':''}"><a href="${clubHref(home)}">${logo(home)}${h(home.name)}</a></th>
         ${teams.map((away,j)=>{
           if(i===j)return '<td class="same-club">—</td>'
-          const m=get(i,j)
+          const [m,...more]=get(i,j)
           if(!m)return '<td aria-label="Нет в календаре"></td>'
-          return `<td><button class="${meetingResult(m)}" data-home="${i}" data-away="${j}" aria-label="${h(label(m))}" tabindex="-1">${score(m)}</button></td>`
+          return `<td><button class="${meetingResult(m)}" data-home="${i}" data-away="${j}" aria-label="${h(label(m))}" tabindex="-1">${score(m)}${more.length?'*':''}</button></td>`
         }).join('')}</tr>`).join('')}
       </tbody></table></div>`
   const scroll=el('.matrix-scroll')
@@ -282,7 +287,9 @@ function meetingMatrix(teams:Team[],initial:number) {
       const info=m.game?externalLink(url,line,'matrix-game'):`<div class="matrix-game">${line}</div>`
       return played?info:`<div>${info}<a class="preview-link" href="${clubHref(teams[i],'games')}/${fixtureKey(teams[i],m)}">Превью →</a></div>`
     }
-    detail.innerHTML=`<div>${[get(i,j),get(j,i)].map(m=>m?match(m):'').join('')}</div>
+    const series=seriesHref({s:season,t:teams[i]},{s:season,t:teams[j]})
+    detail.innerHTML=`<div>${[...get(i,j),...get(j,i)].map(match).join('')}
+      <a class="series-link" href="${series}">Вся история встреч</a></div>
       <button class="map-jump" ${pinned?'':'hidden'}>Открепить</button>`
     detail.querySelector('button')!.onclick=()=>{pinned=false;show(i,j)}
   }

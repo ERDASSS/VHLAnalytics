@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict'
 
 // Article 18, VHL regular season. Head-to-head totals use the whole tied group.
-export function positions(teams, matches) {
+export function positions(teams, matches, winPoints=2) {
   const state = new Map(teams.map(t => [t.name, {
     points:0, gf:0, ga:0, w:0, otw:0, sw:0, games:0, opponents:new Map(), ranks:[]
   }]))
   const days = Map.groupBy([...matches].reverse(), m => m.day)
   for (const games of days.values()) {
-    for (const {home,away,a,b,extra} of games) {
+    for (const {home,away,a,b,extra,technical} of games) {
       for (const [name,other,gf,ga] of [[home,away,a,b],[away,home,b,a]]) {
         const s = state.get(name)
-        const points = gf > ga ? 2 : extra ? 1 : 0
+        const victory=technical ? technical===name : gf>ga
+        const points = victory ? (extra?2:winPoints) : extra ? 1 : 0
         s.points += points
         s.games++
         s.gf += gf
         s.ga += ga
-        if (gf > ga) s[extra === 'Б' ? 'sw' : extra === 'ОТ' ? 'otw' : 'w']++
+        if (victory) s[extra === 'Б' ? 'sw' : extra === 'ОТ' ? 'otw' : 'w']++
         const h = s.opponents.get(other) ?? {points:0,diff:0,gf:0}
         h.points += points
         h.diff += gf - ga
@@ -50,7 +51,7 @@ export function positions(teams, matches) {
   }
   for (const t of teams) {
     const s = state.get(t.name)
-    for (const key of ['games','points','w','otw','sw','gf','ga']) assert.equal(s[key], t.all[key], t.name+' · '+key)
+    for (const key of ['games','points','w','otw','sw','gf','ga']) assert.equal(s[key], t.all[key], t.name+' · '+key+' '+s[key]+' vs '+t.all[key])
     t.ranks = s.ranks
     if (t.ranks.length) t.ranks[t.ranks.length-1] = t.all.rank
   }

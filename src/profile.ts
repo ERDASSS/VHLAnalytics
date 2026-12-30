@@ -39,7 +39,10 @@ function playerRadar(keys:string[],ranks:Record<string,Standing>[]) {
 }
 
 function profileHistory(id:string,goalie:boolean) {
-  const keys=['games','time',...advancedKeys(goalie)]
+  const keys=goalie?['games','time','wins','clean',...advancedKeys(true).filter(k=>!['wins','clean'].includes(k))]:
+    ['games','goals','assists','points','time',...advancedKeys(false).filter(k=>!['goals','assists','points'].includes(k))]
+  const career=seasons.flatMap(s=>advancedStats(s).rows.filter(r=>r.p.id===id&&!!r.p.role!==goalie))
+  const totalFor=(key:string)=>career.reduce((sum,r)=>sum+(r.values[key]||0),0)
   const lines=seasons.map(s=>{
     const data=advancedStats(s)
     const total=data.rows.find(r=>r.p.id===id)
@@ -54,6 +57,8 @@ function profileHistory(id:string,goalie:boolean) {
   if(!lines) return ''
   return `<article class="panel box history-players">
     <div class="box-title"><h2>Сезоны и клубы</h2><small>Показатели за каждый клуб · Время в минутах и секундах</small></div>
+    <p class="analysis-note">Регулярные чемпионаты ВХЛ · Сезонов — ${career.length} · ${gameCount(totalFor('games'))} ·
+      ${goalie?`Победы — ${totalFor('wins')} · Сухие матчи — ${totalFor('clean')}`:`Очки — ${totalFor('points')} (${totalFor('goals')} + ${totalFor('assists')})`}</p>
     <div class="scroll"><table class="analysis-table"><thead><tr><th>Сезон · Клуб</th>
       ${keys.map(k=>`<th title="${playerMetrics[k].title}">${playerMetrics[k].short}</th>`).join('')}</tr></thead><tbody>${lines}</tbody></table></div></article>`
 }
@@ -86,7 +91,7 @@ function profilePage(root:HTMLElement,id:string,second?:string) {
   const p=main?.p??roster[0].p
   const goalie=!p.role
   el<HTMLAnchorElement>('#source').href=playerLink(p)
-  for(const opt of select.options) opt.disabled=!seasons[+opt.value].teams.some(t=>t.players.some(x=>x.id===id))
+  for(const opt of select.options) opt.disabled=!loadedSeason(catalog[+opt.value].id)?.teams.some(t=>t.players.some(x=>x.id===id))
   const back=`<a href="${advancedHref(goalie)}">← ${goalie?'Аналитика вратарей':'Показатели за 60 минут'}</a>`
   if(!main) {
     root.innerHTML=`<article class="panel box"><div class="box-title"><h2>${h(p.name)}</h2>${back}</div>

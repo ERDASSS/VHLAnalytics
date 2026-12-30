@@ -1,4 +1,4 @@
-import { readFile, writeFile, copyFile, cp } from 'node:fs/promises'
+import { readFile, writeFile, copyFile, cp, mkdir, readdir } from 'node:fs/promises'
 import { compileFunction } from 'node:vm'
 import { attachReports } from './reports.mjs'
 const font = 'node_modules/@fontsource-variable/inter/'
@@ -21,10 +21,19 @@ for (const season of data.seasons) {
 await cp('data/logos', 'dist/logos', { recursive: true })
 // Keep the deployed scripts at the same two object keys.
 await copyFile('out-tsc/index.js','dist/index.js')
-const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
-await writeFile('dist/club.js',[model,...clubScripts].join('\n;\n'))
+await mkdir('dist/archive',{recursive:true})
+const catalog=[]
+for(const file of await readdir('data/archive')){
+  if(!/^\d+\.json$/.test(file)) continue
+  const raw=await readFile('data/archive/'+file,'utf8')
+  const {id,label,teams}=JSON.parse(raw)
+  catalog.push({id,label,clubs:teams.map(t=>t.name),ids:[...new Set(teams.flatMap(t=>t.players.map(p=>Number(p.id))))]})
+  await writeFile('dist/archive/'+id+'.js','window.archiveSeason('+raw+');')
+}
+const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','archive','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+await writeFile('dist/club.js',[model,'window.archiveIndex='+JSON.stringify(catalog),...clubScripts].join('\n;\n'))
 for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
-const clubStyles = await Promise.all(['club','league','preview','forecast','schedule','players','situations'].map(file=>readFile(`src/${file}.css`,'utf8')))
+const clubStyles = await Promise.all(['club','league','preview','forecast','schedule','players','situations','archive'].map(file=>readFile(`src/${file}.css`,'utf8')))
 await writeFile('dist/club.css',clubStyles.join('\n'))
 await copyFile('logo/yugra-ornament.svg', 'dist/yugra-ornament.svg')
 for (const lang of ['latin', 'cyrillic']) {

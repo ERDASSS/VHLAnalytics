@@ -5,11 +5,11 @@ function clubProgress(s:Season, name:string) {
   return games.map((game,i)=>{
     const home=game.home===name
     const scored=home?game.a:game.b, conceded=home?game.b:game.a
-    points+=scored>conceded?2:game.extra?1:0
+    points+=earned(s,name,game)
     gf+=scored
     ga+=conceded
     const n=i+1
-    return {game,n,points,lostPoints:2*n-points,gf,ga,diff:gf-ga,efficiency:50*points/n}
+    return {game,n,points,lostPoints:maximum(s)*n-points,gf,ga,diff:gf-ga,efficiency:100*points/(maximum(s)*n)}
   })
 }
 type Progress = ReturnType<typeof clubProgress>[number]
@@ -22,8 +22,8 @@ function leagueMargins(s:Season,name:string) {
     while(cursor<games.length && games[cursor].day===day) {
       const m=games[cursor++]
       if(m.home===name || m.away===name) played++
-      const winner=m.a>m.b?m.home:m.away, loser=m.a>m.b?m.away:m.home
-      totals.set(winner,totals.get(winner)!+2)
+      const victor=winner(m), loser=victor===m.home?m.away:m.home
+      totals.set(victor,totals.get(victor)!+earned(s,victor,m))
       if(m.extra) totals.set(loser,totals.get(loser)!+1)
     }
     const sorted=[...totals.values()].sort((a,b)=>b-a)
@@ -42,7 +42,7 @@ const shortDay=(day:string)=>day.split(' ').map((word,i)=>i?word.slice(0,3):word
 // The invisible range control makes the same readout available by touch and keyboard.
 function drawTrend(root:HTMLElement,options:{
   label:string, lines:Curve[], ticks:(i:number)=>string, caption:(i:number)=>string,
-  format?:(value:number)=>string, percent?:boolean, initial?:number, selected?:(i:number)=>void
+  format?:(value:number)=>string, percent?:boolean, rank?:boolean, initial?:number, selected?:(i:number)=>void
 }) {
   const {lines,ticks,caption,selected}=options
   const last=lines[0].values.length-1
@@ -51,10 +51,10 @@ function drawTrend(root:HTMLElement,options:{
   const rough=(max-min || 1)/4
   const scale=10**Math.floor(Math.log10(rough))
   const step=options.percent?25:Math.max(values.every(Number.isInteger)?1:0,scale*([1,2,2.5,5,10].find(v=>v*scale>=rough)??10))
-  const low=options.percent?0:Math.floor(min/step)*step
-  const high=options.percent?100:Math.max(low+step,Math.ceil(max/step)*step)
+  const low=options.rank?1:options.percent?0:Math.floor(min/step)*step
+  const high=options.percent?100:low+Math.max(1,Math.ceil((max-low)/step))*step
   const x=(i:number)=>last?100*i/last:50
-  const y=(value:number)=>100*(high-value)/(high-low)
+  const y=(value:number)=>100*(options.rank?value-low:high-value)/(high-low)
   const grid=Array.from({length:Math.round((high-low)/step)+1},(_,i)=>low+i*step)
   const tickCount=Math.min(last+1,5)
   const gradient='fill-'+root.id
@@ -67,7 +67,7 @@ function drawTrend(root:HTMLElement,options:{
         </linearGradient></defs>
         ${lines.map(({values,color},j)=>{
           const coords=values.map((v,i)=>`${(x(i)*10).toFixed(2)},${(y(v)*2.4).toFixed(2)}`).join(' ')
-          return `${!j&&min>=0&&last>0?`<polygon stroke="none" fill="url(#${gradient})" points="0,240 ${coords} 1000,240"/>`:''}
+        return `${!j&&min>=0&&last>0?`<polygon stroke="none" fill="url(#${gradient})" points="0,240 ${coords} 1000,240"/>`:''}
           <polyline stroke="${color}" points="${coords}" stroke-width="2.7" ${j?'stroke-dasharray="6 5"':''} vector-effect="non-scaling-stroke"/>`
         }).join('')}
       </svg>
@@ -114,8 +114,8 @@ function dynamicsPage(team:Team,root:HTMLElement) {
     root.innerHTML=`<article class="panel box">${analysisNav(team,'trend')}Графики появятся после первой игры клуба.</article>`
     return
   }
-  const other=seasons.find(s=>s.id!==season.id && s.teams.some(t=>t.name===team.name))
-  const past=other?clubProgress(other,team.name).slice(0,games.length):[]
+  const other=comparisonSeason(team)
+  const past=other?clubProgress(other,relativeClub(other,team.name)!.name).slice(0,games.length):[]
   const history=leagueMargins(season,team.name)
   const choices={points:'Очки',lostPoints:'Потерянные очки',diff:'Разница шайб',efficiency:'% очков'}
   type Metric=keyof typeof choices
@@ -198,8 +198,8 @@ function dynamicsPage(team:Team,root:HTMLElement) {
     const points=(i:number)=>recent[i].points-(games[i-1]?.points??0)
     drawTrend(el('#form-trend'),{
       label:'Форма за '+gameCount(n),ticks:i=>String(i+n),
-      lines:[{label:'За '+gameCount(n),values:recent.map((_,i)=>50*points(i)/n),color:trendGreen}],
-      caption:i=>`Матчи ${i+1}–${i+n} · ${points(i)} из ${2*n} очков · ${recent[i].game.day}`,
+      lines:[{label:'За '+gameCount(n),values:recent.map((_,i)=>100*points(i)/(maximum(team)*n)),color:trendGreen}],
+      caption:i=>`Матчи ${i+1}–${i+n} · ${points(i)} из ${maximum(team)*n} очков · ${recent[i].game.day}`,
       percent:true,format:v=>decimal(v)+'%'
     })
   }

@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc && node scripts/build.mjs",
     "update": "node scripts/update.mjs",
+    "archive": "node scripts/archive.mjs --reports",
     "photos": "node scripts/portraits.mjs",
     "refresh": "npm run update && npm run build",
     "publish:data": "npm run refresh && node scripts/deploy.mjs --data-only",

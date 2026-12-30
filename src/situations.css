@@ -46,7 +46,7 @@
 .form-strip small {text-align:left;font-weight:600}
 .form-strip>div {gap:3px}
 .form-strip span {flex:1;background:var(--surface);text-align:center;line-height:28px;border-radius:4px;font-weight:670;color:var(--sub)}
-.form-strip .points-2 {background:var(--action);color:white}
+.form-strip .points-2,.form-strip .points-3 {background:var(--action);color:white}
 .form-strip .points-0 {background:#ed516321;color:var(--negative)}
 .benchmark {grid-template-columns:1.65fr 1fr 196px;gap:30px;padding:17px 0;font-size:14px;color:var(--ink)}
 .benchmark p {margin:4px 0 0;color:var(--sub);font-size:13px}

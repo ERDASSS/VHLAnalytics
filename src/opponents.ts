@@ -5,7 +5,7 @@ function opponentGroups(s:Season,t:Team,before:boolean,venue:Venue,limit=Infinit
   const dayIndex=new Map(s.days.map((day,i)=>[day,i]))
   const relevant=(g:Meeting)=>(venue!=='away' && t.name===g.home) || (venue!=='home' && t.name===g.away)
   const played=limit?s.matches.filter(g=>t.name===g.home||t.name===g.away).slice(-limit):[]
-  const groups=opponentLabels.map(label=>({label,games:[] as Meeting[],n:0,wins:0,points:0,gf:0,ga:0,left:0}))
+  const groups=opponentLabels.map(label=>({label,max:maximum(s),games:[] as Meeting[],n:0,wins:0,points:0,gf:0,ga:0,left:0}))
   for(const g of [...played,...s.upcoming]) {
     if(!relevant(g)) continue
     const home=t.name===g.home
@@ -19,7 +19,7 @@ function opponentGroups(s:Season,t:Team,before:boolean,venue:Venue,limit=Infinit
       row.n++
       const win=won(t,g)
       row.wins+=Number(win)
-      row.points+=win?2:g.extra?1:0
+      row.points+=earned(s,t.name,g)
       row.gf+=home?g.a:g.b
       row.ga+=home?g.b:g.a
     }
@@ -27,13 +27,13 @@ function opponentGroups(s:Season,t:Team,before:boolean,venue:Venue,limit=Infinit
   return groups
 }
 type OpponentGroup=ReturnType<typeof opponentGroups>[number]
-const earnedRate=(r:OpponentGroup)=>50*r.points/r.n
+const earnedRate=(r:OpponentGroup)=>100*r.points/(r.max*r.n)
 const percentBar=(value:number)=>Number.isFinite(value)?
   `<span class="rate-bar"><i style="width:${value}%"></i><b>${decimal(value)}%</b></span>`:'—'
 
 function opponentsPage(t:Team,root:HTMLElement) {
-  const pastSeason=seasons[seasons.indexOf(season)+1]
-  const pastClub=pastSeason?.teams.find(team=>team.name===t.name)
+  const pastSeason=previousSeason(season)
+  const pastClub=pastSeason&&relativeClub(pastSeason,t.name)
   const distance=pastClub?Math.min(t.all.games,pastClub.all.games):0
   root.innerHTML=`<article class="panel box rivals">
     <div class="box-title"><h2>Сила соперников</h2>
@@ -66,11 +66,11 @@ function opponentsPage(t:Team,root:HTMLElement) {
     const groups=opponentGroups(season,t,before,venue)
     band.options[3].hidden=!before
     if(!before && band.value==='3') band.value='0'
-    const comparison=distance?opponentGroups(pastSeason,pastClub!,before,venue,distance):null
+    const comparison=distance&&pastSeason?opponentGroups(pastSeason,pastClub!,before,venue,distance):null
     const current=distance===t.all.games?groups:opponentGroups(season,t,before,venue,distance)
-    const cells=(r:OpponentGroup)=>`<td>${r.n}</td><td>${r.n?r.points+' из '+2*r.n:'—'}</td>
+    const cells=(r:OpponentGroup)=>`<td>${r.n}</td><td>${r.n?r.points+' из '+r.max*r.n:'—'}</td>
       <td>${percentBar(earnedRate(r))}</td><td>${r.n?decimal(100*r.wins/r.n)+'%':'—'}</td>
-      <td>${r.n?r.gf+'–'+r.ga:'—'}</td><td>${r.n?signed(r.gf-r.ga):'—'}</td><td>${r.n?2*r.n-r.points:'—'}</td><td>${r.left}</td>`
+      <td>${r.n?r.gf+'–'+r.ga:'—'}</td><td>${r.n?signed(r.gf-r.ga):'—'}</td><td>${r.n?r.max*r.n-r.points:'—'}</td><td>${r.left}</td>`
     const headers='<th>Игры</th><th>Очки</th><th>% очков</th><th>% побед</th><th>Шайбы</th><th>+/−</th><th>Потеряно</th><th>Осталось</th>'
     el('#rival-summary').innerHTML=`<p class="analysis-note">${before?
       'Берём место на конец предыдущего игрового дня. До первой игры соперника его место неизвестно. Для будущих встреч берём текущую таблицу.':
@@ -84,7 +84,7 @@ function opponentsPage(t:Team,root:HTMLElement) {
           const a=earnedRate(current[i]),b=earnedRate(comparison[i]),delta=a-b
           return `<div><b>${opponentLabels[i]}</b><strong class="${delta>0?'positive':delta<0?'negative':''}">${Number.isFinite(delta)?(delta>0?'+':'')+decimal(delta)+' п. п.':'—'}</strong>
             <small>${season.label} · ${gameCount(current[i].n)}</small>${percentBar(a)}
-            <small>${pastSeason.label} · ${gameCount(comparison[i].n)}</small>${percentBar(b)}</div>`
+            <small>${pastSeason!.label} · ${gameCount(comparison[i].n)}</small>${percentBar(b)}</div>`
         }).join('')}</div>`:''}`
     function detail(){
       const i=+band.value

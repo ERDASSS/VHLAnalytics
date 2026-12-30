@@ -1,0 +1,131 @@
+import {test,expect} from '@playwright/test'
+import {readFile,readdir} from 'node:fs/promises'
+import {validGoals} from '../scripts/reports.mjs'
+
+const read=async file=>JSON.parse(await readFile(file,'utf8'))
+const {seasons}=await read('data/league.json')
+const past=await Promise.all((await readdir('data/archive')).map(file=>read('data/archive/'+file)))
+const all=[...seasons,...past]
+const oldest=past.find(s=>s.id==='189')
+const club=seasons[0].teams.find(t=>t.name==='Югра')
+const rival=seasons[0].teams.find(t=>t.name==='Рубин')
+const base=`${seasons[0].id}/${club.code}`
+const url=hash=>new URL('../dist/index.html#'+hash,import.meta.url).href
+test.beforeEach(async({page})=>{
+  await page.route('https://**',r=>r.abort())
+})
+
+test('Архив с 2010/11 согласован с результатами, очками и календарями',async()=>{
+  expect(past).toHaveLength(15)
+  expect(new Set(all.map(s=>s.id)).size).toBe(17)
+  for(const s of past){
+    const max=s.label<'2018'?3:2
+    expect(s.winPoints).toBe(max)
+    expect(s.matches.every(m=>m.technical?!m.goals:validGoals(m,m.goals))).toBe(true)
+    for(const t of s.teams){
+      const games=s.matches.filter(g=>g.home===t.name||g.away===t.name)
+      const points=games.reduce((sum,g)=>{
+        const winner=g.technical??(g.a>g.b?g.home:g.away)
+        return sum+(winner===t.name?(g.extra?2:max):g.extra?1:0)
+      },0)
+      expect([games.length,points,t.ranks.at(-1),t.players.length>0]).toEqual([t.all.games,t.all.points,t.all.rank,true])
+    }
+  }
+})
+
+test('История очков, периоды и группы всех клубов учитывают регламент сезона',async({page})=>{
+  await page.goto(url('history'))
+  await expect(page.locator('#all-time')).toBeVisible()
+  const failures=await page.evaluate(()=>{
+    const errors=[]
+    for(const s of seasons){
+      for(const team of s.teams){
+        const stats=team.all
+        const games=s.matches.filter(g=>g.home===team.name||g.away===team.name)
+        const end=clubProgress(s,team.name).at(-1)
+        const total=seasonTotals(team,games)
+        const group=opponentGroups(s,team,false,'all')[5]
+        const max=(s.label<'2018'?3:2)*stats.games
+        const values=[end,total,group,metrics(team,'all')]
+        const {periods,states}=situationStats(team,games)
+        const protocols=games.filter(g=>g.goals)
+        const score=protocols.reduce((sum,g)=>sum+earned(s,team.name,g),0)
+        if(values.some(v=>v.points!==stats.points||v.gf!==stats.gf||v.ga!==stats.ga)
+          ||total.lostPoints!==max-stats.points||Math.abs(earnedRate(group)-100*stats.points/max)>.001
+          ||states.slice(5,8).reduce((sum,r)=>sum+r.points,0)!==score
+          ||periods[0].w+periods[0].d+periods[0].l!==protocols.length)
+          errors.push([s.label,team.name])
+      }
+    }
+    return errors
+  })
+  expect(failures).toEqual([])
+})
+
+test('На старте не загружается архив, в 2010/11 действует трёхочковая система',async({page})=>{
+  const scripts=[]
+  page.on('request',req=>{if(req.url().includes('/archive/'))scripts.push(req.url())})
+  await page.goto(url(''))
+  await expect(page.locator('#season option')).toHaveCount(17)
+  expect(scripts).toEqual([])
+  await page.locator('#season').selectOption({label:'Сезон 2010/11'})
+  await expect(page.locator('#listing tbody tr')).toHaveCount(20)
+  expect(scripts).toHaveLength(1)
+  await expect(page.locator('#listing tbody tr').first().locator('.lostPoints')).toHaveText('44')
+  await page.reload()
+  await expect(page.locator('#season')).toHaveValue('16')
+  await page.locator('#listing tbody tr').first().locator('td.name a').click()
+  await page.locator('.club-tabs a').getByText('Аналитика',{exact:true}).click()
+  await expect(page.locator('#season-trend .trend-values b').first()).toHaveText('124')
+  await page.goto(url('advanced/189/skaters'))
+  await expect(page.locator('#advanced-key')).toHaveValue('points')
+  await expect(page.locator('.advanced')).not.toHaveCount(0)
+})
+
+test('Сводная таблица, рекорды, история и все игры пары',async({page})=>{
+  const games=all.flatMap(s=>s.matches.filter(g=>[g.home,g.away].includes(club.name)&&[g.home,g.away].includes(rival.name)))
+  await page.goto(url('history'))
+  await expect(page.locator('#all-time')).toBeVisible()
+  await page.locator('#archive-search').fill('Журиков')
+  await expect(page.locator('.career-link[href$="/4670"]')).toContainText('2010/11')
+  await page.locator('#archive-search').fill('Югра')
+  await expect(page.locator('#all-time tbody tr')).toHaveCount(1)
+  await expect(page.locator('#all-time tbody td').nth(1)).toHaveText('9')
+  await page.locator('#all-time tbody a').click()
+  await expect(page.locator('#club-timeline input')).toHaveAttribute('max','8')
+  await page.locator('#history-field').selectOption('rank')
+  await page.locator('#club-timeline input').press('Home')
+  await expect(page.locator('#club-timeline .trend-foot')).toContainText('2018/19')
+  await expect(page.locator('.archive-kpi strong')).toHaveCount(5)
+  await page.getByRole('link',{name:'Личные встречи',exact:true}).click()
+  await expect(page.locator('.series-match')).toHaveCount(games.length)
+  await page.locator('#series-venue').selectOption('away')
+  await expect(page.locator('.series-match')).toHaveCount(games.filter(g=>g.away===club.name).length)
+  await page.locator('#series-year').selectOption('704')
+  await expect(page.locator('.series-match')).toHaveCount(1)
+  await page.locator('[data-view="clubs"]').click()
+  await expect(page.locator('#season')).toBeVisible()
+})
+
+test('Сравнение любых двух сезонов, ссылка и исторический профиль',async({page})=>{
+  await page.goto(url('club/'+base+'/seasons'))
+  await page.locator('#other-season').selectOption('704')
+  await expect(page.locator('.season-table th').nth(2)).toHaveText('2018/19')
+  await page.locator('#compare-length').selectOption('full')
+  await expect(page.locator('[data-total=points] td').nth(2)).toHaveText('75')
+  await expect(page.locator('.season-range')).toBeHidden()
+  await page.locator('#season').selectOption({label:'Сезон 2021/22'})
+  await expect(page.locator('.season-table th').nth(1)).toHaveText('2021/22')
+  await page.reload()
+  await expect(page.locator('#compare-length')).toHaveValue('full')
+  await expect(page.locator('.season-table th').nth(2)).toHaveText('2018/19')
+  await page.goto(url('club/189/'+oldest.teams[0].code+'/seasons/all-0-704'))
+  await expect(page.locator('[data-total=points] td').nth(1)).toHaveText('124')
+  await expect(page.locator('[data-total=efficiency] td').nth(1)).toHaveText('73,8%')
+  const oldestClub=oldest.teams[0]
+  const p=oldestClub.players.find(p=>p.role&&p.stats[0]&&past.some(s=>s!==oldest&&s.teams.some(t=>t.players.some(x=>x.id===p.id&&x.stats[0]))))
+  await page.goto(url('player/189/'+p.id))
+  await expect(page.locator('.history-players')).toContainText('2010/11')
+  await expect(page.locator('.history-players tbody tr').nth(1)).toBeVisible()
+  await expect(page.locator('#club')).not.toContainText(/NaN|undefined|Infinity/)
+})

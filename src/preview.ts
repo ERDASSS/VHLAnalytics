@@ -88,13 +88,13 @@ function matchFactors(home:Team,away:Team) {
 }
 
 function previewMeetings(home:Team,away:Team) {
-  const rows=seasons.slice(seasons.indexOf(season)).flatMap(s=>s.matches
+  const rows=data.seasons.slice(data.seasons.indexOf(season)).flatMap(s=>s.matches
     .filter(g=>g.home===home.name && g.away===away.name || g.home===away.name && g.away===home.name)
     .map(g=>{
       const line=`<small>${h(g.day)} · ${h(s.label)}</small><span>${h(g.home)} <b>${g.a}:${g.b} ${h(g.extra)}</b> ${h(g.away)}</span>`
       return g.game?externalLink(`https://vhlru.ru/report/${s.id}/?idgame=${g.game}`,line,'past-game'):`<div class="past-game">${line}</div>`
     }))
-  return rows.join('') || '<small>В доступных сезонах очных встреч ещё не было.</small>'
+  return rows.join('')+`<a class="map-jump" href="${seriesHref({s:season,t:home},{s:season,t:away})}">Вся история встреч</a>`
 }
 
 function previewPlayers(t:Team) {

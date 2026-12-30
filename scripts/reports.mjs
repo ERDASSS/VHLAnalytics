@@ -53,7 +53,7 @@ export function parseReport(html,m) {
 }
 
 const file='data/reports.json'
-const cache='tmp/reports.json'
+const defaultCache='tmp/reports.json'
 const read=async path=>JSON.parse(await readFile(path,'utf8').catch(e=>{
   if(e.code==='ENOENT') return '{}'
   throw e
@@ -61,20 +61,21 @@ const read=async path=>JSON.parse(await readFile(path,'utf8').catch(e=>{
 
 export async function attachReports(seasons) {
   const saved=await read(file)
-  const recent=await read(cache)
+  const recent=await read(defaultCache)
   for(const s of seasons) for(const m of s.matches) {
     const goals=validGoals(m,saved[m.game])?saved[m.game]:recent[m.game]
     if(validGoals(m,goals)) m.goals=goals
   }
 }
 
-export async function collectReports(seasons,backfill=false) {
+export async function collectReports(seasons,backfill=false,archiveCache) {
   await mkdir('tmp',{recursive:true})
-  const saved=await read(file)
+  const cache=archiveCache??defaultCache
+  const saved=archiveCache?{}:await read(file)
   const recent=await read(cache)
   const queue=[]
   for(const s of seasons) for(const m of s.matches) {
-    if(!m.game) continue
+    if(!m.game||m.technical||validGoals(m,m.goals)) continue
     if(validGoals(m,saved[m.game])||validGoals(m,recent[m.game])) continue
     queue.push([s.id,m])
   }
@@ -112,7 +113,11 @@ export async function collectReports(seasons,backfill=false) {
   }
   await Promise.all(Array.from({length:3},worker))
   if(done) await save()
-  if(backfill) {
+  if(archiveCache){
+    for(const s of seasons) for(const m of s.matches){
+      if(validGoals(m,recent[m.game])) m.goals=recent[m.game]
+    }
+  }else if(backfill) {
     const snapshot={}
     for(const s of seasons) for(const m of s.matches) {
       const goals=validGoals(m,saved[m.game])?saved[m.game]:recent[m.game]

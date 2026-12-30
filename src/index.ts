@@ -1,14 +1,18 @@
 type Venue = 'all' | 'home' | 'away'
 type Stats = Record<'rank'|'games'|'w'|'otw'|'sw'|'sl'|'otl'|'l'|'points'|'blank'|'clean'|'gf'|'ga'|'penalty'|'drawn', number>
 type Team = Record<Venue, Stats> & {
-  name: string, city?: string, logo?: string, coach?: string, code:string,
+  name: string, city?: string, logo?: string, coach?: string, code:string, winPoints?:number,
   ranks:(number|null)[], players:Player[], photoSource?:string,
   power: Record<'pp'|'ppGoals'|'ppRate'|'ppLost'|'pk'|'pkLost'|'pkRate'|'pkGoals', number>
 }
 type Goal = [signedPeriod:number,seconds:number,kind:'eq'|'pp'|'sh'|'ps'|'other']
-type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, goals?:Goal[]}
+type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, goals?:Goal[], technical?:string}
 type Fixture = Pick<Game,'day'|'home'|'away'|'game'> & {time:string}
-type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot}
+type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot,winPoints?:number}
+const maximum=(item:Season|Team)=>item.winPoints??2
+const winner=(g:Game)=>g.technical??(g.a>g.b?g.home:g.away)
+const earned=(item:Season|Team,name:string,g:Game)=>winner(g)===name?(g.extra?2:maximum(item)):g.extra?1:0
+const finalScore=(m:Game,home=true)=>m.technical?((m.technical===m.home)===home?'+:−':'−:+'):home?m.a+':'+m.b:m.b+':'+m.a
 const el = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
 const each = (q: string, fn: (item: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(q).forEach(fn)
 const escapeHtml = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -70,9 +74,9 @@ el('#theme').onclick = () => {
 function metrics(team: Team, venue: Venue) {
   const s = team[venue]
   const wins = s.w + s.otw + s.sw
-  return { ...s, ...team.power, wins, lostPoints: 2 * s.games - s.points,
+  return { ...s, ...team.power, wins, lostPoints: maximum(team)*s.games - s.points,
     diff: s.gf - s.ga, gfAvg: s.gf/s.games, gaAvg: s.ga/s.games,
-    winRate: 100*wins/s.games, efficiency: 50*s.points/s.games, minAvg: s.penalty/s.games,
+    winRate: 100*wins/s.games, efficiency: 100*s.points/(maximum(team)*s.games), minAvg: s.penalty/s.games,
     net: s.drawn - s.penalty }
 }
 type Key = keyof ReturnType<typeof metrics>
@@ -112,8 +116,8 @@ const logo = (t: Team) => t.logo ? `<img class="logo" alt="" src="logos/${t.logo
 function matches(t: Team, v: Venue) {
   return season.matches.filter(m => (v !== 'away' && t.name === m.home) || (v !== 'home' && t.name === m.away))
 }
-const won = (t: Team, m: Game) => (t.name === m.home) === (m.a > m.b)
-const result = (m: Game) => `${m.day} · ${m.home} ${m.a}:${m.b} ${m.extra} ${m.away}`
+const won = (t: Team, m: Game) => winner(m)===t.name
+const result = (m: Game) => `${m.day} · ${m.home} ${finalScore(m)} ${m.extra} ${m.away}`
 function form(t: Team) {
   return matches(t, venue).slice(0,5).reverse().map(m =>
     `<span title="${escapeHtml(result(m))}" class="${won(t,m)?'win':'loss'}">${won(t,m)?'В':'П'}</span>`).join('')
@@ -177,7 +181,7 @@ function table() {
   el('#empty').textContent = query.value.trim() ? 'Клуб не найден. Попробуйте другое название или город.' :
     'В этом сезоне нет избранных клубов. Нажмите на звезду рядом с клубом в таблице.'
   el<HTMLButtonElement>('#csv').disabled = !teams.length
-  el('.hint').textContent = showForm ? 'Потерянные очки = 2 × число сыгранных матчей − набранные очки. Форма за 5 матчей · В — победа, П — поражение. Последняя игра справа.' :
+  el('.hint').textContent = showForm ? maximum(season)+' × число сыгранных матчей − набранные очки = потерянные очки. Форма за 5 матчей · В — победа, П — поражение. Последняя игра справа.' :
     keys.slice(1).map(k => columns[k].join(' — ')).join('  ·  ')
 }
 function render() {
@@ -217,11 +221,16 @@ function comparison() {
   })
 }
 function navigate(page: string) {
+  routeVersion++
+  el('#archive-status').hidden=true
+  if(clubPage.hidden&&location.hash.startsWith('#history'))history.replaceState(null,'',location.pathname+location.search)
+  if(location.hash.startsWith('#standings/')) history.replaceState(null,'',location.pathname+location.search)
   if (page === 'leaders' || page === 'analytics') {
     location.hash = page + '/' + season.id
     return
   }
   if (!el('#club').hidden) {
+    el('.season').hidden=false
     leaveClub()
     location.hash = ''
   }
@@ -245,25 +254,18 @@ function exportCsv() {
 }
 function startLeague(snapshot:League) {
   data = snapshot
-  seasons = data.seasons
+  seasons = [...data.seasons]
   season = seasons[0]
   compact.onchange = () => table()
-  select.innerHTML = seasons.map((s,i) => `<option value="${i}">Сезон ${s.label}</option>`).join('')
+  initArchive()
   el('#updated').textContent = 'Данные на ' + new Date(data.updated).toLocaleString('ru-RU',
     {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}) + ' МСК'
   document.body.classList.remove('loading')
   render()
-  window.addEventListener('hashchange',routeClub)
-  routeClub()
+  window.addEventListener('hashchange',openRoute)
+  openRoute()
 }
-select.onchange = () => {
-  const next = seasons[+select.value]
-  if (!el('#club').hidden) return changeClubSeason(next)
-  season = next
-  pair = [0,1]
-  query.value = ''
-  render()
-}
+select.onchange = ()=>chooseSeason()
 el('#tabs').innerHTML = tabs.map((t,i) => `<button data-category="${i}">${t.name}</button>`).join('')
 each('[data-view]', b => b.onclick = () => navigate(b.dataset.view!))
 each('[data-category]', b => b.onclick = () => {

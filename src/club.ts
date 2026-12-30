@@ -40,18 +40,22 @@ function changeClubSeason(next:Season) {
   }
   if(route==='#advanced'){
     const name=season.teams.find(t=>t.code===detail)?.name
-    location.hash=advancedHref(id==='goalies',next.teams.find(t=>t.name===name),next)
+    location.hash=advancedHref(id==='goalies',relativeClub(next,name),next)
     return
   }
   if(route==='#forecast'||route==='#schedule'||route==='#analytics') {
     const name=season.teams.find(t=>t.code===id)?.name
     const href=route==='#schedule'?scheduleHref:route==='#forecast'?forecastHref:mapHref
-    location.hash=href(next.teams.find(t=>t.name===name),next)
+    location.hash=href(relativeClub(next,name),next)
     return
   }
   if (!activeTeam) { location.hash = location.hash.split('/')[0] + '/' + next.id; return }
-  const other = next.teams.find(t=>t.name===activeTeam?.name)
-  const distance=(clubSection==='seasons'||clubSection==='analytics') && location.hash.split('/')[4]
+  const other = relativeClub(next,activeTeam.name)
+  let distance=(clubSection==='seasons'||clubSection==='analytics') && location.hash.split('/')[4]
+  if(clubSection==='seasons'){
+    const [where='all',count='0',id]=(distance||'').split('-')
+    distance=where+'-'+count+'-'+(id&&id!==next.id?id:season.id)
+  }
   if (other) location.hash = clubHref(other,clubSection,next)+(distance?'/'+distance:'')
 }
 function routeClub() {
@@ -66,7 +70,7 @@ function routeClub() {
     leaveClub()
     if (season !== next) pair = [0,1]
     season = next
-    select.value = String(seasons.indexOf(next))
+    select.value = seasonOption(next)
     document.title = `${title} · ${season.label} | Хоккейная Югра`
     each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
     each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view===(analytics?'analytics':'leaders'))))
@@ -93,8 +97,8 @@ function routeClub() {
   season = next
   activeTeam = t
   clubSection = Object.hasOwn(sections,section) ? section as Section : 'overview'
-  select.value = String(seasons.indexOf(season))
-  for (const option of select.options) option.disabled = !seasons[+option.value].teams.some(team=>team.name===t.name)
+  select.value = seasonOption(season)
+  for (const option of select.options) option.disabled = !hasClub(catalog[+option.value],t.name)
   document.title = `${t.name} · ${sections[clubSection]} · ${season.label} | Хоккейная Югра`
   each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
   el('#club-title').hidden = clubPage.hidden = false
@@ -106,7 +110,8 @@ function routeClub() {
     return
   }
   el('#club-title').innerHTML = `<a href="#" class="back">← К таблице</a>
-    <div class="club-id">${logo(t)}<div><h1>${h(t.name)}</h1><p>${h(t.city||'')} · Регулярный чемпионат</p></div></div>`
+    <div class="club-id">${logo(t)}<div><h1>${h(t.name)}</h1><p>${h(t.city||'')} · Регулярный чемпионат</p>
+      <a class="archive-link" href="${historyHref(season,t)}">${icon('clock')}История и рекорды</a></div></div>`
   const summary:Key[] = ['rank','games','wins','points','lostPoints','diff']
   const s = metrics(t,'all')
   clubPage.innerHTML = `<div class="club-bar panel">
@@ -171,7 +176,7 @@ function overview(t:Team,root:HTMLElement) {
       <div class="plot"></div>
       <div class="position-labels"><b>Лучшее · ${ranks.length?Math.min(...ranks):'—'}</b>
       <b>Худшее · ${ranks.length?Math.max(...ranks):'—'}</b><span>Из ${season.teams.length} клубов</span></div>
-      <details><summary>Как рассчитаны места</summary>На конец каждого игрового дня с первого матча клуба. При равенстве очков учитываются личные встречи, победы и шайбы по статье 18 регламента. При полном равенстве показано общее место. История расчётная, последняя точка взята из таблицы ВХЛ.</details>
+      <details><summary>Как рассчитаны места</summary>На конец каждого игрового дня с первого матча клуба. При равенстве очков учитываются личные встречи, победы и шайбы. При полном равенстве показано общее место. Для архивных сезонов используем единую методику, поэтому промежуточные места могут отличаться от исторических. Последняя точка взята из таблицы ВХЛ.</details>
     </article>
     <article class="panel box scores">
       <div class="box-title"><h2>Последние матчи</h2><a href="${clubHref(t,'games')}">Все матчи →</a></div>
@@ -253,7 +258,7 @@ function gameLine(t:Team,m:Game|Fixture,short=false) {
   const rival = season.teams.find(o=>o.name===(home?m.away:m.home))!
   const played = 'a' in m
   const label = played ? (won(t,m)?'Победа':'Поражение') : 'Начало по Москве'
-  const value = played ? `${home?m.a:m.b}:${home?m.b:m.a} ${h(m.extra)}` : h(m.time||(m.game?'Онлайн':'—'))
+  const value = played ? `${finalScore(m,home)} ${h(m.extra)}` : h(m.time||(m.game?'Онлайн':'—'))
   const url = played ? `https://vhlru.ru/report/${season.id}/?idgame=${m.game}` : `https://online.vhlru.ru/online/${m.game}.html`
   const score = `<b class="${played ? won(t,m)?'positive':'negative':''}" title="${label}">${value}</b>`
   const band=played||short?'':scheduleBand(rival)

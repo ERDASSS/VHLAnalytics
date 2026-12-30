@@ -134,6 +134,11 @@ function advancedPage(root:HTMLElement,goalie:boolean,code?:string) {
     <div class="player-count"><small role="status"></small><button class="primary">Показать ещё</button></div>
   </article>`
   const key=el<HTMLSelectElement>('#advanced-key'),threshold=el<HTMLSelectElement>('#advanced-min')
+  if(!goalie&&rows.length&&!rows.some(r=>r.values.time>0)){
+    key.value='points'
+    threshold.disabled=true
+    el('#stat-podium').insertAdjacentHTML('beforebegin','<p class="analysis-note">ВХЛ не указала время на льду полевых игроков в этом сезоне. Доступны абсолютные показатели. В расчётах за 60 минут стоит прочерк.</p>')
+  }
   const role=root.querySelector<HTMLSelectElement>('#advanced-role')
   const search=el<HTMLInputElement>('#advanced-search')
   let asc=false
