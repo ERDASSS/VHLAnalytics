@@ -111,7 +111,7 @@ function drawTrend(root:HTMLElement,options:{
 function dynamicsPage(team:Team,root:HTMLElement) {
   const games=clubProgress(season,team.name)
   if(!games.length) {
-    root.innerHTML='<article class="panel box">Графики появятся после первой игры клуба.</article>'
+    root.innerHTML=`<article class="panel box">${analysisNav(team,'trend')}Графики появятся после первой игры клуба.</article>`
     return
   }
   const other=seasons.find(s=>s.id!==season.id && s.teams.some(t=>t.name===team.name))
@@ -124,6 +124,7 @@ function dynamicsPage(team:Team,root:HTMLElement) {
   const numberTick=(i:number)=>String(i+1)
   root.innerHTML=`<div class="dynamics">
     <article class="panel box trend-main">
+      ${analysisNav(team,'trend')}
       <div class="box-title"><h2>Динамика клуба</h2>
         <div class="trend-options" role="group" aria-label="Показатель динамики">
           ${Object.entries(choices).map(([k,title])=>`<button data-trend="${k}">${title}</button>`).join('')}

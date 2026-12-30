@@ -51,7 +51,7 @@ function changeClubSeason(next:Season) {
   }
   if (!activeTeam) { location.hash = location.hash.split('/')[0] + '/' + next.id; return }
   const other = next.teams.find(t=>t.name===activeTeam?.name)
-  const distance=clubSection==='seasons' && location.hash.split('/')[4]
+  const distance=(clubSection==='seasons'||clubSection==='analytics') && location.hash.split('/')[4]
   if (other) location.hash = clubHref(other,clubSection,next)+(distance?'/'+distance:'')
 }
 function routeClub() {
@@ -132,7 +132,11 @@ function routeClub() {
   const content = el('#club-content')
   switch(clubSection) {
     case 'overview': overview(t,content); break
-    case 'analytics': dynamicsPage(t,content); break
+    case 'analytics':
+      if(game==='periods') periodsPage(t,content)
+      else if(game==='insights') insightsPage(t,content)
+      else dynamicsPage(t,content)
+      break
     case 'seasons': compareSeasons(t,content,game); break
     case 'opponents': opponentsPage(t,content); break
     case 'games': gamesPage(t,content); break
@@ -161,7 +165,7 @@ function overview(t:Team,root:HTMLElement) {
   const s = metrics(t,'all')
   const future = upcoming(t)
   const ranks = t.ranks.filter((r):r is number=>r!==null)
-  root.innerHTML = `<div class="dashboard">
+  root.innerHTML = `${insightSummary(t,games)}<div class="dashboard">
     <article class="panel box history">
       <div class="box-title"><h2>Место в таблице</h2><strong id="readout" aria-live="polite"></strong></div>
       <div class="plot"></div>

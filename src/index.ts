@@ -5,7 +5,8 @@ type Team = Record<Venue, Stats> & {
   ranks:(number|null)[], players:Player[], photoSource?:string,
   power: Record<'pp'|'ppGoals'|'ppRate'|'ppLost'|'pk'|'pkLost'|'pkRate'|'pkGoals', number>
 }
-type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string}
+type Goal = [signedPeriod:number,seconds:number,kind:'eq'|'pp'|'sh'|'ps'|'other']
+type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, goals?:Goal[]}
 type Fixture = Pick<Game,'day'|'home'|'away'|'game'> & {time:string}
 type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot}
 const el = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!

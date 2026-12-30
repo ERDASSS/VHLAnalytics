@@ -30,8 +30,19 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - uses: actions/cache/restore@v4
+        id: reports
+        with:
+          path: tmp/reports.json
+          key: vhl-reports-v1-${{ github.run_id }}
+          restore-keys: vhl-reports-v1-
       - run: npm run update
       - run: npm test
+      - uses: actions/cache/save@v4
+        if: hashFiles('tmp/reports.json') != '' && steps.reports.outputs.cache-matched-key != format('vhl-reports-v1-{0}', hashFiles('tmp/reports.json'))
+        with:
+          path: tmp/reports.json
+          key: vhl-reports-v1-${{ hashFiles('tmp/reports.json') }}
       - name: Загрузить проверенную сборку и сверить опубликованные файлы
         run: node scripts/deploy.mjs --oidc --verify-public ${{ (github.event_name == 'schedule' || inputs.data_only == true) && '--data-only' || '' }}
         env:

@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { collectPlayers, news } from './club-data.mjs'
 import { positions } from './positions.mjs'
+import { collectReports } from './reports.mjs'
 
 const source = 'https://vhlru.ru'
 const path = 'data/league.json'
@@ -155,6 +156,7 @@ for (const item of regular) {
   const archive = seasons.length && !process.argv.includes('--all') && cached?.seasons[1]?.id === item.id && cached.seasons[1].days
   seasons.push(archive ? cached.seasons[1] : await season(item, directoryByName, !seasons.length))
 }
+await collectReports(seasons,process.argv.includes('--all'))
 const namesInLeague = new Set(seasons.flatMap(s=>s.teams.map(t=>t.name)))
 const articles = await news(get,namesInLeague,process.argv.includes('--all') ? {} : cached?.articles)
 await writeFile(path + '.tmp', JSON.stringify({ updated: new Date().toISOString(), seasons, articles }))

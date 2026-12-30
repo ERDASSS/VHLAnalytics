@@ -1,7 +1,9 @@
 import { readFile, writeFile, copyFile, cp } from 'node:fs/promises'
 import { compileFunction } from 'node:vm'
+import { attachReports } from './reports.mjs'
 const font = 'node_modules/@fontsource-variable/inter/'
 const data = JSON.parse(await readFile('data/league.json', 'utf8'))
+await attachReports(data.seasons)
 const portraits = JSON.parse(await readFile('data/portraits.json','utf8'))
 // The browser uses classic scripts. Load the same compiled model here for every data refresh.
 const model = await readFile('out-tsc/simulation.js','utf8')
@@ -19,10 +21,10 @@ for (const season of data.seasons) {
 await cp('data/logos', 'dist/logos', { recursive: true })
 // Keep the deployed scripts at the same two object keys.
 await copyFile('out-tsc/index.js','dist/index.js')
-const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
 await writeFile('dist/club.js',[model,...clubScripts].join('\n;\n'))
 for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
-const clubStyles = await Promise.all(['club','league','preview','forecast','schedule','players'].map(file=>readFile(`src/${file}.css`,'utf8')))
+const clubStyles = await Promise.all(['club','league','preview','forecast','schedule','players','situations'].map(file=>readFile(`src/${file}.css`,'utf8')))
 await writeFile('dist/club.css',clubStyles.join('\n'))
 await copyFile('logo/yugra-ornament.svg', 'dist/yugra-ornament.svg')
 for (const lang of ['latin', 'cyrillic']) {
