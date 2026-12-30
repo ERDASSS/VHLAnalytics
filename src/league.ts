@@ -241,7 +241,8 @@ function meetingMatrix(teams:Team[],initial:number) {
       const url=played?`https://vhlru.ru/report/${season.id}/?idgame=${m.game}`:`https://online.vhlru.ru/online/${m.game}.html`
       const value=played?score(m)+' '+h(m.extra):h(m.time||(m.game?'Онлайн':'Предстоит'))
       const line=`<small>${h(m.day)}</small><span>${h(m.home)} <b>${value}</b> ${h(m.away)}</span>${m.game?icon('external'):''}`
-      return m.game?externalLink(url,line,'matrix-game'):`<div class="matrix-game">${line}</div>`
+      const info=m.game?externalLink(url,line,'matrix-game'):`<div class="matrix-game">${line}</div>`
+      return played?info:`<div>${info}<a class="preview-link" href="${clubHref(teams[i],'games')}/${fixtureKey(teams[i],m)}">Превью →</a></div>`
     }
     detail.innerHTML=`<div>${[get(i,j),get(j,i)].map(m=>m?match(m):'').join('')}</div>
       <button class="map-jump" ${pinned?'':'hidden'}>Открепить</button>`

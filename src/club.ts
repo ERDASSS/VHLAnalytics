@@ -29,7 +29,7 @@ function changeClubSeason(next:Season) {
   if (other) location.hash = clubHref(other,clubSection,next)
 }
 function routeClub() {
-  const [route,id,code,section] = location.hash.split('/')
+  const [route,id,code,section,game] = location.hash.split('/')
   const next = seasons.find(s=>s.id===id)
   if (next && (route==='#leaders'||route==='#analytics') && !code) {
     const analytics=route==='#analytics'
@@ -67,6 +67,11 @@ function routeClub() {
   el('#club-title').hidden = clubPage.hidden = false
   el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/players/${id}/all/${code}/`
   each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view==='clubs')))
+  if (clubSection==='games' && game) {
+    matchPreview(t,game)
+    window.scrollTo(0,0)
+    return
+  }
   el('#club-title').innerHTML = `<a href="#" class="back">← К таблице</a>
     <div class="club-id">${logo(t)}<div><h1>${h(t.name)}</h1><p>${h(t.city||'')} · Регулярный чемпионат</p></div></div>`
   const summary:Key[] = ['rank','games','wins','points','lostPoints','diff']
@@ -208,7 +213,9 @@ function gameLine(t:Team,m:Game|Fixture,short=false) {
   const score = `<b class="${played ? won(t,m)?'positive':'negative':''}" title="${label}">${value}</b>`
   return `<div class="match-line"><small>${h(short?m.day.slice(0,6):m.day)}</small>
     <a href="${clubHref(rival)}">${logo(rival)}${h(rival.name)}</a><small>${home?'Дома':'Выезд'}</small>
-    ${m.game ? externalLink(url,score+icon('external')):score}</div>`
+    ${m.game ? externalLink(url,score+icon('external')):score}
+    ${played?'':`<a class="preview-link" href="${clubHref(t,'games')}/${fixtureKey(t,m)}"
+      aria-label="Превью матча с командой «${h(rival.name)}» · ${h(m.day)}">Превью →</a>`}</div>`
 }
 function gamesPage(t:Team,root:HTMLElement) {
   const played = matches(t,'all'), future = upcoming(t)
