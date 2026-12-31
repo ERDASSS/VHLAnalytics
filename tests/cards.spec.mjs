@@ -10,14 +10,13 @@ const path=mode=>'cards/'+s.id+'/'+yugra?.code+'/'+mode
 const ready=page=>expect(page.locator('#card-save')).toBeEnabled()
 const field=(p,k)=>p.locator('[data-key="'+k+'"]')
 
-test('Карточки доступны по прямому адресу, в офлайн-редакторе есть эмблемы архива',async({page})=>{
+test('Карточки открываются из шапки и подсвечиваются отдельно от истории, в офлайн-редакторе есть эмблемы архива',async({page})=>{
   await page.goto(url('history'))
   const active=page.locator('header [data-view][aria-pressed=true]')
   await expect(active).toHaveAttribute('data-view','history')
-  await expect(page.locator('[data-view=cards],a[href^="#cards"]')).toHaveCount(0)
-  await page.goto(url('cards'))
+  await page.getByRole('button',{name:'Карточки',exact:true}).click()
   await ready(page)
-  await expect(active).toHaveCount(0)
+  await expect(active).toHaveAttribute('data-view','cards')
   expect(await page.evaluate(()=>!!window.localCardArt?.['logos/ska-neva.png'])).toBe(true)
   await page.locator('[data-view=history]').click()
   await expect(active).toHaveAttribute('data-view','history')
@@ -340,7 +339,7 @@ test('Изоляция превью и карточек, прогноз Elo, м�
   test.skip(!match||!yugra,'Нет ближайшей игры')
   await page.goto(url('club/'+s.id+'/'+yugra.code+'/games/'+match.game))
   const odds=await page.locator('.match-banner .odds b').allTextContents()
-  await expect(page.locator('a[href^="#cards"],[data-view=cards]')).toHaveCount(0)
+  await expect(page.locator('a[href^="#cards"],main [data-view=cards]')).toHaveCount(0)
   await page.goto(url(path('stats')+'/'+match.game))
   await ready(page)
   await expect(page.locator('#card-event')).toHaveValue(match.game)

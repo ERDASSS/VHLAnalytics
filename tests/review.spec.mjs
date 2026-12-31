@@ -8,7 +8,8 @@ test('Из календаря открывается разбор, отрезо�
   const path='1430/15540/games'
   await page.goto(game(path))
   await expect(page.locator('#matches .review-link').first()).toBeVisible()
-  await expect(page.locator('[data-view=cards],a[href^="#cards"]')).toHaveCount(0)
+  await expect(page.locator('header [data-view=cards]')).toBeVisible()
+  await expect(page.locator('main [data-view=cards],a[href^="#cards"]')).toHaveCount(0)
   await page.locator('#matches .review-link[href$="/904534"]').click()
   await expect(page).toHaveURL(game(path+'/904534'))
   await expect(page.locator('.match-team strong')).toHaveText(['Югра','ХК Норильск'])
@@ -20,7 +21,7 @@ test('Из календаря открывается разбор, отрезо�
   await expect(page.locator('.goal-event').first()).toContainText('03:28')
   await expect(page.locator('.goal-event').first()).toContainText('Шалагин Михаил')
   await expect(page.locator('.goal-event').first()).toContainText('Авраменко Илья')
-  await expect(page.locator('a[href^="#cards"]')).toHaveCount(0)
+  await expect(page.locator('main [data-view=cards],a[href^="#cards"]')).toHaveCount(0)
   const shots=page.locator('.review-stats .match-stat').filter({hasText:'Броски в створ'})
   await expect(shots.locator('b')).toHaveText(['35','35'])
   await expect(shots.locator('i')).toHaveAttribute('style','width:50%')
