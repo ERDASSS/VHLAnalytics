@@ -36,7 +36,7 @@ function leagueStripes(c:CardSurface,x:number,y:number,width:number,h:number,col
   c.restore()
 }
 function leagueBadge(c:CardSurface,logos:Map<string,HTMLImageElement>,x:number,y:number,size:number){
-  c.fillStyle=leagueYellow
+  c.fillStyle=leagueBlack
   c.fillRect(x,y,size,size)
   const mark=logos.get('@league')
   if(mark)c.drawImage(mark,x,y,size,size)

@@ -142,9 +142,9 @@
 .card-channel-switch{display:flex;align-items:center;gap:6px;padding:15px 0;border-bottom:1px solid var(--line);font-size:13px}
 .card-channel-switch strong{margin-right:12px;color:var(--sub)}
 .card-channel-switch button{height:42px;gap:8px;font-size:14px;font-weight:690;padding:0 18px;border:1px solid var(--line);border-radius:8px;color:var(--sub)}
-.card-channel-switch img{width:34px;height:34px;background:#ffdf25;border-radius:4px}
+.card-channel-switch img{width:34px;height:34px;background:#101114;border-radius:4px}
 .card-channel-switch button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:white}
-.card-channel-switch button[data-channel=league][aria-pressed=true]{background:#ffdf25;border-color:#ffdf25;color:#111214}
+.card-channel-switch button[data-channel=league][aria-pressed=true]{background:#101114;border-color:#101114}
 .studio[data-channel=league] #card-save{color:#141519;background:#ffdf25}
 .studio[data-channel=league] #card-save:hover{background:#ffea71}
 .studio[data-channel=league] .theme-options button[aria-pressed=true]{border-color:#e4ba00;background:#ffdf2520;color:var(--ink)}

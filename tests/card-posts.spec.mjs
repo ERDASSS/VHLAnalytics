@@ -31,14 +31,20 @@ test('Каналы сохраняют свои тексты и стили, ло�
   await expect(field(page,'brand')).toHaveValue('Лучшая лига мира')
   await expect(field(page,'title')).toHaveValue('Турнирная таблица')
   await expect(rows(page)).toHaveCount(s.teams.length)
+  await expect(page.locator('.card-channel-switch img')).toHaveCSS('background-color','rgb(16, 17, 20)')
   const mark=await page.locator('#card-canvas').evaluate(c=>{
     const px=c.getContext('2d').getImageData(44,24,270,270).data
-    let black=0,yellow=0
-    for(let i=0;i<px.length;i+=4){if(px[i]<20&&px[i+1]<20)black++;if(px[i]>245&&px[i+1]>210&&px[i+2]<50)yellow++}
-    return {black,yellow}
+    let dark=0,white=0,yellow=0
+    for(let i=0;i<px.length;i+=4){
+      if(px[i]<24&&px[i+1]<24&&px[i+2]<24)dark++
+      if(px[i]>245&&px[i+1]>245&&px[i+2]>245)white++
+      if(px[i]>245&&px[i+1]>210&&px[i+2]<50)yellow++
+    }
+    return {dark,white,yellow}
   })
-  expect(mark.black).toBeGreaterThan(2000)
-  expect(mark.yellow).toBeGreaterThan(30000)
+  expect(mark.dark).toBeGreaterThan(30000)
+  expect(mark.white).toBeGreaterThan(2000)
+  expect(mark.yellow).toBe(0)
   await page.locator('#post-range').selectOption('15')
   await expect(rows(page)).toHaveCount(s.teams.length-15)
   await page.locator('[data-theme=aurora]').click()
