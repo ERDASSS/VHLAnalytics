@@ -14,10 +14,11 @@ if (!BUCKET || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(BUCKET)) {
 }
 const client = aws ? 'aws' : 'yc'
 const prefix = aws ? (S3_ENDPOINT ? ['--endpoint-url', S3_ENDPOINT] : []) : ['storage']
-const logos = dataOnly ? [] : (await readdir('dist/logos')).filter(name=>/^[a-z0-9-]+\.(png|jpg)$/.test(name))
+// Public reads in the site bucket are limited to PNG for club logos.
+const logos = dataOnly ? [] : (await readdir('dist/logos')).filter(name=>/^[a-z0-9-]+\.png$/.test(name))
 if (!dataOnly && !logos.length) throw Error('Нет эмблем клубов')
 const files = [
-  ...logos.map(name=>['logos/'+name, name.endsWith('.jpg') ? 'image/jpeg' : 'image/png']),
+  ...logos.map(name=>['logos/'+name, 'image/png']),
   ['latin.woff2','font/woff2'], ['cyrillic.woff2','font/woff2'],
   ['Inter-LICENSE.txt','text/plain; charset=utf-8'],
   ['yugra-ornament.svg','image/svg+xml'], ['weave.svg','image/svg+xml'],

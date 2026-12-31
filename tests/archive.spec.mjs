@@ -25,7 +25,7 @@ test('Во всех сезонах и в общей таблице загруж�
   for(const [id,name,file] of teams){
     const source=all.find(s=>s.id===id).teams.find(t=>t.name===name)
     expect(file,id+' '+name).toBe(source.logo??archiveLogos[name]?.file)
-    expect(file,id+' '+name).toMatch(/^[a-z0-9-]+\.(png|jpg)$/)
+    expect(file,id+' '+name).toMatch(/^[a-z0-9-]+\.png$/)
   }
   const broken=await page.evaluate(async files=>{
     const failed=[]

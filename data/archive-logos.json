@@ -1,14 +1,14 @@
 {
   "Ариада": {
-    "file": "ariada.jpg",
+    "file": "tile-ariada.png",
     "source": "https://vhlru.ru/upload/iblock/74e/Ariada.jpg"
   },
   "Ариада-Акпарс": {
-    "file": "ariada.jpg",
+    "file": "tile-ariada.png",
     "source": "https://vhlru.ru/upload/iblock/74e/Ariada.jpg"
   },
   "Ариада-НХ": {
-    "file": "ariada-nh.jpg",
+    "file": "tile-ariada-nh.png",
     "source": "https://vhlru.ru/upload/iblock/4ea/ariada-nh.jpg"
   },
   "ВМФ-Карелия": {
@@ -32,7 +32,7 @@
     "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/ОХК_Динамо_Москва.png/250px-ОХК_Динамо_Москва.png"
   },
   "Донбасс": {
-    "file": "donbass.jpg",
+    "file": "tile-donbass.png",
     "source": "https://vhlru.ru/upload/iblock/81a/donbass.jpg"
   },
   "Ермак": {
@@ -40,7 +40,7 @@
     "source": "https://vhlru.ru/upload/iblock/a49/Ермак.png"
   },
   "Звезда-ВДВ": {
-    "file": "zvezda-vdv.jpg",
+    "file": "tile-zvezda-vdv.png",
     "source": "https://vhlru.ru/upload/iblock/025/zvezda-vdv.jpg"
   },
   "Казцинк-Торпедо": {
@@ -60,11 +60,11 @@
     "source": "https://vhlru.ru/upload/iblock/8af/ORG 149.png"
   },
   "Крылья Советов": {
-    "file": "krylya-sovetov.jpg",
+    "file": "tile-krylya-sovetov.png",
     "source": "https://vhlru.ru/upload/iblock/2a8/kc_logo.jpg"
   },
   "Кубань": {
-    "file": "kuban.jpg",
+    "file": "tile-kuban.png",
     "source": "https://vhlru.ru/upload/iblock/4c7/kuban_logo_new.jpg"
   },
   "Лада": {
@@ -72,7 +72,7 @@
     "source": "https://vhlru.ru/upload/iblock/f74/Лада.png"
   },
   "Локомотив": {
-    "file": "lokomotiv.jpg",
+    "file": "tile-lokomotiv.png",
     "source": "https://vhlru.ru/upload/iblock/f3f/loko_vhl.jpg"
   },
   "Мечел": {
@@ -108,15 +108,15 @@
     "source": "https://pribalt.info/storage/hockey-provider-logos/v1/teams/457-28207ce1a2b2ccc4.png"
   },
   "Спутник": {
-    "file": "sputnik.jpg",
+    "file": "tile-sputnik.png",
     "source": "https://vhlru.ru/upload/iblock/3a8/sputnik_logo.jpg"
   },
   "Титан": {
-    "file": "titan.jpg",
+    "file": "tile-titan.png",
     "source": "https://vhlru.ru/upload/iblock/d4f/titan.jpg"
   },
   "Торпедо У-К": {
-    "file": "torpedo-uk.jpg",
+    "file": "tile-torpedo-uk.png",
     "source": "https://vhlru.ru/upload/iblock/b8c/Торпедо  149x119.jpg"
   },
   "Торпедо-Горький": {
@@ -124,7 +124,7 @@
     "source": "https://vhlru.ru/upload/iblock/45e/Торпедо-Горький.png"
   },
   "ТХК": {
-    "file": "thk.jpg",
+    "file": "tile-thk.png",
     "source": "https://vhlru.ru/upload/iblock/129/Лого-ТХК-для-вэб.jpg"
   },
   "ХК ВМФ": {
@@ -132,7 +132,7 @@
     "source": "https://www.vhlru.ru/upload/putevoditel_2013_14.pdf#page=42"
   },
   "ХК Липецк": {
-    "file": "lipetsk.jpg",
+    "file": "tile-lipetsk.png",
     "source": "https://vhlru.ru/upload/iblock/6b8/lipetsk.jpg"
   },
   "ХК Рязань": {
@@ -140,7 +140,7 @@
     "source": "https://pribalt.info/storage/hockey-provider-logos/v1/teams/456-265241f4155b0184.png"
   },
   "ХК Саров": {
-    "file": "sarov.jpg",
+    "file": "tile-sarov.png",
     "source": "https://vhlru.ru/upload/iblock/94c/sarov.jpg"
   },
   "ХК Юнисон-Москва": {
@@ -152,7 +152,7 @@
     "source": "https://thumb.wikimedia.org/wikipedia/ru/thumb/7/76/KhumoHC.png/250px-KhumoHC.png"
   },
   "Ценг Тоу": {
-    "file": "tsen-tou.jpg",
+    "file": "tile-tsen-tou.png",
     "source": "https://vhlru.ru/upload/iblock/23b/Ценг Тоу  149x119.jpg"
   },
   "Челны": {
@@ -160,7 +160,7 @@
     "source": "https://vhlru.ru/upload/iblock/ece/Челны.png"
   },
   "Юность-Минск": {
-    "file": "yunost.jpg",
+    "file": "tile-yunost.png",
     "source": "https://vhlru.ru/upload/iblock/888/yunost_logo.jpg"
   }
 }
