@@ -149,7 +149,8 @@ function profilePage(root:HTMLElement,id:string,second?:string) {
       При неполных данных или ниже порога линия игрока не строится.</small>`
     el('#player-comparison').innerHTML=`<table class="profile-table"><thead><tr><th>Показатель</th>
       ${pair.map(({p},i)=>`<th class="series-${i}">${h(p.name)}</th>`).join('')}</tr></thead>
-      <tbody>${metrics.map(k=>`<tr data-player-metric="${k}"><td><b>${playerMetrics[k].short}</b><small>${playerMetrics[k].title}</small></td>
+      <tbody>${metrics.map(k=>`<tr data-player-metric="${k}"><td><b>${playerMetrics[k].short}</b><small>${playerMetrics[k].title}</small>
+        ${rival&&playerMetrics[k].unit!=='signed'&&playerMetrics[k].unit!=='delta'?comparisonBar(pair[0].values[k],rival.values[k]):''}</td>
         ${pair.map((r,j)=>{
           const rank=ranks[j][k]
           return `<td class="series-${j}"><b>${playerValue(r,k)}</b>

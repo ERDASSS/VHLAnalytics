@@ -57,14 +57,15 @@ function situationStats(t:Team,games:Game[]) {
 }
 type Situations=ReturnType<typeof situationStats>
 
+function goalBars(gf:number,ga:number) {
+  return `<div class="goal-bars"><b>${gf}</b><b>${ga}</b>${comparisonBar(gf,ga)}</div>`
+}
 function periodChart(data:Situations) {
-  const max=Math.max(1,...data.periods.flatMap(p=>[p.gf,p.ga]))
-  const bar=(n:number)=>`<div><i style="width:${100*n/max}%"></i><b>${n}</b></div>`
   return `<div class="period-graph">
     <div class="period-legend"><span>Заброшено</span><span>Пропущено</span></div>
     ${data.periods.map(p=>`<div class="period-line">
       <div><b>${p.label}</b><small>${p.w} В · ${p.d} Н · ${p.l} П</small></div>
-      <div class="goal-bars">${bar(p.gf)}${bar(p.ga)}</div>
+      ${goalBars(p.gf,p.ga)}
       <strong class="${scoreColor(p.gf-p.ga)}">${signed(p.gf-p.ga)}</strong></div>`).join('')}
     <small>В, Н, П — победы, ничьи и поражения в отдельном периоде. Ничья в ОТ означает переход к буллитам.</small>
   </div>`
@@ -72,8 +73,9 @@ function periodChart(data:Situations) {
 
 function strengthBreakdown(data:Situations) {
   const row=({label,gf,ga}:{label:string,gf:number,ga:number})=>`<div>
-    <span>${label}</span><b>${gf} : ${ga}</b><strong class="${scoreColor(gf-ga)}">${signed(gf-ga)}</strong></div>`
-  return `<div class="strength-breakdown"><div><b>Ситуация</b><b>Шайбы</b><b>+/−</b></div>
+    <span>${label}</span>${goalBars(gf,ga)}<strong class="${scoreColor(gf-ga)}">${signed(gf-ga)}</strong></div>`
+  return `<div class="period-legend"><span>Заброшено</span><span>Пропущено</span></div>
+    <div class="strength-breakdown"><div><b>Ситуация</b><b>Шайбы</b><b>+/−</b></div>
     ${data.strengths.filter((r,i)=>i<3||r.gf+r.ga).map(row).join('')}
     ${row({label:'Последние 5 минут',...data.late})}</div>
     <small>Учитываем голы в игре, включая ОТ. Голы с 55:00 до конца основного времени также входят в строки выше.
@@ -229,9 +231,9 @@ function benchmarkRow(t:Team,b:Benchmark) {
   const verdict=gap===0?'На уровне лиги':`${gap>0?'Выше':'Ниже'} на ${decimal(Math.abs(gap))} п. п.`
   return `<div class="benchmark">
     <div><b>${b.state===undefined?b.title:`<a href="${clubHref(t,'analytics')}/periods/${b.state}">${b.title}</a>`}</b><p>${b.description}</p></div>
-    <div class="benchmark-track" aria-hidden="true"><i style="width:${b.value}%"></i><em style="left:${b.base}%"></em></div>
+    ${comparisonBar(b.value,b.base)}
     <div class="benchmark-numbers"><strong class="${scoreColor(gap)}">${verdict}</strong>
-      <small>Клуб ${decimal(b.value)}% · Лига ${decimal(b.base)}%</small></div>
+      <small><b>Клуб ${decimal(b.value)}%</b> · <b>Лига ${decimal(b.base)}%</b></small></div>
   </div>`
 }
 
@@ -248,7 +250,7 @@ function insightsPage(t:Team,root:HTMLElement) {
   </article>
   <article class="panel box season-findings">
     <div class="box-title"><h2>Чем клуб отличается от лиги</h2><small>За сезон · ${gameCount(games.length)}</small></div>
-    <p class="analysis-note">Сначала самые большие отклонения от среднего по лиге. Зелёная полоса показывает результат клуба, вертикальная отметка — среднее.</p>
+    <p class="analysis-note">Сначала самые большие отклонения от среднего по лиге. Зелёная часть полосы — показатель клуба, синяя — среднее по лиге.</p>
     ${rows.length?rows.slice(0,4).map(b=>benchmarkRow(t,b)).join(''):'<p>Пока недостаточно данных для сравнения.</p>'}
     ${rows.length>4?`<details><summary>Остальные показатели (${rows.length-4})</summary>${rows.slice(4).map(b=>benchmarkRow(t,b)).join('')}</details>`:''}
     <details><summary>Как получены выводы</summary>Сравниваем долю побед в одной и той же ситуации или периоде, долю очков на каждой площадке и эффективность спецбригад.
@@ -277,11 +279,14 @@ function insightsPage(t:Team,root:HTMLElement) {
     const change=(ours:boolean)=>{
       const now=goals(recent,ours),then=goals(previous,ours)
       const delta=now-then
-      return `${ours?'Заброшено':'Пропущено'} — ${now} <b class="${scoreColor(ours?delta:-delta)}">(${signed(delta)})</b>`
+      const label=ours?'Заброшено':'Пропущено'
+      return splitStat(`${label} <em class="${scoreColor(ours?delta:-delta)}">(${signed(delta)})</em>`,now,then)
     }
     block.innerHTML=`<div class="form-change"><div>
       <strong class="${scoreColor(diff)}">${signed(diff)} ${plural(Math.abs(diff),'очко','очка','очков')}</strong>
-      <p>${summary}</p><small>${change(true)} · ${change(false)}</small></div>
+      <p>${summary}</p>
+      <div class="split-head"><b>Последние ${length}</b><b>Предыдущие ${length}</b></div>
+      ${splitStat('Очки',points,before)}${change(true)}${change(false)}</div>
       <div>${strip('Предыдущие',previous,before)}${strip('Последние',recent,points)}
       <small>Очки за матч от ранних игр к последним. В скобках — изменение числа шайб без послематчевых буллитов.</small></div></div>`
   }

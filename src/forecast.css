@@ -27,10 +27,12 @@
 .rate-bar i {position:absolute;background:var(--green);opacity:.2;inset:0 auto 0 0}
 .rate-bar b {position:relative;padding-inline:8px;font-size:12px}
 .band-comparison {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.band-comparison>div {display:grid;grid-template-columns:auto 1fr;border:1px solid var(--line);border-radius:10px;padding:14px;gap:8px 12px}
+.band-comparison>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;padding:14px;gap:8px 12px}
 .band-comparison strong {justify-self:end;font-size:13px}
 .band-comparison small {font-size:11px}
-.band-comparison .rate-bar:last-child i {background:var(--blue)}
+.band-season {color:var(--green)}
+.band-season+.band-season {text-align:right;color:var(--blue)}
+.band-season b {display:block;margin-top:3px;font-size:16px}
 #forecast-focus {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
 .forecast-team {justify-content:start;gap:16px}
 .forecast-team .logo {height:60px;width:60px}

@@ -160,7 +160,8 @@ function leagueAnalytics(root:HTMLElement,code?:string) {
         const deltaText=(delta>0?'+':'')+decimal(delta,axis.percent?1:2)+(axis.percent?' п. п.':'')
         return `<div class="map-stat"><small>${axis.label}</small>
           <div><b>${scale.format(v)}</b><strong class="${quality>0?'positive':quality<0?'negative':''}">${deltaText}</strong></div>
-          <small>Среднее по лиге · ${scale.format(scale.mean)}</small></div>`
+          <small>Среднее по лиге · <em>${scale.format(scale.mean)}</em></small>
+          ${comparisonBar(v,scale.mean)}</div>`
       }
       detail.innerHTML=`<div class="map-id">${logo(team)}<div><b>${h(team.name)}</b><small>${team.all.rank}-е место · ${team.all.points} ${plural(team.all.points,'очко','очка','очков')}</small></div></div>
         ${valid.includes(p)?stat(mode.x,x,p.x)+stat(mode.y,y,p.y):'<p>У клуба пока недостаточно данных по этим показателям.</p>'}`

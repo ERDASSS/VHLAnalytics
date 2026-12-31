@@ -172,7 +172,8 @@ function dynamicsPage(team:Team,root:HTMLElement) {
         const quality=['ga','lostPoints'].includes(k)?-delta:delta
         const diff=k==='efficiency'?((delta>0?'+':'')+decimal(delta)+' п. п.'):signed(delta)
         return `<div class="trend-row"><span>${['Очки','Потеряно','Заброшено','Пропущено','Разница','% очков'][j]}</span><b>${formatCell(k,current)}</b>
-          ${previous?`<span>${formatCell(k,previous)}</span><b class="${quality>0?'positive':quality<0?'negative':''}">${diff}</b>`:''}</div>`
+          ${previous?`<span>${formatCell(k,previous)}</span><b class="${quality>0?'positive':quality<0?'negative':''}">${diff}</b>`:''}
+          ${previous&&k!=='diff'?comparisonBar(current[k],previous[k]):''}</div>`
       }).join('')}
       ${!previous?`<small>${past.length?'Для сравнения выберите матч до № '+past.length+' включительно.':'Нет данных клуба за другой сезон.'}</small>`:
         `<a class="map-jump" href="${clubHref(team,'seasons')}/all-${current.n}">Подробное сравнение →</a>`}`
@@ -222,11 +223,7 @@ function venueBreakdown(team:Team) {
   const venues=[metrics(team,'home'),metrics(team,'away')]
   const labels=['Дома','На выезде']
   const keys=['efficiency','winRate','gfAvg','gaAvg'] as const
-  const goalsMax=Math.max(1,...venues.flatMap(v=>v.games?[v.gfAvg,v.gaAvg]:[]))
-  return `<div class="trend-values">${venues.map((v,i)=>`<span style="--ink-line:${i?trendBlue:trendGreen}"><i></i>${labels[i]} · ${gameCount(v.games)}</span>`).join('')}</div>
-    ${keys.map((key,j)=>{
-      const max=j<2?100:goalsMax
-      return `<div class="venue-stat"><span>${['% очков','% побед','Заброшено за матч','Пропущено за матч'][j]}</span>
-        ${venues.map((v,i)=>`<div aria-label="${labels[i]}"><div><i style="width:${v.games?100*v[key]/max:0}%"></i></div><b>${format(key,v[key])}</b></div>`).join('')}</div>`
-    }).join('')}`
+  return `<div class="split-head">${venues.map((v,i)=>`<b>${labels[i]} · ${gameCount(v.games)}</b>`).join('')}</div>
+    ${keys.map(key=>splitStat(columns[key][1],venues[0][key],venues[1][key],
+      {className:'venue-stat',format:n=>format(key,n)})).join('')}`
 }

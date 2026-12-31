@@ -18,15 +18,8 @@
 .match-team:first-child strong,.odds b:first-child {color:var(--green)}
 .match-team:last-child strong,.odds b:last-child {color:var(--blue)}
 .odds>div {display:flex;justify-content:space-between;font-size:30px}
-.odds-bar {border-radius:8px;overflow:hidden;height:9px;background:var(--blue);margin-top:5px}
-.odds-bar i {background:var(--green);border-right:3px solid var(--surface)}
+.odds .series-bar {height:9px;margin-top:5px}
 .match-preview h3 {font-size:14px}
-.match-stat {display:grid;grid-template-columns:1fr 1.8fr 1fr;gap:5px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0;text-align:center}
-.match-stat span {font-size:13px;color:var(--sub)}
-.match-stat b {text-align:left;overflow-wrap:anywhere}
-.match-stat b:last-child {text-align:right}
-.match-stat:nth-child(2) b:first-child {color:var(--green)}
-.match-stat:nth-child(2) b:last-child {color:var(--blue)}
 .match-factors p {border-left:3px solid var(--green);padding-left:12px;margin:12px 0 0}
 .match-form>div+div {margin-top:15px}
 .match-form .form {justify-content:start;margin:5px 0;gap:3px}
@@ -43,8 +36,6 @@
   .match-team strong {font-size:17px}
   .match-team .logo {height:56px;width:56px}
   .match-team small {font-size:11px}
-  .match-stat {font-size:12px;grid-template-columns:1fr 1.5fr 1fr}
-  .match-stat span {font-size:12px}
   .match-form .form span {font-size:10px}
   .match-preview .leader-line {gap:8px}
 }

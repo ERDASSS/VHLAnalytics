@@ -96,7 +96,7 @@ function compareSeasons(t:Team,root:HTMLElement,params='') {
         const delta=a[k]-b[k],better=lower.includes(k)?-delta:delta
         const amount=k==='efficiency'||k==='winRate'?decimal(delta)+' п. п.':
           k==='gfAvg'||k==='gaAvg'?decimal(delta,2):String(delta)
-        return `<tr data-total="${k}"><td>${columns[k][1]}</td><td>${format(k,a[k])}</td><td>${format(k,b[k])}</td>
+        return `<tr data-total="${k}"><td>${columns[k][1]}${k==='diff'?'':comparisonBar(a[k],b[k])}</td><td>${format(k,a[k])}</td><td>${format(k,b[k])}</td>
           <td class="${better>0?'positive':better<0?'negative':''}">${delta>0?'+':''}${amount}</td></tr>`
       }
       const bars=(v:SeasonTotals,s:Season)=>`<div class="outcome-bar"><b>${s.label}</b><div>

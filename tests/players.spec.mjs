@@ -133,12 +133,14 @@ test('Профиль из заявки, сравнение, история по 
   await expect(page.locator('.bio')).toHaveCount(2)
   await expect(page.locator('.radar-line')).toHaveCount(2)
   await expect(page.locator('[data-player-metric="points60"] .percentile')).toHaveCount(2)
+  await expect(page.locator('[data-player-metric="points60"] .series-bar')).toBeVisible()
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:800})
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
   }
   await page.getByText('Снять сравнение').click()
   await expect(page.locator('.bio')).toHaveCount(1)
+  await expect(page.locator('.profile-table .series-bar')).toHaveCount(0)
   await page.locator('#season').selectOption('1')
   await expect(page).toHaveURL(url('player/'+previous.id+'/'+player.id))
   await expect(page.locator('.profile-table')).not.toContainText(/NaN|undefined|Infinity/)
@@ -148,6 +150,8 @@ test('Рейтинг вратарей, ничьи в процентилях и �
   const [a,b]=team.players.filter(p=>p.role===0&&p.stats?.[0])
   await page.goto(url('player/'+s.id+'/'+a.id+'/'+b.id))
   await expect(page.locator('[data-player-metric="gsaa"] td')).toHaveCount(3)
+  await expect(page.locator('[data-player-metric="gsaa"] .series-bar,[data-player-metric="gap"] .series-bar')).toHaveCount(0)
+  await expect(page.locator('[data-player-metric="games"] .series-bar')).toBeVisible()
   await page.locator('#profile-min').selectOption('0')
   const ranks=await page.evaluate(()=>{
     const players=[1,2,2,4].map(gaa=>({p:{role:0},values:{time:600,gaa}}))

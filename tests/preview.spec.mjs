@@ -61,6 +61,7 @@ test('Ближайшая игра без ID, отдых через Новый г
   await page.locator('.scores .preview-link').click()
   await expect(page.locator('.match-banner')).toContainText('после 10 матчей')
   await expect(page.locator('.match-stat').filter({hasText:'Дней отдыха'}).locator('b')).toHaveText(['1','4'])
+  await expect(page.locator('.match-stat').filter({hasText:'Дней отдыха'}).locator('.series-bar i')).toHaveAttribute('style','width:20%')
   await expect(page.locator('.match-team strong')).toHaveText([a.name,b.name])
   await expect(page.locator('#club-title')).toContainText('Время не указано')
   const address=page.url()

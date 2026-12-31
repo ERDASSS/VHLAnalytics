@@ -14,7 +14,7 @@ function oddsPanel(m:Fixture) {
   return `<div class="odds">
     <small>Шанс победы · с учётом ОТ и буллитов</small>
     <div><b>${percent}%</b><b>${100-percent}%</b></div>
-    <div class="odds-bar" aria-hidden="true"><i style="width:${percent}%"></i></div>
+    ${comparisonBar(percent,100-percent)}
     <details><summary>Как рассчитан прогноз</summary>
       У всех клубов на старте 1500 баллов Elo. Поправка за свой лёд +35, коэффициент изменения 20.
       Учитываются только известные результаты этого сезона. Составы, травмы и будущие игры в расчёт не входят.
@@ -27,8 +27,7 @@ function oddsPanel(m:Fixture) {
 function restDays(t:Team,m:Fixture) {
   const schedule=upcoming(t)
   const previous=schedule[schedule.indexOf(m)-1] ?? matches(t,'all')[0]
-  if(!previous) return '—'
-  return String(restBetween(season,m,previous)??'—')
+  return restBetween(season,m,previous)??NaN
 }
 
 function previewForm(t:Team) {
@@ -46,20 +45,20 @@ function previewForm(t:Team) {
 }
 
 function previewStats(home:Team,away:Team,m:Fixture) {
-  const row=(label:string,a:string,b:string)=>`<div class="match-stat"><b>${a}</b><span>${label}</span><b>${b}</b></div>`
+  const row=(label:string,a:number,b:number,k?:Key)=>splitStat(label,a,b,{className:'match-stat',format:k?n=>format(k,n):String})
   function stats(split:boolean) {
     const a=metrics(home,split?'home':'all'), b=metrics(away,split?'away':'all')
     const keys:Key[]=['games','efficiency','gfAvg','gaAvg','minAvg']
-    return keys.map(k=>row(columns[k][1],format(k,a[k]),format(k,b[k]))).join('')
+    return keys.map(k=>row(columns[k][1],a[k],b[k],k)).join('')
   }
-  const special=(t:Team,k:'ppRate'|'pkRate')=>t.power[k==='ppRate'?'pp':'pk']?format(k,t.power[k]):'—'
+  const special=(t:Team,k:'ppRate'|'pkRate')=>t.power[k==='ppRate'?'pp':'pk']?t.power[k]:NaN
   return `<article class="panel box">
     <div class="box-title"><h2>Сравнение команд</h2></div>
-    ${row('Показатель',h(home.name),h(away.name))}
+    <div class="split-head"><b>${h(home.name)}</b><b>${h(away.name)}</b></div>
     ${row('Дней отдыха по календарю',restDays(home,m),restDays(away,m))}
     <h3>Весь сезон</h3>${stats(false)}
-    ${row('Реализация большинства',special(home,'ppRate'),special(away,'ppRate'))}
-    ${row('Игра в меньшинстве',special(home,'pkRate'),special(away,'pkRate'))}
+    ${row('Реализация большинства',special(home,'ppRate'),special(away,'ppRate'),'ppRate')}
+    ${row('Игра в меньшинстве',special(home,'pkRate'),special(away,'pkRate'),'pkRate')}
     <h3>Хозяева дома · гости на выезде</h3>${stats(true)}
   </article>`
 }

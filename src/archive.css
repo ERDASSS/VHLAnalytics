@@ -32,9 +32,7 @@
 .series-metric small {font-weight:500;white-space:nowrap}
 .series-teams strong:first-child,.series-metric b:first-child {color:var(--green)}
 .series-teams strong:last-child,.series-metric b:last-of-type {text-align:right;color:var(--blue)}
-.series-bar {grid-column:1/-1;background:var(--blue);height:10px;border-radius:6px;overflow:hidden}
-.series-bar:empty {background:var(--line)}
-.series-bar i {display:block;height:100%;background:var(--green)}
+.series-metric .series-bar {height:10px}
 .series-match {grid-template-columns:170px 1fr 85px 1fr 20px;font-weight:600}
 .series-match span:first-of-type {text-align:right}
 .series-match b {text-align:center}
@@ -51,7 +49,7 @@
   .series-teams small,.series-metric span {font-size:12px}
   .series-metric small {font-size:11px}
   .series-metric {grid-template-columns:1fr auto 1fr;gap:5px}
-  .series-bar {height:8px}
+  .series-metric .series-bar {height:8px}
   .series-match {grid-template-columns:1fr 58px 1fr;font-size:12px;gap:4px}
   .series-match small {grid-column:1/-1;text-align:center}
   .series-match svg {display:none}

@@ -91,6 +91,7 @@ function chooseSeason(){
     pair=[0,1]
     query.value=''
     if(view==='clubs')history.replaceState(null,'','#standings/'+next.id)
+    if(view==='compare')history.replaceState(null,'',comparisonHref())
     render()
   })
 }
@@ -116,15 +117,20 @@ function openRoute(){
   withSeasons(items,()=>{
     el('.season').hidden=route==='#history'
     if(route==='#history')return historyPage()
-    if(route==='#standings'&&item){
+    if((route==='#standings'||route==='#compare')&&item){
       leaveClub()
       season=loadedSeason(id)!
       select.value=seasonOption(season)
-      pair=[0,1]
-      view='clubs'
+      const ids=[code,section].map(id=>season.teams.findIndex(t=>t.code===id))
+      pair=ids.every(i=>i>=0)&&ids[0]!==ids[1]?ids:[0,1]
+      view=route==='#compare'?'compare':'clubs'
       query.value=''
       render()
       return
+    }
+    if(!route&&view==='compare') {
+      view='clubs'
+      render()
     }
     routeClub()
   })
@@ -306,7 +312,7 @@ function seriesMetric(label:string,left:number,right:number,showGames=false) {
   const count=showGames?`<small> · ${gameCount(total)}</small>`:''
   return `<div class="series-metric">
     <b>${left}</b><span>${label}${count}</span><b>${right}</b>
-    <div class="series-bar" aria-hidden="true">${total?`<i style="width:${100*left/total}%"></i>`:''}</div>
+    ${comparisonBar(left,right)}
   </div>`
 }
 

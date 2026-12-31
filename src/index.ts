@@ -259,21 +259,48 @@ function show(content: string) {
   modal.showModal()
   modal.scrollTop = 0
 }
+function comparisonBar(left:number,right:number) {
+  if(!Number.isFinite(left)||!Number.isFinite(right)||left<0||right<0) return ''
+  const total=left+right
+  return `<span class="series-bar" aria-hidden="true">${total?`<i style="width:${100*left/total}%"></i>`:''}</span>`
+}
+function splitStat(label:string,left:number,right:number,options:{
+  format?:(value:number)=>string, className?:string, better?:number, bar?:boolean
+}={}) {
+  const {format=String,className='',better=0,bar=true}=options
+  const value=(n:number,best:boolean)=>`<b${best?' class="best"':''}>${Number.isFinite(n)?format(n):'—'}</b>`
+  return `<div class="split-stat ${className}">${value(left,better>0)}<span>${label}</span>${value(right,better<0)}
+    ${bar?comparisonBar(left,right):''}</div>`
+}
+function comparisonHref() {
+  return '#compare/'+season.id+'/'+pair.map(i=>season.teams[i].code).join('/')
+}
 function comparison() {
   const [a,b] = pair.map(i => metrics(season.teams[i],'all'))
   const keys: Key[] = ['rank','games','points','lostPoints','efficiency','wins','winRate','gf','ga','diff','gfAvg','gaAvg','clean','ppRate','pkRate','penalty','minAvg']
   el('#comparison').innerHTML = `<div class="pair">${pair.map((id,i) =>
     `<label>${logo(season.teams[id])}<select aria-label="Клуб ${i+1}">${season.teams.map((t,j) =>
       `<option value="${j}" ${j===id?'selected':''} ${j===pair[1-i]?'disabled':''}>${h(t.name)}</option>`).join('')}</select></label>`).join('<b>и</b>')}</div>
+    <small class="comparison-note">Длина полосы показывает величину показателя. Лучший результат подчёркнут.</small>
     ${keys.map(k => {
-      const better = k === 'games' ? 0 : (a[k]-b[k])*(lower.includes(k)?-1:1)
-      return `<div class="versus"><b class="${better>0?'positive':''}">${format(k,a[k])}</b><span>${columns[k][1]}</span><b class="${better<0?'positive':''}">${format(k,b[k])}</b></div>`
+      const value=(s:typeof a)=>(k==='ppRate'&&!s.pp)||(k==='pkRate'&&!s.pk)?NaN:s[k]
+      const left=value(a),right=value(b)
+      const better=k==='games'||format(k,left)===format(k,right)?0:(left-right)*(lower.includes(k)?-1:1)
+      return splitStat(columns[k][1],left,right,{className:'versus',format:n=>format(k,n),better,bar:k!=='rank'&&k!=='diff'})
     }).join('')}`
   el('.pair').querySelectorAll('select').forEach((input,i) => {
-    input.onchange = () => { pair[i] = +input.value; comparison() }
+    input.onchange = () => {
+      pair[i] = +input.value
+      history.replaceState(null,'',comparisonHref())
+      comparison()
+    }
   })
 }
 function navigate(page: string) {
+  if(page==='compare'){
+    location.hash=comparisonHref()
+    return
+  }
   if (page === 'history') {
     if (location.hash === '#history') openRoute()
     else location.hash = 'history'
@@ -282,7 +309,7 @@ function navigate(page: string) {
   routeVersion++
   el('#archive-status').hidden=true
   if(clubPage.hidden&&location.hash.startsWith('#history'))history.replaceState(null,'',location.pathname+location.search)
-  if(location.hash.startsWith('#standings/')) history.replaceState(null,'',location.pathname+location.search)
+  if(/^#(standings|compare)\//.test(location.hash)) history.replaceState(null,'',location.pathname+location.search)
   if (page === 'cards') {
     location.hash = 'cards/' + season.id + (activeTeam ? '/' + activeTeam.code : '')
     return

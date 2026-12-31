@@ -56,6 +56,27 @@ test('Таблица, календарь и детализация', async ({pag
   await expect(page.locator('.versus').first()).toContainText(String(current.teams[2].all.rank))
 })
 
+test('Полосы сравнения сохраняют порядок клубов и пропорции при смене пары',async({page})=>{
+  await page.setViewportSize({width:320,height:780})
+  await page.locator('[data-view="compare"]').click()
+  await page.getByLabel('Клуб 2').selectOption('2')
+  const second=current.teams[2]
+  await expect(page).toHaveURL(new RegExp('#compare/'+current.id+'/'+first.code+'/'+second.code+'$'))
+  await page.reload()
+  const stat=label=>page.locator('.versus').filter({hasText:label})
+  await expect(stat('Место по данным ВХЛ').locator('.series-bar')).toHaveCount(0)
+  await expect(stat('Разница шайб').locator('.series-bar')).toHaveCount(0)
+  const conceded=stat('Пропущено шайб')
+  const [a,b]=[first.all.ga,second.all.ga]
+  await expect(conceded.locator('b')).toHaveText([String(a),String(b)])
+  if(a+b) expect(await conceded.locator('i').evaluate(i=>parseFloat(i.style.width))).toBeCloseTo(100*a/(a+b),3)
+  if(a!==b) await expect(conceded.locator('.best')).toHaveText(String(Math.min(a,b)))
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320)
+  expect(await page.evaluate(()=>[comparisonBar(NaN,1),comparisonBar(0,-1),comparisonBar(1,Infinity)])).toEqual(['','',''])
+  await page.locator('[data-view="clubs"]').click()
+  await expect(page.locator('#listing')).toBeVisible()
+})
+
 test('Потерянные очки по каждому клубу, месту игры и сезону', async ({page}) => {
   for (const [i, season] of seasons.entries()) {
     await page.locator('#season').selectOption(String(i))

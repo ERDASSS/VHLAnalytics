@@ -83,8 +83,9 @@ function opponentsPage(t:Team,root:HTMLElement) {
         <div class="band-comparison">${[0,1,2].map(i=>{
           const a=earnedRate(current[i]),b=earnedRate(comparison[i]),delta=a-b
           return `<div><b>${opponentLabels[i]}</b><strong class="${delta>0?'positive':delta<0?'negative':''}">${Number.isFinite(delta)?(delta>0?'+':'')+decimal(delta)+' п. п.':'—'}</strong>
-            <small>${season.label} · ${gameCount(current[i].n)}</small>${percentBar(a)}
-            <small>${pastSeason!.label} · ${gameCount(comparison[i].n)}</small>${percentBar(b)}</div>`
+            <div class="band-season"><small>${season.label} · ${gameCount(current[i].n)}</small><b>${format('efficiency',a)}</b></div>
+            <div class="band-season"><small>${pastSeason!.label} · ${gameCount(comparison[i].n)}</small><b>${format('efficiency',b)}</b></div>
+            ${comparisonBar(a,b)}</div>`
         }).join('')}</div>`:''}`
     function detail(){
       const i=+band.value

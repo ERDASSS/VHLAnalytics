@@ -113,6 +113,10 @@ test('Из динамики в сравнение, отрезки дома и в
     const scores=pair.map(games=>games.slice(0,n).reduce((p,g)=>p+((g.home===club.name)===(g.a>g.b)?2:g.extra?1:0),0))
     const delta=scores[0]-scores[1]
     await expect(page.locator('[data-total="points"] td')).toHaveText(['Очки',...scores.map(String),(delta>0?'+':'')+delta])
+    const fill=page.locator('[data-total="points"] .series-bar i')
+    if(scores[0]+scores[1]) expect(await fill.evaluate(i=>parseFloat(i.style.width))).toBeCloseTo(100*scores[0]/(scores[0]+scores[1]),3)
+    else await expect(fill).toHaveCount(0)
+    await expect(page.locator('[data-total="diff"] .series-bar')).toHaveCount(0)
     await expect(page.locator('.season-insights')).not.toContainText(/NaN|undefined|Infinity/)
   }
   await page.locator('#season-distance').press('Home')

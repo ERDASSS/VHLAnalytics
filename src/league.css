@@ -98,7 +98,9 @@
 .map-id small {display:block;margin-top:3px}
 .map-stat {padding:15px 0;border-top:1px solid var(--line)}
 .map-stat>div {justify-content:space-between;margin:1px 0}
-.map-stat b {font-size:25px;letter-spacing:-.65px}
+.map-stat b {font-size:25px;color:var(--green);letter-spacing:-.65px}
+.map-stat em {color:var(--blue);font-style:normal;font-weight:650}
+.map-stat .series-bar {margin-top:7px}
 .map-stat strong {font-size:14px}
 .map-club-links {display:flex;justify-content:space-evenly;border-top:1px solid var(--line);padding-top:12px;font-size:12px;font-weight:620;color:var(--green)}
 .map-club-links a:hover {text-decoration:underline}

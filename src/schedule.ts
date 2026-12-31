@@ -110,19 +110,15 @@ function schedulePage(root:HTMLElement,code:string,params='') {
     const rows=remainingSchedule(season,data.updated,days)
     const rank=(r:ScheduleRow)=>Number.isFinite(r.difficulty)?rows.indexOf(r)+1:'—'
     const rest=(n:number)=>Number.isFinite(n)?decimal(n):'—'
-    function card(t:Team) {
-      const row=rows.find(r=>r.team===t)!
-      const {games,top,middle,outside,home,away,days:counts}=row
+    const [a,b]=[selected,other].map(t=>rows.find(r=>r.team===t)!)
+    function card(row:ScheduleRow) {
+      const {team:t,games,top,middle,outside,days:counts}=row
       return `<section class="schedule-card">
         <div class="schedule-id">${logo(t)}<div><h2>${h(t.name)}</h2><small>${t.all.rank}-е место в ВХЛ</small></div>
           <div class="schedule-score"><b>${format('efficiency',row.difficulty)}</b><small>Сложность · № ${rank(row)}</small></div>
         </div>
         <div class="schedule-load">${[7,14,30].map((n,i)=>`<span>${n} дней · <b>${gameCount(counts[i])}</b></span>`).join('')}</div>
-        ${games.length?`<div class="trip-stats">
-          <div>Всего игр<b>${games.length}</b></div><div>Дома / выезд<b>${home} / ${away}</b></div>
-          <div>Отдых, дни<b>${rest(row.rest)}</b></div><div>Выездов подряд<b>${row.streak}</b></div>
-        </div>
-        <div class="schedule-strip" aria-label="Распределение игр по силе соперника">${[top,middle,outside,games.length-top-middle-outside].map((n,i)=>n?`<span class="${['elite','middle','outside','unrated'][i]}" style="flex:${n}">${n}</span>`:'').join('')}</div>
+        ${games.length?`<div class="schedule-strip" aria-label="Распределение игр по силе соперника">${[top,middle,outside,games.length-top-middle-outside].map((n,i)=>n?`<span class="${['elite','middle','outside','unrated'][i]}" style="flex:${n}">${n}</span>`:'').join('')}</div>
         <small>Топ-8 · ${top} &nbsp; 9–16 · ${middle} &nbsp; Вне топ-16 · ${outside}</small>
         <div class="fixture-nav"><span>Отдых 0–1 день · <b>${gameCount(row.short)}</b></span>
           <div><button aria-label="Назад по календарю клуба ${h(t.name)}">←</button><button aria-label="Вперёд по календарю клуба ${h(t.name)}">→</button></div></div>
@@ -134,7 +130,15 @@ function schedulePage(root:HTMLElement,code:string,params='') {
         <a class="map-jump" href="${clubHref(t,'games')}">Все матчи клуба →</a>
       </section>`
     }
-    el('#schedule-comparison').innerHTML=`${scheduleLegend()}<div class="schedule-pair">${card(selected)}${card(other)}</div>
+    el('#schedule-comparison').innerHTML=`<div class="trip-stats">
+      <div class="split-head"><b>${h(selected.name)}</b><b>${h(other.name)}</b></div>
+      ${splitStat('Сложность',a.difficulty,b.difficulty,{format:n=>format('efficiency',n)})}
+      ${splitStat('Всего игр',a.games.length,b.games.length)}
+      ${splitStat('Дома',a.home,b.home)}
+      ${splitStat('На выезде',a.away,b.away)}
+      ${splitStat('Отдых, дни',a.rest,b.rest,{format:rest})}
+      ${splitStat('Выездов подряд',a.streak,b.streak)}
+    </div>${scheduleLegend()}<div class="schedule-pair">${card(a)}${card(b)}</div>
       <small>Выберите матч для превью. Номер у соперника — его текущее место в таблице ВХЛ.</small>`
     disconnectLeagueObserver()
     const listeners:(()=>void)[]=[]
