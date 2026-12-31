@@ -1,4 +1,5 @@
 .archive>.section-switch {flex-wrap:wrap}
+.record-page .short-stage {display:none}
 .record-page>.club-controls {justify-content:space-between}
 .record-method {font-size:13px;color:var(--sub);line-height:1.55}
 .record-method summary,.record-card summary {cursor:pointer;font-weight:650;color:var(--green)}
@@ -20,7 +21,13 @@
   .archive>.section-switch {display:grid;grid-template-columns:repeat(4,1fr)}
   .archive>.section-switch svg {display:none}
   .archive>.section-switch a {font-size:clamp(11px,3.2vw,14px)}
-  .record-page .stage-switch {flex-wrap:wrap}
+  .record-page .stage-switch {max-width:100%;flex-wrap:wrap}
+}
+@media(max-width:480px){
+  .record-page .stage-switch {width:100%;justify-content:space-between}
+  .record-page .stage-switch a {flex:1;text-align:center;padding:8px 3px;white-space:nowrap}
+  .record-page .stage-switch a span:first-child {display:none}
+  .record-page .short-stage {display:inline}
 }
 @media(max-width:620px){
   .record-grid {grid-template-columns:minmax(0,1fr);gap:10px}

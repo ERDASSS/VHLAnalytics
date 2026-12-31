@@ -36,6 +36,57 @@ test('Рекорды ВХЛ, суммы за карьеру, профиль и �
   await expect(page.locator('.review-score')).toBeVisible()
 })
 
+test('Суммарные рекорды объединяют матчи и результаты игрока до выбора лидеров',async({page})=>{
+  await page.goto(url('history/records'))
+  const stages=page.locator('.record-page .stage-switch')
+  await expect(stages.locator('a')).toHaveCount(3)
+  await stages.getByRole('link',{name:'Суммарно'}).click()
+  await expect(page).toHaveURL(url('history/records/total'))
+  await expect(stages.locator('[aria-current]')).toHaveText('Суммарно')
+  await expect(page.locator('.record-grid')).toHaveCount(5)
+  const expected=await page.evaluate(()=>{
+    const career=new Map(),year=new Map(),teams=new Map()
+    for(const s of seasons){
+      for(const [stage,tournament] of [s,s.playoffs].entries()){
+        if(!tournament)continue
+        for(const t of tournament.teams){
+          for(const p of t.players){
+            if(!p.role||!p.stats?.[0])continue
+            const sum=career.get(p.id)??[0,0]
+            sum[stage]+=p.stats[3]??0
+            career.set(p.id,sum)
+            const key=s.id+'-'+p.id
+            year.set(key,(year.get(key)??0)+(p.stats[3]??0))
+          }
+        }
+        for(const g of tournament.matches)for(const name of [g.home,g.away]){
+          const key=s.id+'-'+name
+          teams.set(key,(teams.get(key)??0)+1)
+        }
+      }
+    }
+    const best=[...career.values()].sort(([a,b],[c,d])=>c+d-a-b)[0]
+    return {best,season:Math.max(...year.values()),games:Math.max(...teams.values())}
+  })
+  const career=page.locator('[data-book="1"] .record-holder').first()
+  await expect(career.locator('strong')).toHaveText(String(expected.best[0]+expected.best[1]))
+  await expect(career.locator('small')).toContainText(expected.best.join(' + '))
+  await expect(page.locator('[data-book="2"] .record-holder strong').first()).toHaveText(String(expected.season))
+  await expect(page.locator('[data-book="3"] .record-holder strong').first()).toHaveText(String(expected.games))
+  await expect(page.locator('.record-card h3')).not.toContainText(['Очки клуба'])
+  for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:820})
+    const tops=await stages.locator('a').evaluateAll(links=>links.map(a=>a.offsetTop))
+    expect(new Set(tops).size).toBe(1)
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
+  }
+  await stages.getByRole('link',{name:'Плей-офф'}).click()
+  await expect(stages.locator('[aria-current]')).toHaveText('Плей-офф')
+  await page.goBack()
+  await expect(stages.locator('[aria-current]')).toHaveText('Суммарно')
+  await expect(career.locator('small')).toContainText(expected.best.join(' + '))
+})
+
 test('Сухая серия учитывает неполные периоды, буллиты, ОТ и обрывается при техническом результате',async({page})=>{
   await page.goto(url('history/records'))
   await expect(page.locator('.record-holder').first()).toBeVisible()
@@ -48,7 +99,7 @@ test('Сухая серия учитывает неполные периоды, 
       {...game,game:'3',extra:'ОТ',goals:[[4,3670,'eq']]},
       {...game,game:'4',a:0,b:1,goals:[[-1,100,'eq']]},
       {...game,game:'5',technical:t.name},
-      {...game,game:'6'}],false)
+      {...game,game:'6'}],true)
     return [book.get(dryTitle)[0].value,book.get('Сухие матчи подряд')[0].value]
   })
   expect(records).toEqual([100+3900+3670+100,2])

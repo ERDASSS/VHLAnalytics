@@ -195,7 +195,7 @@ function historyPage(){
   const controls=`<div class="club-controls">
     <select aria-label="Клуб в архиве" id="archive-club">${options(key)}</select>
     ${active===series?`<select aria-label="Соперник в архиве" id="archive-opponent">${options(second,key)}</select>`:''}</div>`
-  if(active===records)leagueRecords(nav,code==='playoffs')
+  if(active===records)leagueRecords(nav,code==='playoffs'||code==='total'?code:'regular')
   else if(active===table)historyStandings(nav,byName)
   else{
     if(active===club)clubHistory(nav,controls,entries)
