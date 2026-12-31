@@ -6,6 +6,7 @@ const read=async file=>JSON.parse(await readFile(file,'utf8'))
 const {seasons}=await read('data/league.json')
 const past=await Promise.all((await readdir('data/archive')).map(file=>read('data/archive/'+file)))
 const all=[...seasons,...past]
+const archiveLogos=await read('data/archive-logos.json')
 const oldest=past.find(s=>s.id==='189')
 const club=seasons[0].teams.find(t=>t.name==='Югра')
 const rival=seasons[0].teams.find(t=>t.name==='Рубин')
@@ -13,6 +14,29 @@ const base=`${seasons[0].id}/${club.code}`
 const url=hash=>new URL('../dist/index.html#'+hash,import.meta.url).href
 test.beforeEach(async({page})=>{
   await page.route('https://**',r=>r.abort())
+})
+
+test('Во всех сезонах и в общей таблице загружаются эмблемы клубов',async({page})=>{
+  await page.goto(url('history'))
+  await expect(page.locator('#all-time')).toBeVisible()
+  await expect(page.locator('#all-time .initial')).toHaveCount(0)
+  const teams=await page.evaluate(()=>seasons.flatMap(s=>s.teams.map(t=>[s.id,t.name,t.logo])))
+  expect(teams).toHaveLength(all.flatMap(s=>s.teams).length)
+  for(const [id,name,file] of teams){
+    const source=all.find(s=>s.id===id).teams.find(t=>t.name===name)
+    expect(file,id+' '+name).toBe(source.logo??archiveLogos[name]?.file)
+    expect(file,id+' '+name).toMatch(/^[a-z0-9-]+\.(png|jpg)$/)
+  }
+  const broken=await page.evaluate(async files=>{
+    const failed=[]
+    await Promise.all(files.map(async file=>{
+      const img=new Image()
+      img.src='logos/'+file
+      try{await img.decode()}catch{failed.push(file)}
+    }))
+    return failed
+  },[...new Set(teams.map(t=>t[2]))])
+  expect(broken).toEqual([])
 })
 
 test('Архив с 2010/11 согласован с результатами, очками и календарями',async()=>{

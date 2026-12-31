@@ -96,6 +96,8 @@ test('GitHub OIDC отправляет только файлы сайта, гл�
   expect(full).toContain(prefix+'league.json')
   expect(full).toContain(prefix+'snapshot.js')
   expect(full.some(line=>line.startsWith(prefix+'logos/'))).toBe(true)
+  expect(full).toContain(prefix+'logos/sarov.jpg')
+  expect(full).toContain(prefix+'logos/ska-neva.png')
   expect(full.every(line=>line.startsWith(prefix))).toBe(true)
   expect(new Set(full).size).toBe(full.length)
 })

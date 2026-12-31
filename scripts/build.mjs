@@ -4,12 +4,21 @@ import { compileFunction } from 'node:vm'
 import { attachReports } from './reports.mjs'
 const font = 'node_modules/@fontsource-variable/inter/'
 const data = JSON.parse(await readFile('data/league.json', 'utf8'))
+const archiveLogos = JSON.parse(await readFile('data/archive-logos.json','utf8'))
+// Use the original team name before any cross-season club grouping.
+function withLogos(season) {
+  for (const team of season.teams) {
+    team.logo ??= archiveLogos[team.name]?.file
+  }
+  return season
+}
 await attachReports(data.seasons)
 const portraits = JSON.parse(await readFile('data/portraits.json','utf8'))
 // The browser uses classic scripts. Load the same compiled model here for every data refresh.
 const model = await readFile('out-tsc/simulation.js','utf8')
 const forecastSnapshot = compileFunction(model+'\nreturn forecastSnapshot', [], {filename:'simulation.js'})()
 for (const season of data.seasons) {
+  withLogos(season)
   if (season.matches.length && season.upcoming.length) season.forecast = forecastSnapshot(season)
   if (season.id !== portraits.season) continue
   for (const team of season.teams) {
@@ -28,9 +37,9 @@ let pack='window.archivePack={'
 const catalog=[]
 for(const file of (await readdir('data/archive')).sort()){
   if(!/^\d+\.json$/.test(file)) continue
-  const raw=await readFile('data/archive/'+file,'utf8')
-  const {id,label,teams}=JSON.parse(raw)
-  const block=gzipSync(raw,{level:9}).toString('base64')
+  const season=withLogos(JSON.parse(await readFile('data/archive/'+file,'utf8')))
+  const {id,label,teams}=season
+  const block=gzipSync(JSON.stringify(season),{level:9}).toString('base64')
   pack+=(catalog.length?',':'')+JSON.stringify(id)+':"'
   const start=pack.length
   pack+=block+'"'

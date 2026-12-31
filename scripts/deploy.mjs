@@ -14,8 +14,10 @@ if (!BUCKET || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(BUCKET)) {
 }
 const client = aws ? 'aws' : 'yc'
 const prefix = aws ? (S3_ENDPOINT ? ['--endpoint-url', S3_ENDPOINT] : []) : ['storage']
+const logos = dataOnly ? [] : (await readdir('dist/logos')).filter(name=>/^[a-z0-9-]+\.(png|jpg)$/.test(name))
+if (!dataOnly && !logos.length) throw Error('Нет эмблем клубов')
 const files = [
-  ['logos/', 'image/png'],
+  ...logos.map(name=>['logos/'+name, name.endsWith('.jpg') ? 'image/jpeg' : 'image/png']),
   ['latin.woff2','font/woff2'], ['cyrillic.woff2','font/woff2'],
   ['Inter-LICENSE.txt','text/plain; charset=utf-8'],
   ['yugra-ornament.svg','image/svg+xml'], ['weave.svg','image/svg+xml'],
@@ -79,17 +81,11 @@ async function publishSite() {
   setDefaultAutoSelectFamilyAttemptTimeout(3000)
   // Read the complete release before replacing any live objects.
   const release = []
-  for (const [file,type] of files) {
-    if (dataOnly && file!=='league.json') continue
-    const keys = file === 'logos/'
-      ? (await readdir('dist/logos')).filter(name => /^\d+\.png$/.test(name)).map(name => file + name)
-      : [file]
-    if (!keys.length) throw Error('Нет эмблем клубов')
-    for (const key of keys) {
-      const body = await readFile('dist/' + key)
-      if (!body.length) throw Error('Пустой файл ' + key)
-      release.push({key,type,body})
-    }
+  for (const [key,type] of files) {
+    if (dataOnly && key!=='league.json') continue
+    const body = await readFile('dist/' + key)
+    if (!body.length) throw Error('Пустой файл ' + key)
+    release.push({key,type,body})
   }
   const token = dry ? null : await iamToken()
   for (const {key,type,body} of release) {
@@ -120,10 +116,9 @@ if (oidc) await publishSite()
 else for (const [file, type] of files) {
   if (dataOnly && file !== 'league.json') continue
   await access('dist/' + file)
-  const cache = file === 'logos/' ? 'public,max-age=86400' : 'no-cache'
+  const cache = file.startsWith('logos/') ? 'public,max-age=86400' : 'no-cache'
   const args = [...prefix, 's3','cp','dist/' + file, `s3://${BUCKET}/${file}`,
     '--no-follow-symlinks', '--content-type', type, '--cache-control', cache]
-  if (file.endsWith('/')) args.push('--recursive')
   if (dry) {
     console.log(client, ...args)
     continue
