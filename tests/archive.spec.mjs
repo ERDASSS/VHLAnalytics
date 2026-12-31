@@ -157,6 +157,37 @@ test('Сводная таблица, рекорды, история и все и
   await expect(page.locator('#season')).toBeVisible()
 })
 
+test('Полоски личных встреч учитывают порядок команд, сезон и площадку',async({page})=>{
+  const pair=seasons[0].id+'/'+rival.code
+  await page.setViewportSize({width:320,height:740})
+  const rows=page.locator('.series-metric')
+  async function check(values){
+    await expect(rows.locator('b')).toHaveText(values.flat().map(String))
+    for(const [i,[left,right]] of values.entries()){
+      const bar=rows.nth(i).locator('.series-bar')
+      if(left+right===0)await expect(bar.locator('i')).toHaveCount(0)
+      else expect(await bar.evaluate(el=>parseFloat(el.firstElementChild.style.width))).toBeCloseTo(100*left/(left+right),3)
+    }
+  }
+  await page.goto(url('history/'+base+'/'+pair))
+  const games=all.flatMap(s=>s.matches).filter(g=>[g.home,g.away].every(n=>n===club.name||n===rival.name))
+  const totals=[club,rival].map(t=>{
+    const wins=games.filter(g=>(g.technical??(g.a>g.b?g.home:g.away))===t.name)
+    return [wins.length,games.reduce((sum,g)=>sum+(g.home===t.name?g.a:g.b),0),
+      wins.filter(g=>g.extra==='ОТ').length,wins.filter(g=>g.extra==='Б').length]
+  })
+  await check(totals[0].map((n,i)=>[n,totals[1][i]]))
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320)
+  await page.locator('#series-year').selectOption('704')
+  await page.locator('#series-venue').selectOption('away')
+  await check([[0,1],[3,4],[0,0],[0,1]])
+  await page.locator('#series-venue').selectOption('home')
+  await check([[0,1],[1,4],[0,0],[0,0]])
+  await page.goto(url('history/'+pair+'/'+base))
+  await expect(page.locator('.series-teams strong').first()).toHaveText(rival.name)
+  await check(totals[1].map((n,i)=>[n,totals[0][i]]))
+})
+
 test('Сравнение любых двух сезонов, ссылка и исторический профиль',async({page})=>{
   await page.goto(url('club/'+base+'/seasons'))
   await page.locator('#other-season').selectOption('704')

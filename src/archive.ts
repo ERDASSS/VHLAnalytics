@@ -178,7 +178,7 @@ function historyPage(){
   if(active===table)historyStandings(nav,byName)
   else{
     if(active===club)clubHistory(nav,controls,entries)
-    else meetingHistory(nav,controls,key,second)
+    else meetingHistory(nav,controls,first.t,entry(second).t)
     el('#archive-club').onchange=e=>{
       const name=(e.target as HTMLSelectElement).value
       const a=entry(name)
@@ -305,7 +305,17 @@ function clubHistory(nav:string,controls:string,entries:Entry[]){
   field.onchange=draw
   draw()
 }
-function meetingHistory(nav:string,controls:string,first:string,second:string) {
+function seriesMetric(label:string,left:number,right:number,showGames=false) {
+  const total=left+right
+  const count=showGames?`<small> · ${gameCount(total)}</small>`:''
+  return `<div class="series-metric">
+    <b>${left}</b><span>${label}${count}</span><b>${right}</b>
+    <div class="series-bar" aria-hidden="true">${total?`<i style="width:${100*left/total}%"></i>`:''}</div>
+  </div>`
+}
+
+function meetingHistory(nav:string,controls:string,left:Team,right:Team) {
+  const first=clubKey(left.name),second=clubKey(right.name)
   const games=seasons.flatMap(s=>{
     const a=relativeClub(s,first),b=relativeClub(s,second)
     if(!a||!b)return []
@@ -323,13 +333,22 @@ function meetingHistory(nav:string,controls:string,first:string,second:string) {
   function show(){
     const list=games.filter(({s,g,a})=>(!year.value||year.value===s.id)&&(!venue.value||g[venue.value as 'home'|'away']===a.name))
     const n=list.length
-    const wins=list.filter(({g,a})=>won(a,g)).length
+    const victories=(label:string,extra?:string)=>{
+      const subset=extra?list.filter(({g})=>g.extra===extra):list
+      const wins=subset.filter(({g,a})=>won(a,g)).length
+      return seriesMetric(label,wins,subset.length-wins,!!extra)
+    }
     const gf=list.reduce((v,{g,a})=>v+(g.home===a.name?g.a:g.b),0)
     const ga=list.reduce((v,{g,a})=>v+(g.home===a.name?g.b:g.a),0)
     el('#series-result').innerHTML=n?`<div class="series-summary">
-      <strong>${h(first)} · ${wins}</strong><small>${gameCount(n)}</small><strong>${n-wins} · ${h(second)}</strong>
-      <div><i style="width:${100*wins/n}%"></i></div></div>
-      <p class="analysis-note">Победы с учётом ОТ и буллитов. Шайбы — ${gf}:${ga}. В овертайме решено ${list.filter(({g})=>g.extra==='ОТ').length}, по буллитам — ${list.filter(({g})=>g.extra==='Б').length}.</p>
+      <div class="series-teams">
+        <strong>${logo(left)}${h(first)}</strong><small>${gameCount(n)}</small><strong>${h(second)}${logo(right)}</strong>
+      </div>
+      ${victories('Все победы')}
+      ${seriesMetric('Шайбы',gf,ga)}
+      ${victories('Победы в овертайме','ОТ')}
+      ${victories('Победы по буллитам','Б')}
+    </div>
       ${list.map(({s,a,g})=>externalLink(`https://vhlru.ru/report/${s.id}/?idgame=${g.game}`,
         `<small>${s.label} · ${h(g.day)}</small><span>${h(g.home)}</span><b class="${won(a,g)?'positive':'negative'}">${finalScore(g)} ${g.extra}</b><span>${h(g.away)}</span>${icon('external')}`,'series-match')).join('')}`:
       '<p>По выбранным условиям встреч в регулярных чемпионатах нет.</p>'
