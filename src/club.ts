@@ -4,7 +4,7 @@ type Player = {
 }
 const clubPage = el('#club')
 const leagueTitle = document.title
-const sections = {overview:'Обзор', analytics:'Аналитика', seasons:'Сравнение сезонов', opponents:'Сила соперников', games:'Матчи', roster:'Состав', players:'Статистика игроков', news:'Новости'}
+const sections = {overview:'Обзор', analytics:'Аналитика', seasons:'Сравнение сезонов', opponents:'Сила соперников', games:'Матчи', attendance:'Посещаемость', roster:'Состав', players:'Статистика игроков', news:'Новости'}
 type Section = keyof typeof sections
 let activeTeam: Team | undefined
 let clubSection: Section = 'overview'
@@ -61,6 +61,10 @@ function changeClubSeason(next:Season) {
   if(clubSection==='seasons'){
     const [where='all',count='0',id]=(distance||'').split('-')
     distance=where+'-'+count+'-'+(id&&id!==next.id?id:season.id)
+  }
+  if(clubSection==='attendance'&&other){
+    location.hash=attendanceHref(next,location.hash.split('/')[4]==='playoffs',other)
+    return
   }
   if (other) location.hash = clubHref(other,clubSection,next)+(distance?'/'+distance:'')
 }
@@ -144,7 +148,7 @@ function routeClub() {
     return
   }
   el('#club-title').innerHTML = `<a href="#" class="back">← К таблице</a>
-    <div class="club-id">${logo(t)}<div><h1>${h(t.name)}${cupFor(season,t)}</h1><p>${h(t.city||'')} · Регулярный чемпионат</p>
+    <div class="club-id">${logo(t)}<div><h1>${h(t.name)}${cupFor(season,t)}</h1><p>${h(t.city||'')} · ${clubSection==='attendance'&&game==='playoffs'?'Плей-офф':'Регулярный чемпионат'}</p>
       <a class="archive-link" href="${historyHref(season,t)}">${icon('history')}История и рекорды</a>
       ${season.playoffs?.teams.some(p=>p.name===t.name)?`<a class="archive-link po-link" href="${playoffHref(season,t)}">${icon('trophy')}Плей-офф</a>`:''}</div></div>`
   const summary:Key[] = ['rank','games','wins','points','lostPoints','diff']
@@ -180,6 +184,7 @@ function routeClub() {
     case 'seasons': compareSeasons(t,content,game); break
     case 'opponents': opponentsPage(t,content); break
     case 'games': gamesPage(t,content); break
+    case 'attendance': attendanceClub(t,content); break
     case 'roster': rosterPage(t,content); break
     case 'players': statsPage(t,content); break
     case 'news': content.innerHTML = newsPanel(t); break
@@ -238,6 +243,7 @@ function overview(t:Team,root:HTMLElement) {
         return playerAnchor(p,`${face(t,p)}<span><small>${fieldStats[k][1]}</small>${h(p.name)}${tied>1?` <small>и ещё ${tied-1}</small>`:''}</span><b>${valueOfStat(p,k)}</b>`,'leader-line')
       }).join('')}
     </article>
+    ${attendanceOverview(t)}
     ${newsPanel(t,3)}
     <article class="panel box"><div class="box-title"><h2>Состав</h2><a href="${clubHref(t,'roster')}">Все игроки →</a></div>
       ${t.coach?`<p><small>Главный тренер</small> ${h(t.coach)}</p>`:''}

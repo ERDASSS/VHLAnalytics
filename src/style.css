@@ -330,6 +330,15 @@ dd {margin:0}
   .sections {height:52px}
   .actions {gap:1px}
   #tabs {mask-image:linear-gradient(to left, transparent,#000 14px); padding-right:15px}
+  .sections:has(#attendance-tab:not([hidden])) {position:relative;height:auto;padding-inline:6px}
+  #tabs:has(#attendance-tab:not([hidden])) {
+    display:grid;width:100%;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:42px;
+    gap:0;padding:0;mask-image:none
+  }
+  #tabs:has(#attendance-tab:not([hidden])) button {grid-column:span 4;font-size:clamp(10.5px,3.3vw,13px)}
+  #tabs:has(#attendance-tab:not([hidden])) button:first-child {grid-column:span 5}
+  #tabs:has(#attendance-tab:not([hidden])) button:nth-child(3) {grid-column:1/span 4}
+  #tabs:has(#attendance-tab:not([hidden]))+.actions {position:absolute;right:8px;top:3px}
   .filters {flex-wrap:wrap; padding-block:12px; gap:10px}
   .search,#venue {width:100%}
   #venue button {padding:0; flex:1; font-size:12px}

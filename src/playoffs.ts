@@ -77,6 +77,7 @@ function playoffPage(root:HTMLElement,code?:string){
     </div>
     <div class="po-controls">
       <a class="map-jump" href="${leaderHref(s,true,selected)}">Лидеры плей-офф →</a>
+      <a class="map-jump" href="${attendanceHref(s,true,selected)}">Посещаемость →</a>
       <div class="club-controls"><select aria-label="Клуб в плей-офф" id="po-team">
       <option value="">Все клубы</option>${teams.map(t=>`<option value="${t.code}" ${selected===t?'selected':''}>${h(t.name)}</option>`).join('')}</select>
       ${selected?`<a class="map-jump" href="${clubHref(selected)}">Обзор клуба →</a>`:''}</div>

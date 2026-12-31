@@ -1,3 +1,4 @@
+import {audience,readAttendance,applyAttendance} from './attendance.mjs'
 import { load } from 'cheerio'
 import { readFile,writeFile,rename,mkdir } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -29,6 +30,8 @@ export function validGoals(match,goals) {
 
 export function parseReport(html,m) {
   const $=load(html)
+  const count=audience($('.match-card__spectators-count').first().text())
+  if(count!==undefined)m.attendance=count
   // The visible protocol date has the actual time. Its datetime attribute
   // can contain a placeholder from a different season.
   const start=$('.match-card__date').first().text().trim().match(/\b([01]\d|2[0-3]):[0-5]\d$/)?.[0]
@@ -78,11 +81,16 @@ export async function collectReports(seasons,backfill=false,archiveCache) {
   const saved=archiveCache?{}:await read(file)
   const recent=await read(cache)
   const queue=[]
-  for(const s of seasons) for(const m of s.matches) {
-    if(recent.starts?.[m.game]) m.time=recent.starts[m.game]
-    if(!m.game||m.technical||validGoals(m,m.goals)) continue
-    if(validGoals(m,saved[m.game])||validGoals(m,recent[m.game])) continue
-    queue.push([s.id,m])
+  const counts=archiveCache?{}:{...await readAttendance(),...recent.attendance}
+  for(const s of seasons){
+    applyAttendance(s,counts)
+    for(const m of [...(s.playoffs?.matches??[]),...s.matches]){
+      if(!m.game||m.technical)continue
+      if(recent.starts?.[m.game])m.time=recent.starts[m.game]
+      const needCount=!archiveCache&&s===seasons[0]&&m.attendance==null
+      const needGoals=!m.round&&![m.goals,saved[m.game],recent[m.game]].some(goals=>validGoals(m,goals))
+      if(needCount||needGoals)queue.push([m.round?s.playoffs.id:s.id,m,needGoals])
+    }
   }
   // Keep the scheduled standings refresh usable even if a cache is lost.
   if(!backfill) queue.length=Math.min(120,queue.length)
@@ -95,7 +103,7 @@ export async function collectReports(seasons,backfill=false,archiveCache) {
   console.log('Протоколов к загрузке:',total)
   async function worker() {
     while(queue.length) {
-      const [id,m]=queue.shift()
+      const [id,m,needGoals]=queue.shift()
       try {
         const response=await fetch(`https://vhlru.ru/report/${id}/?idgame=${m.game}`,{signal:AbortSignal.timeout(15000),redirect:'error'})
         if(!response.ok) {
@@ -103,9 +111,12 @@ export async function collectReports(seasons,backfill=false,archiveCache) {
           throw Error('HTTP '+response.status)
         }
         const goals=parseReport(await response.text(),m)
-        if(!goals) throw Error('неполный протокол')
+        if(m.attendance!=null&&!archiveCache)(recent.attendance??={})[m.game]=m.attendance
         if(m.time) (recent.starts??={})[m.game]=m.time
-        recent[m.game]=goals
+        if(needGoals){
+          if(!goals) throw Error('неполный протокол')
+          recent[m.game]=goals
+        }
       } catch(e) {
         console.warn(m.game,e.message)
         if(++failed>=15) queue.length=0

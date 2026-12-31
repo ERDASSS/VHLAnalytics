@@ -104,7 +104,7 @@ function chooseSeason(){
     season=next
     pair=[0,1]
     query.value=''
-    if(view==='clubs')history.replaceState(null,'','#standings/'+next.id)
+    if(view==='clubs')history.replaceState(null,'',inAttendance()?attendanceHref(next,location.hash.split('/')[2]==='playoffs'):'#standings/'+next.id)
     if(view==='compare')history.replaceState(null,'',comparisonHref())
     render()
   })
@@ -131,7 +131,7 @@ function openRoute(){
   withSeasons(items,()=>{
     el('.season').hidden=route==='#history'
     if(route==='#history')return historyPage()
-    if((route==='#standings'||route==='#compare')&&item){
+    if((route==='#standings'||route==='#compare'||route==='#attendance')&&item){
       leaveClub()
       season=loadedSeason(id)!
       select.value=seasonOption(season)
@@ -139,9 +139,11 @@ function openRoute(){
       pair=ids.every(i=>i>=0)&&ids[0]!==ids[1]?ids:[0,1]
       view=route==='#compare'?'compare':'clubs'
       query.value=''
+      el('#listing .scroll').scrollLeft=0
       render()
       return
     }
+    if(!route&&el('#listing').classList.contains('attendance')&&clubPage.hidden)render()
     if(!route&&view==='compare') {
       view='clubs'
       render()

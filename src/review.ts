@@ -173,6 +173,7 @@ function matchReview(m:Game,back:string){
   clubPage.innerHTML=`<div class="match-preview review">
     <article class="panel box match-banner">${team(0)}
       <div class="review-score"><small>${outcome}</small><b>${finalScore(m)}</b>
+        ${m.technical?'':`<a class="review-crowd" href="${attendanceHref(season,!!m.round,teams[0])}">${icon('users')}${m.attendance==null?'Посещаемость не указана':spectators(m.attendance)}</a>`}
         ${m.technical?'':'<div id="review-parts" role="group" aria-label="Отрезок матча"></div>'}</div>${team(1)}</article>
     ${m.technical?'<article class="panel box review-message">Технический результат. Игровая статистика не учитывается.</article>':
       `<div class="review-message" role="status" hidden></div>

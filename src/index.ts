@@ -6,7 +6,7 @@ type Team = Record<Venue, Stats> & {
   power: Record<'pp'|'ppGoals'|'ppRate'|'ppLost'|'pk'|'pkLost'|'pkRate'|'pkGoals', number>
 }
 type Goal = [signedPeriod:number,seconds:number,kind:'eq'|'pp'|'sh'|'ps'|'other']
-type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, time?:string, goals?:Goal[], technical?:string, periods?:PeriodReport, round?:number}
+type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, time?:string, goals?:Goal[], technical?:string, periods?:PeriodReport, attendance?:number, round?:number}
 type Fixture = Pick<Game,'day'|'home'|'away'|'game'|'round'> & {time:string}
 type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot,winPoints?:number,playoffs?:Playoffs}
 const maximum=(item:Season|Team)=>item.winPoints??2
@@ -35,6 +35,7 @@ const paths: Record<string,string> = {
   calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18',
   moon:'M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z',
   settings:'M10 2h4l.6 2.4 2 .9 2.2-1.2 2.8 3-1.4 2.2.5 2.1 2.1 1.2-1 3.9-2.5.1-1.4 1.7.4 2.4-3.6 1.7-1.7-1.9h-2l-1.7 1.9-3.6-1.7.4-2.4-1.4-1.7-2.5-.1-1-3.9 2.1-1.2.5-2.1-1.4-2.2 2.8-3 2.2 1.2 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+  users:'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 3.5a4 4 0 0 1 0 7.5M18 15a4 4 0 0 1 4 4v2',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
   down:'m6 9 6 6 6-6', arrow:'M12 4v16m-6-6 6 6 6-6',
   search:'M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 1 1 15 0Zm-2 5.5 5 5',
@@ -209,6 +210,7 @@ function head(key: Key | 'name') {
 }
 const compact = matchMedia('(max-width: 760px)')
 function table() {
+  if(inAttendance())return attendanceTable()
   const teams = visibleTeams()
   const showForm = category === 0
   const keys: Key[] = compact.matches && showForm
@@ -240,6 +242,7 @@ function highlightView(page:string) {
 function render() {
   const compare = view === 'compare'
   highlightView(view)
+  document.title=leagueTitle
   el('h1').textContent = compare ? 'Сравнение клубов' : view === 'favorites' ? 'Избранные клубы' : 'Статистика клубов'
   const {teams, matches} = season
   el('#subtitle').innerHTML = `Регулярный чемпионат <em></em> ${teams.length} ${plural(teams.length,'клуб','клуба','клубов')} <em></em> ${matches.length} ${plural(matches.length,'матч','матча','матчей')}`
@@ -249,10 +252,16 @@ function render() {
   el('#listing').hidden = compare
   el('#comparison').hidden = !compare
   if (compare) return comparison()
-  if (view === 'clubs') leaders()
-  each('[data-category]', b => b.setAttribute('aria-pressed', String(Number(b.dataset.category) === category)))
+  const crowd=inAttendance()
+  el('#attendance-filter').hidden=!crowd
+  if(!crowd)el('#attendance-filter').replaceChildren()
+  el('#listing').classList.toggle('attendance',crowd)
+  el('#attendance-tab').hidden=view!=='clubs'
+  el('#attendance-tab').setAttribute('aria-pressed',String(crowd))
+  if (view === 'clubs'&&!crowd) leaders()
+  each('[data-category]', b => b.setAttribute('aria-pressed', String(!crowd && Number(b.dataset.category) === category)))
   each('[data-venue]', b => b.setAttribute('aria-pressed', String(b.dataset.venue === venue)))
-  el('#venue').hidden = category === 2
+  el('#venue').hidden = crowd || category === 2
   table()
 }
 function show(content: string) {
@@ -311,7 +320,7 @@ function navigate(page: string) {
   routeVersion++
   el('#archive-status').hidden=true
   if(clubPage.hidden&&location.hash.startsWith('#history'))history.replaceState(null,'',location.pathname+location.search)
-  if(/^#(standings|compare)\//.test(location.hash)) history.replaceState(null,'',location.pathname+location.search)
+  if(/^#(standings|compare|attendance)\//.test(location.hash)) history.replaceState(null,'',location.pathname+location.search)
   if (page === 'cards') {
     location.hash = 'cards/' + season.id + (activeTeam ? '/' + activeTeam.code : '')
     return
@@ -336,10 +345,13 @@ function exportCsv() {
     return [String(order==='points'?stats.rank:row+1),name,...keys.map(k => format(k,stats[k]))]
   })
   rows.unshift(['№','Клуб',...keys.map(k => columns[k][1])])
+  downloadRows(rows,tabs[category].name+'-'+venue)
+}
+function downloadRows(rows:string[][],name:string) {
   const text = rows.map(row => row.map(cell => '"' + cell.replaceAll('"','""') + '"').join(';')).join('\r\n')
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob(['\uFEFF',text], {type:'text/csv;charset=utf-8'}))
-  link.download = `ВХЛ-${season.label.replace('/','-')}-${tabs[category].name}-${venue}.csv`
+  link.download = `ВХЛ-${season.label.replace('/','-')}-${name}.csv`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
@@ -361,8 +373,16 @@ function startLeague(snapshot:League) {
 }
 select.onchange = ()=>chooseSeason()
 el('#tabs').innerHTML = tabs.map((t,i) => `<button data-category="${i}">${t.name}</button>`).join('')
+el('#tabs').insertAdjacentHTML('beforeend','<button id="attendance-tab">Посещаемость</button>')
+el('#attendance-tab').onclick=()=>{
+  if(!inAttendance())location.hash=attendanceHref(season)
+}
 each('[data-view]', b => b.onclick = () => navigate(b.dataset.view!))
 each('[data-category]', b => b.onclick = () => {
+  if(inAttendance()){
+    history.replaceState(null,'','#standings/'+season.id)
+    el('#tabs').scrollLeft=0
+  }
   category = Number(b.dataset.category)
   if (category === 2) venue = 'all'
   order = tabs[category].sort
@@ -382,7 +402,9 @@ el('main').onclick = event => {
     else favorites.add(name)
     remember('stars',JSON.stringify([...favorites]))
     table()
-  } else if (team && !target.closest('a')) location.hash = 'club/' + season.id + '/' + season.teams[Number(team.dataset.team)].code
+  } else if (team && !target.closest('a')) {
+    location.hash=team.querySelector('a')?.hash||clubHref(season.teams[Number(team.dataset.team)])
+  }
   else if (sort) {
     const key = sort.dataset.sort as typeof order
     asc = order === key ? !asc : lower.includes(key) || key === 'name'
@@ -391,8 +413,8 @@ el('main').onclick = event => {
   }
 }
 query.oninput = table
-el('#csv').onclick = exportCsv
-el('#legend').onclick = () => show(`<h2 id="modal-title">Обозначения</h2>
+el('#csv').onclick = ()=>inAttendance()?attendanceCsv():exportCsv()
+el('#legend').onclick = () => inAttendance()?attendanceHelp():show(`<h2 id="modal-title">Обозначения</h2>
   <dl><dt>№</dt><dd>${order==='points'?columns.rank[1]:'Номер строки'}</dd>${tabs[category].keys.map(k => `<dt>${columns[k][0]}</dt><dd>${columns[k][1]}</dd>`).join('')}</dl>
   <small>При сортировке по очкам показано место по данным ВХЛ. При любой другой сортировке строки нумеруются с единицы.</small>`)
 el('.close').onclick = () => modal.close()

@@ -1,6 +1,7 @@
 import { readFile, writeFile, copyFile, cp, readdir, mkdir } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { compileFunction } from 'node:vm'
+import { readAttendance,applyAttendance } from './attendance.mjs'
 import { attachReports } from './reports.mjs'
 import { attachPeriods } from './periods.mjs'
 const font = 'node_modules/@fontsource-variable/inter/'
@@ -13,10 +14,13 @@ function withLogos(season) {
   }
   return season
 }
-async function attachPlayoffs(s){
-  if(s.playoffs)return
-  try{s.playoffs=JSON.parse(await readFile('data/playoffs/'+s.id+'.json','utf8'))}
-  catch(e){if(e.code!=='ENOENT')throw e}
+const attendance=await readAttendance()
+async function attachSeasonData(s){
+  if(!s.playoffs){
+    try{s.playoffs=JSON.parse(await readFile('data/playoffs/'+s.id+'.json','utf8'))}
+    catch(e){if(e.code!=='ENOENT')throw e}
+  }
+  applyAttendance(s,attendance)
 }
 await attachReports(data.seasons)
 const portraits = JSON.parse(await readFile('data/portraits.json','utf8'))
@@ -25,7 +29,7 @@ const model = await readFile('out-tsc/simulation.js','utf8')
 const forecastSnapshot = compileFunction(model+'\nreturn forecastSnapshot', [], {filename:'simulation.js'})()
 for (const season of data.seasons) {
   withLogos(season)
-  await attachPlayoffs(season)
+  await attachSeasonData(season)
   await attachPeriods(season,season===data.seasons[0])
   if (season.matches.length && season.upcoming.length) season.forecast = forecastSnapshot(season)
   if (season.id !== portraits.season) continue
@@ -62,7 +66,7 @@ const catalog=[]
 for(const file of (await readdir('data/archive')).sort()){
   if(!/^\d+\.json$/.test(file)) continue
   const season=withLogos(JSON.parse(await readFile('data/archive/'+file,'utf8')))
-  await attachPlayoffs(season)
+  await attachSeasonData(season)
   const {id,label,teams}=season
   const block=gzipSync(JSON.stringify(season),{level:9}).toString('base64')
   pack+=(catalog.length?',':'')+JSON.stringify(id)+':"'
@@ -71,11 +75,11 @@ for(const file of (await readdir('data/archive')).sort()){
   const rosters=[...teams,...(season.playoffs?.teams??[])]
   catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(rosters.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
-const clubScripts = await Promise.all(['dynamics','league','preview','review','opponents','forecast','schedule','seasons','players','profile','situations','archive','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+const clubScripts = await Promise.all(['dynamics','league','preview','review','attendance','opponents','forecast','schedule','seasons','players','profile','situations','archive','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
 const clubJS=[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n')
 await writeFile('dist/club.js',clubJS)
 for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
-const clubStyles = await Promise.all(['club','league','preview','review','forecast','schedule','players','situations','archive','playoffs','cards'].map(file=>readFile(`src/${file}.css`,'utf8')))
+const clubStyles = await Promise.all(['club','league','preview','review','attendance','forecast','schedule','players','situations','archive','playoffs','cards'].map(file=>readFile(`src/${file}.css`,'utf8')))
 for(const cup of ['petrov','russia']){
   const src=await readFile('src/'+cup+'.svg','base64')
   clubStyles.push('.cup-'+cup+'{background-image:url(data:image/svg+xml;base64,'+src+')}')

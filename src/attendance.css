@@ -1,0 +1,52 @@
+.review-crowd {display:inline-flex;align-items:center;gap:7px;color:var(--green);font-weight:650;margin-bottom:12px}
+.review-crowd:hover,.crowd-fixtures a:hover span {text-decoration:underline}
+.review-score:has(.review-crowd)>b {margin-bottom:4px}
+#attendance-filter {width:auto;gap:12px}
+#attendance-filter small {font-size:12px}
+.attendance td.avg {min-width:105px;font-weight:720}
+.crowd-bar {display:block;height:4px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:5px}
+.crowd-bar i {display:block;height:100%;border-radius:8px;background:var(--green)}
+.attendance th {min-width:72px}
+.attendance th.rank {min-width:36px}
+.attendance th.name {min-width:155px}
+.attendance .change,.attendance .percent {font-weight:650}
+#listing.attendance .name {white-space:normal;overflow-wrap:anywhere}
+#listing.attendance .name a {gap:8px}
+#listing.attendance td.name span {hyphens:auto}
+.crowd-overview {grid-column:1/-1}
+.crowd-panel,.crowd-fixtures,.crowd-overview {font-variant-numeric:tabular-nums}
+.crowd-panel .club-controls {justify-content:space-between;margin:18px 0}
+.crowd-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:16px 0;border-radius:11px;background:var(--soft)}
+.crowd-kpis>div {padding:0 12px;text-align:center;border-right:1px solid var(--line)}
+.crowd-kpis>div:last-child {border:0}
+.crowd-kpis b {display:block;color:var(--ink);font-size:24px;line-height:1.35;letter-spacing:-.7px}
+.crowd-kpis>div:first-child b {color:var(--green)}
+.crowd-compare {display:flex;flex-wrap:wrap;gap:12px 24px;color:var(--sub);margin:18px 0 22px;font-size:13px}
+.crowd-compare b {margin-left:5px}
+.crowd-panel>small {display:block;margin-top:12px}
+.crowd-fixtures {margin-top:20px}
+.crowd-fixtures a {display:grid;grid-template-columns:minmax(98px,1fr) 3fr 1fr 1fr;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--line);font-size:14px}
+.crowd-fixtures strong {text-align:right;color:var(--green)}
+.crowd-fixtures span {font-weight:600;overflow-wrap:anywhere}
+@media(max-width:760px){
+  #attendance-filter {width:100%;gap:8px}
+  #listing.attendance td.name {font-size:12px}
+  #listing.attendance .name a {gap:5px}
+  #listing.attendance .name .logo {width:23px;height:23px}
+  .attendance td.avg {min-width:74px}
+  .attendance th.rank,.attendance td.rank {min-width:28px;padding-inline:4px}
+  .attendance .change {min-width:64px}
+  .attendance th.change {font-size:10px;padding-inline:3px}
+  .attendance td,.attendance th {padding-inline:4px}
+  #listing.attendance .name {min-width:121px}
+  .crowd-kpis {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+  .crowd-kpis>div:nth-child(even) {border:0}
+  .crowd-kpis b {font-size:21px}
+  .crowd-compare {font-size:12px;gap:8px 14px}
+  .crowd-fixtures a {grid-template-columns:58px 1fr 45px 43px;gap:6px;font-size:12px}
+  .crowd-panel .stage-switch {flex-wrap:wrap}
+  #crowd-trend .trend-values {gap:4px 12px}
+  #crowd-trend .trend-values b {font-size:16px}
+  #crowd-trend .trend-graph,#crowd-trend .trend-axis {margin-right:18px}
+  #crowd-trend .trend-axis {font-size:10px}
+}
