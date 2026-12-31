@@ -106,6 +106,40 @@ test('Локально распаковывается только выбран�
   await expect(page.locator('.advanced')).not.toHaveCount(0)
 })
 
+test('Выбор сезона отличает доступные годы клуба и игрока и сбрасывает ограничения в лиге',async({page})=>{
+  const picker=page.locator('#season')
+  const year=label=>picker.locator('option').filter({hasText:label})
+  const years=picker.locator('option:enabled')
+  await page.goto(url('club/704/9074'))
+  await expect(page.locator('.club-id h1')).toContainText('ХК Саров')
+  await expect(year('2019/20')).toBeDisabled()
+  await expect(year('2019/20')).toContainText('Вне ВХЛ')
+  await expect(year('2017/18')).toBeEnabled()
+  await expect(years).toHaveCount(9)
+  const colors=await picker.evaluate(node=>[':enabled',':disabled'].map(state=>
+    getComputedStyle(node.querySelector('option'+state)).color))
+  expect(colors[0]).not.toBe(colors[1])
+  await picker.selectOption({label:'Сезон 2017/18'})
+  await expect(page).toHaveURL(url('club/492/6888'))
+
+  await page.setViewportSize({width:320,height:780})
+  await page.goto(url('player/1051/21097/playoffs'))
+  await expect(page.locator('.bio')).toBeVisible()
+  await expect(year('2021/22')).toBeDisabled()
+  await expect(year('2021/22')).toContainText('Нет в плей-офф')
+  await expect(year('2022/23')).toBeEnabled()
+  await expect(year('2026/27')).toContainText('Не начался')
+  await page.locator('#club-title').getByText('Регулярный чемпионат').click()
+  await expect(year('2021/22')).toBeEnabled()
+  await expect(year('2021/22')).toHaveText('Сезон 2021/22')
+  await expect(year('2010/11')).toContainText('Нет данных')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320)
+
+  await page.getByRole('button',{name:'Лидеры лиги'}).click()
+  await expect(years).toHaveCount(17)
+  await expect(picker.locator('option span')).toHaveCount(0)
+})
+
 test('История ВХЛ открывается из шапки и имеет отдельную подсветку во всех разделах архива',async({page})=>{
   await page.goto(url('analytics/'+seasons[0].id))
   const active=page.locator('header [data-view][aria-pressed=true]')

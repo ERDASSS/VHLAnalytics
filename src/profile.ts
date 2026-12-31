@@ -91,10 +91,6 @@ function profilePage(root:HTMLElement,id:string,second:string|undefined,post:boo
   const p=main?.p??roster[0].p
   const goalie=!p.role
   el<HTMLAnchorElement>('#source').href=playerLink(p)
-  for(const opt of select.options) {
-    const s=loadedSeason(catalog[+opt.value].id)
-    opt.disabled=!s||!playerTeams(s,post).some(t=>t.players.some(x=>x.id===id))
-  }
   const back=`<a href="${advancedHref(goalie,null,season,post)}">← ${goalie?'Аналитика вратарей':'Показатели за 60 минут'}</a>`
   if(!main) {
     root.innerHTML=`<article class="panel box"><div class="box-title"><h2>${h(p.name)}</h2>${back}</div>

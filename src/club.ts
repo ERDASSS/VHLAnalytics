@@ -28,7 +28,7 @@ function leaveClub() {
   document.title = leagueTitle
   el('#club-title').hidden = clubPage.hidden = true
   el('#league-title').hidden = false
-  for (const option of select.options) option.disabled = false
+  seasonAvailability()
   clubPage.replaceChildren()
 }
 function changeClubSeason(next:Season) {
@@ -95,6 +95,12 @@ function routeClub() {
       `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
     if(players){
       const {post,team,rival}=players
+      if(profile)seasonAvailability(item=>{
+        const s=loadedSeason(item.id)
+        if(post&&s&&!s.playoffs)return 'Не начался'
+        if(s&&playerTeams(s,post).some(t=>t.players.some(p=>p.id===code)))return ''
+        return post?'Нет в плей-офф':'Нет данных'
+      })
       if(post&&!season.playoffs?.teams.length){
         const previous=catalog.find(c=>c.label<season.label)
         clubPage.innerHTML=`<article class="panel box"><div class="box-title"><h2>Плей-офф ${season.label} ещё не начался</h2></div>
@@ -126,7 +132,7 @@ function routeClub() {
   activeTeam = t
   clubSection = Object.hasOwn(sections,section) ? section as Section : 'overview'
   select.value = seasonOption(season)
-  for (const option of select.options) option.disabled = !hasClub(catalog[+option.value],t.name)
+  seasonAvailability(item=>hasClub(item,t.name)?'':'Вне ВХЛ')
   document.title = `${displayText(t.name)} · ${sections[clubSection]} · ${season.label} | Хоккейная Югра`
   each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
   el('#club-title').hidden = clubPage.hidden = false

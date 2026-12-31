@@ -23,6 +23,20 @@ function initArchive(){
   catalog.push(...window.archiveIndex.filter(item=>!loadedSeason(item.id)).sort((a,b)=>b.label.localeCompare(a.label)))
   select.innerHTML=catalog.map((s,i)=>`<option value="${i}">Сезон ${s.label}</option>`).join('')
 }
+function seasonAvailability(reason?:(item:SeasonInfo)=>string){
+  for(const option of select.options){
+    const item=catalog[+option.value]
+    const note=reason?.(item)??''
+    if(!note&&!option.disabled)continue
+    option.disabled=!!note
+    option.textContent='Сезон '+item.label
+    if(note){
+      const label=document.createElement('span')
+      label.textContent=' · '+note
+      option.append(label)
+    }
+  }
+}
 async function unpackSeason(id:string,block:string){
   const bytes=Uint8Array.from(atob(block),c=>c.charCodeAt(0))
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
