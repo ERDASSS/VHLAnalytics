@@ -73,7 +73,7 @@ function routeClub() {
     select.value = seasonOption(next)
     document.title = `${title} · ${season.label} | Хоккейная Югра`
     each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
-    each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view===(analytics?'analytics':'leaders'))))
+    highlightView(analytics?'analytics':'leaders')
     el('#club-title').hidden = clubPage.hidden = false
     el('#club-title').innerHTML = `<h1>${title}</h1><p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
     el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
@@ -103,7 +103,7 @@ function routeClub() {
   each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
   el('#club-title').hidden = clubPage.hidden = false
   el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/players/${id}/all/${code}/`
-  each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view==='clubs')))
+  highlightView('clubs')
   if (clubSection==='games' && game) {
     matchPreview(t,game)
     window.scrollTo(0,0)
@@ -111,7 +111,7 @@ function routeClub() {
   }
   el('#club-title').innerHTML = `<a href="#" class="back">← К таблице</a>
     <div class="club-id">${logo(t)}<div><h1>${h(t.name)}</h1><p>${h(t.city||'')} · Регулярный чемпионат</p>
-      <a class="archive-link" href="${historyHref(season,t)}">${icon('clock')}История и рекорды</a></div></div>`
+      <a class="archive-link" href="${historyHref(season,t)}">${icon('history')}История и рекорды</a></div></div>`
   const summary:Key[] = ['rank','games','wins','points','lostPoints','diff']
   const s = metrics(t,'all')
   clubPage.innerHTML = `<div class="club-bar panel">

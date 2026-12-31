@@ -19,6 +19,7 @@ const escapeHtml = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;
 const paths: Record<string,string> = {
   chart:'M3 3v18h18M7 16v-4m5 4V5m5 11V9',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',
+  history:'M3 4v5h5M3.5 9a9 9 0 1 1 .7 7.5M12 7v5l3.5 2',
   trend:'m3 17 6-6 4 4 8-9m-6 0h6v6',
   star:'m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z',
   compare:'M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4',
@@ -184,9 +185,12 @@ function table() {
   el('.hint').textContent = showForm ? maximum(season)+' × число сыгранных матчей − набранные очки = потерянные очки. Форма за 5 матчей · В — победа, П — поражение. Последняя игра справа.' :
     keys.slice(1).map(k => columns[k].join(' — ')).join('  ·  ')
 }
+function highlightView(page:string) {
+  each('[data-view]', b => b.setAttribute('aria-pressed', String(b.dataset.view === page)))
+}
 function render() {
   const compare = view === 'compare'
-  each('[data-view]', b => b.setAttribute('aria-pressed', String(b.dataset.view === view)))
+  highlightView(view)
   el('h1').textContent = compare ? 'Сравнение клубов' : view === 'favorites' ? 'Избранные клубы' : 'Статистика клубов'
   const {teams, matches} = season
   el('#subtitle').innerHTML = `Регулярный чемпионат <em></em> ${teams.length} ${plural(teams.length,'клуб','клуба','клубов')} <em></em> ${matches.length} ${plural(matches.length,'матч','матча','матчей')}`
@@ -221,6 +225,11 @@ function comparison() {
   })
 }
 function navigate(page: string) {
+  if (page === 'history') {
+    if (location.hash === '#history') openRoute()
+    else location.hash = 'history'
+    return
+  }
   routeVersion++
   el('#archive-status').hidden=true
   if(clubPage.hidden&&location.hash.startsWith('#history'))history.replaceState(null,'',location.pathname+location.search)

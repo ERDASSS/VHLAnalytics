@@ -17,7 +17,7 @@
 }
 * {box-sizing:border-box}
 [hidden] {display:none!important}
-.loading main,.loading footer,.loading nav,.loading #theme {display:none}
+.loading main,.loading footer,.loading nav,.loading .tools {display:none}
 #load-status {padding:9px 16px;text-align:center;background:var(--soft);color:var(--sub);font-size:13px}
 body {margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 Inter,Arial,sans-serif; -webkit-font-smoothing:antialiased}
 button,a,input,select {font:inherit; color:inherit}
@@ -42,12 +42,19 @@ header {background:linear-gradient(105deg,var(--forest),#042b31 35%,var(--navy) 
 nav,#tabs {height:100%; gap:32px}
 nav button,#tabs button {height:100%; position:relative; white-space:nowrap; font-size:14px; font-weight:600}
 nav button,.tools {color:#c4d2e3}
-nav button[aria-pressed=true],nav button:hover,.tools a:hover,.tools button:hover {color:white}
+nav button[aria-pressed=true],nav button:hover,.tools a:hover,#theme:hover {color:white}
 nav button[aria-pressed=true]::after,#tabs button[aria-pressed=true]::after {content:""; position:absolute; inset:auto 0 0; height:3px; background:var(--mint); border-radius:3px 3px 0 0}
 nav button[aria-pressed=true] svg {color:var(--mint)}
 .tools {margin-left:auto; gap:22px}
-.tools a {gap:4px; font-size:13px; font-weight:550}
+.tools a {gap:4px; font-size:13px; font-weight:550; white-space:nowrap}
 .tools a svg {width:16px}
+.history-button {white-space:nowrap; min-height:38px; padding:0 13px; border:1px solid #65ebbf66; border-radius:10px;
+  color:#e4fff5; background:#42e59d10; font-size:13px; font-weight:650}
+.history-button svg {color:var(--mint)}
+.history-button:hover {border-color:var(--mint); background:#42e59d24}
+.history-button[aria-pressed=true] {background:var(--mint); color:var(--navy); border-color:var(--mint)}
+.history-button[aria-pressed=true] svg {color:inherit}
+.history-button:focus-visible {outline-color:white; outline-offset:3px}
 #theme {padding:2px 0 2px 22px; border-left:1px solid #365472}
 #theme svg {width:20px; height:20px}
 .intro {position:relative; justify-content:space-between; padding:32px 0 27px; gap:16px; color:var(--white)}

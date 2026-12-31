@@ -104,6 +104,34 @@ test('Локально распаковывается только выбран�
   await expect(page.locator('.advanced')).not.toHaveCount(0)
 })
 
+test('История ВХЛ открывается из шапки и имеет отдельную подсветку во всех разделах архива',async({page})=>{
+  await page.goto(url('analytics/'+seasons[0].id))
+  const active=page.locator('header [data-view][aria-pressed=true]')
+  const history=page.getByRole('button',{name:'История ВХЛ'})
+  await expect(active).toHaveAttribute('data-view','analytics')
+  await history.click()
+  await expect(page).toHaveURL(/#history$/)
+  await expect(active).toHaveAttribute('data-view','history')
+  await expect(page).toHaveTitle('История ВХЛ · Хоккейная Югра')
+  for(const width of [320,360,768,1061,1161,1366]){
+    await page.setViewportSize({width,height:800})
+    await expect(history).toBeInViewport({ratio:0.99})
+    expect(await page.locator('.bar').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+  }
+  await page.getByRole('link',{name:'История и рекорды'}).click()
+  await expect(page.locator('#club-timeline')).toBeVisible()
+  await expect(active).toHaveAttribute('data-view','history')
+  await page.getByRole('link',{name:'Личные встречи',exact:true}).click()
+  await expect(page.locator('.series-match').first()).toBeVisible()
+  await expect(active).toHaveAttribute('data-view','history')
+  await history.click()
+  await expect(page.locator('#all-time')).toBeVisible()
+  await page.getByRole('button',{name:'Аналитика лиги'}).click()
+  await expect(active).toHaveAttribute('data-view','analytics')
+  await page.goBack()
+  await expect(active).toHaveAttribute('data-view','history')
+})
+
 test('Сводная таблица, рекорды, история и все игры пары',async({page})=>{
   const games=all.flatMap(s=>s.matches.filter(g=>[g.home,g.away].includes(club.name)&&[g.home,g.away].includes(rival.name)))
   await page.goto(url('history'))

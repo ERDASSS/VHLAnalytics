@@ -139,7 +139,7 @@ const seriesHref=(a:Entry,b:Entry)=>historyHref(a.s,a.t)+'/'+b.s.id+'/'+b.t.code
 function historyPage(){
   leaveClub()
   each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
-  each('[data-view]',b=>b.setAttribute('aria-pressed',String(b.dataset.view==='analytics')))
+  highlightView('history')
   el('#club-title').hidden=clubPage.hidden=false
   const byName=new Map<string,Entry[]>()
   for(const s of seasons)for(const t of s.teams){
@@ -167,7 +167,7 @@ function historyPage(){
     {label:'Личные встречи',short:'Встречи',icon:'compare',href:series}
   ])
   const title=active===table?'История ВХЛ':active===club?key:key+' — '+second
-  document.title=title+' · История ВХЛ'
+  document.title=title+(active===table?' · Хоккейная Югра':' · История ВХЛ')
   el('#club-title').innerHTML=`<a href="#standings/${season.id}" class="back">← К таблице сезона</a><h1>${h(title)}</h1>
     <p class="league-caption">Регулярные чемпионаты · ${seasons.at(-1)!.label} — ${seasons[0].label}</p>`
   el<HTMLAnchorElement>('#source').href='https://vhlru.ru/stats/teams/'
