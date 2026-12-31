@@ -33,6 +33,11 @@ function leaveClub() {
 }
 function changeClubSeason(next:Season) {
   const [route,,id,detail]=location.hash.split('/')
+  if(route==='#cards'){
+    const team=relativeClub(next,season.teams.find(t=>t.code===id)?.name)
+    location.hash=cardsHref(team,detail,'',next)
+    return
+  }
   if(route==='#player'){
     location.hash=profileHref(id,detail,next)
     return
@@ -59,12 +64,13 @@ function changeClubSeason(next:Season) {
 }
 function routeClub() {
   const [route,id,code,section,game] = location.hash.split('/')
-  const next = seasons.find(s=>s.id===id)
+  const cards=route==='#cards'
+  const next = cards&&!id?seasons[0]:seasons.find(s=>s.id===id)
   const forecast=route==='#forecast', schedule=route==='#schedule'
   const advanced=route==='#advanced',profile=route==='#player'
-  if (next && (advanced || profile || forecast || schedule || route==='#analytics' || route==='#leaders' && !code)) {
+  if (next && (cards || advanced || profile || forecast || schedule || route==='#analytics' || route==='#leaders' && !code)) {
     const analytics=forecast||schedule||route==='#analytics'
-    const title=profile?'Профиль игрока':advanced?(code==='goalies'?'Аналитика вратарей':'Полевые за 60 минут'):
+    const title=cards?'Карточки':profile?'Профиль игрока':advanced?(code==='goalies'?'Аналитика вратарей':'Полевые за 60 минут'):
       schedule?'Сложность календаря':forecast?(next.upcoming.length?'Прогноз таблицы':'Итоги сезона'):analytics?'Аналитика лиги':'Лидеры лиги'
     leaveClub()
     if (season !== next) pair = [0,1]
@@ -72,11 +78,12 @@ function routeClub() {
     select.value = seasonOption(next)
     document.title = `${title} · ${season.label} | Хоккейная Югра`
     each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
-    highlightView(analytics?'analytics':'leaders')
+    highlightView(cards?'cards':analytics?'analytics':'leaders')
     el('#club-title').hidden = clubPage.hidden = false
     el('#club-title').innerHTML = `<h1>${title}</h1><p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
     el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
-    if(profile) profilePage(clubPage,code,section)
+    if(cards) cardsPage(clubPage,code,section,game)
+    else if(profile) profilePage(clubPage,code,section)
     else if(advanced) advancedPage(clubPage,code==='goalies',section)
     else if(schedule) schedulePage(clubPage,code,section)
     else if(forecast) forecastPage(clubPage,code)
@@ -270,6 +277,7 @@ function gameLine(t:Team,m:Game|Fixture,short=false) {
 function gamesPage(t:Team,root:HTMLElement) {
   const played = matches(t,'all'), future = upcoming(t)
   root.innerHTML = `<article class="panel box"><div class="box-title"><h2>Матчи сезона</h2>
+    <a href="${cardsHref(t)}">Карточки →</a>
     ${future.length?`<a href="${scheduleHref(t)}">Сложность календаря →</a>`:''}
     <div class="club-controls">
     <select id="when" aria-label="Статус матча"><option>Все матчи (${played.length+future.length})</option>

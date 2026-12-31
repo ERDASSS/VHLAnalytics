@@ -84,6 +84,11 @@ function stats([rank, games, w, otw, sw, sl, otl, l, points, blank, clean, gf, g
 async function calendar(id, teams) {
   const $ = await get(`/calendar/${id}/0/`)
   const matches = [], upcoming = [], codes = new Map()
+  // The calendar removes the start time once play begins. Keep the last
+  // announced time for series that straddle a refresh.
+  const prior = cached?.seasons.find(s => s.id === id)
+  const times = new Map([...(prior?.matches ?? []), ...(prior?.upcoming ?? [])]
+    .filter(m => m.game && m.time).map(m => [m.game, m.time]))
   for (const option of $('option')) {
     const code = $(option).attr('value')?.match(/^\/calendar\/\d+\/0\/(\d+)\/$/)?.[1]
     if (code) codes.set(nameOf($(option).text()),code)
@@ -95,13 +100,13 @@ async function calendar(id, teams) {
     assert(teams.has(home) && teams.has(away), `Неизвестный клуб: ${home} — ${away}`)
     if ($(el).closest('.calendar-page__group--code-future').length) {
       const game = $(el).find('.calendar-page__match-detail-link').attr('href')?.match(/online\/(\d+)\.html/)?.[1]
-      upcoming.push({day, home, away, time: find('date-time'), game})
+      upcoming.push({day, home, away, time: find('date-time') || times.get(game) || '', game})
       continue
     }
     const score = find('score_total').match(/^(\d+)\s*:\s*(\d+)$/)
     if (!score || score[1] === score[2]) continue
     const game = $(el).find('.calendar-page__match-detail-link').attr('href')?.match(/idgame=(\d+)/)?.[1]
-    matches.push({ day, home, away, a: +score[1], b: +score[2], extra: find('score_type'), game })
+    matches.push({ day, home, away, a: +score[1], b: +score[2], extra: find('score_type'), game, time: times.get(game) })
   }
   return {matches, upcoming, codes}
 }

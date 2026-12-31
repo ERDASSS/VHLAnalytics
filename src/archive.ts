@@ -51,7 +51,7 @@ async function loadSeasons(items:SeasonInfo[]){
   const groups:ArchiveEntry[][]=[]
   let group:ArchiveEntry[]|undefined
   for(const entry of window.archiveIndex){
-    if(!ids.has(entry.id)||pending.has(entry.id)){group=undefined;continue}
+    if(!ids.has(entry.id)||pending.has(entry.id)||loadedSeason(entry.id)){group=undefined;continue}
     if(!group)groups.push(group=[])
     group.push(entry)
   }

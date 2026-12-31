@@ -8,7 +8,7 @@ const port = Number(process.env.PORT ?? 4173)
 createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
   const file = path === '/' ? '/index.html' : path
-  if (/^\/(?:logos\/)?[\w-]+\.\w+$/.test(file)) {
+  if (/^\/(?:(?:logos|cards)\/)?[\w-]+\.\w+$/.test(file)) {
     const content = await readFile('dist' + file).catch(() => null)
     if (content) {
       res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'text/plain', 'Cache-Control':'no-cache' })

@@ -29,6 +29,10 @@ export function validGoals(match,goals) {
 
 export function parseReport(html,m) {
   const $=load(html)
+  // The visible protocol date has the actual time. Its datetime attribute
+  // can contain a placeholder from a different season.
+  const start=$('.match-card__date').first().text().trim().match(/\b([01]\d|2[0-3]):[0-5]\d$/)?.[0]
+  if(start) m.time=start
   const periods=$('.match-card__period-score').toArray().map(n=>$(n).text().trim())
   if(periods.length!==(m.extra==='Б'?5:m.extra==='ОТ'?4:3)) return
   const rows=$('table').filter((_,n)=>$(n).find('th').eq(4).text().trim()==='Сост').find('tbody tr')
@@ -75,6 +79,7 @@ export async function collectReports(seasons,backfill=false,archiveCache) {
   const recent=await read(cache)
   const queue=[]
   for(const s of seasons) for(const m of s.matches) {
+    if(recent.starts?.[m.game]) m.time=recent.starts[m.game]
     if(!m.game||m.technical||validGoals(m,m.goals)) continue
     if(validGoals(m,saved[m.game])||validGoals(m,recent[m.game])) continue
     queue.push([s.id,m])
@@ -99,6 +104,7 @@ export async function collectReports(seasons,backfill=false,archiveCache) {
         }
         const goals=parseReport(await response.text(),m)
         if(!goals) throw Error('неполный протокол')
+        if(m.time) (recent.starts??={})[m.game]=m.time
         recent[m.game]=goals
       } catch(e) {
         console.warn(m.game,e.message)

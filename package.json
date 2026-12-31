@@ -2,12 +2,16 @@
   "name": "VHLAnalytics",
   "version": "1.0.0",
   "description": "Статический сайт статистики клубов ВХЛ",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "tsc && node scripts/build.mjs",
     "update": "node scripts/update.mjs",
     "archive": "node scripts/archive.mjs --reports",
     "photos": "node scripts/portraits.mjs",
+    "photos:cards": "node scripts/card-portraits.mjs",
+    "cards": "npm run build && node scripts/cards.mjs",
     "refresh": "npm run update && npm run build",
     "publish:data": "npm run refresh && node scripts/deploy.mjs --data-only",
     "deploy": "npm run build && node scripts/deploy.mjs",
@@ -16,6 +20,7 @@
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource/russo-one": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "cheerio": "^1.2.0",
     "typescript": "^5.5.3"

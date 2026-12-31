@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       data_only:
-        description: Обновить только статистику (league.json)
+        description: Обновить статистику и ближайшие карточки «Югры»
         type: boolean
         default: false
   schedule:
@@ -38,13 +38,15 @@ jobs:
           restore-keys: vhl-reports-v1-
       - run: npm run update
       - run: npm test
+      - name: Подготовить ближайшие карточки «Югры»
+        run: node scripts/cards.mjs
       - uses: actions/cache/save@v4
         if: hashFiles('tmp/reports.json') != '' && steps.reports.outputs.cache-matched-key != format('vhl-reports-v1-{0}', hashFiles('tmp/reports.json'))
         with:
           path: tmp/reports.json
           key: vhl-reports-v1-${{ hashFiles('tmp/reports.json') }}
       - name: Загрузить проверенную сборку и сверить опубликованные файлы
-        run: node scripts/deploy.mjs --oidc --verify-public ${{ (github.event_name == 'schedule' || inputs.data_only == true) && '--data-only' || '' }}
+        run: node scripts/deploy.mjs --oidc --verify-public --cards ${{ (github.event_name == 'schedule' || inputs.data_only == true) && '--data-only' || '' }}
         env:
           BUCKET: ${{ vars.VHL_BUCKET }}
           YC_SERVICE_ACCOUNT_ID: ${{ vars.YC_SERVICE_ACCOUNT_ID }}

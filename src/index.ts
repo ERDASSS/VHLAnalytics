@@ -6,7 +6,7 @@ type Team = Record<Venue, Stats> & {
   power: Record<'pp'|'ppGoals'|'ppRate'|'ppLost'|'pk'|'pkLost'|'pkRate'|'pkGoals', number>
 }
 type Goal = [signedPeriod:number,seconds:number,kind:'eq'|'pp'|'sh'|'ps'|'other']
-type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, goals?:Goal[], technical?:string}
+type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, time?:string, goals?:Goal[], technical?:string}
 type Fixture = Pick<Game,'day'|'home'|'away'|'game'> & {time:string}
 type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot,winPoints?:number}
 const maximum=(item:Season|Team)=>item.winPoints??2
@@ -17,12 +17,19 @@ const el = <T extends HTMLElement = HTMLElement>(q: string) => document.querySel
 const each = (q: string, fn: (item: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(q).forEach(fn)
 const escapeHtml = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paths: Record<string,string> = {
+  picture:'M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1Zm-1 14 5-5 4 4 4-5 5 5M9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
+  undo:'M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12',
+  reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+  plus:'M12 5v14M5 12h14',
+  copy:'M9 8h11v13H9zM5 16H3V3h11v2',
+  edit:'m4 15 11-11 5 5-11 11-6 1zM13 6l5 5',
   chart:'M3 3v18h18M7 16v-4m5 4V5m5 11V9',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',
   history:'M3 4v5h5M3.5 9a9 9 0 1 1 .7 7.5M12 7v5l3.5 2',
   trend:'m3 17 6-6 4 4 8-9m-6 0h6v6',
   star:'m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z',
   compare:'M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4',
+  athlete:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z',
   shield:'M12 2c3 2 6 3 9 3v6q0 7-9 11-9-4-9-11V5c3 0 6-1 9-3Z',
   external:'M6 18 18 6M6 6h12v12',
   calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18',
@@ -150,8 +157,9 @@ function format(key: Key, val: number) {
   if (key.endsWith('Avg')) return val.toFixed(2).replace('.',',')
   return (['net','diff'].includes(key) && val > 0 ? '+' : '') + val
 }
+const clubLogoFile=(t:Team)=>tuHockey && t.name==='АКМ' ? flowerLogo : t.logo
 function logo(t:Team) {
-  const file=tuHockey && t.name==='АКМ' ? flowerLogo : t.logo
+  const file=clubLogoFile(t)
   return file ? `<img class="logo" alt="" src="logos/${escapeHtml(file)}">` :
     `<span class="logo initial">${h(t.name.slice(0,1))}</span>`
 }
@@ -275,6 +283,10 @@ function navigate(page: string) {
   el('#archive-status').hidden=true
   if(clubPage.hidden&&location.hash.startsWith('#history'))history.replaceState(null,'',location.pathname+location.search)
   if(location.hash.startsWith('#standings/')) history.replaceState(null,'',location.pathname+location.search)
+  if (page === 'cards') {
+    location.hash = 'cards/' + season.id + (activeTeam ? '/' + activeTeam.code : '')
+    return
+  }
   if (page === 'leaders' || page === 'analytics') {
     location.hash = page + '/' + season.id
     return
@@ -302,14 +314,17 @@ function exportCsv() {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
+function updateLeagueTimestamp(){
+  el('#updated').textContent = 'Данные на ' + new Date(data.updated).toLocaleString('ru-RU',
+    {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}) + ' МСК'
+}
 function startLeague(snapshot:League) {
   data = snapshot
   seasons = [...data.seasons]
   season = seasons[0]
   compact.onchange = () => table()
   initArchive()
-  el('#updated').textContent = 'Данные на ' + new Date(data.updated).toLocaleString('ru-RU',
-    {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}) + ' МСК'
+  updateLeagueTimestamp()
   document.body.classList.remove('loading')
   render()
   window.addEventListener('hashchange',openRoute)

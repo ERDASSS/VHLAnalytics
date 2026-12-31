@@ -76,7 +76,7 @@ test('Архив запрашивает только нужный диапазо
   expect(ranges).toHaveLength(3)
 })
 
-test('По расписанию выгружается только JSON',()=>{
+test('Ручной режим --data-only без --cards выгружает только JSON',()=>{
   const output=execFileSync(process.execPath,['scripts/deploy.mjs','--aws','--data-only','--dry-run'],{
     env:{...process.env,BUCKET:'yugra-dry-run'}, encoding:'utf8'
   })

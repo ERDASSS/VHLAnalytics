@@ -1,5 +1,6 @@
 /tmp
 /dist
+/outputs
 /vhl-site.zip
 /test-results
 /playwright-report

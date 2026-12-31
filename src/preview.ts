@@ -128,7 +128,8 @@ function matchPreview(t:Team,key:string) {
   const online=m.game?`https://online.vhlru.ru/online/${m.game}.html`:''
   el<HTMLAnchorElement>('#source').href='https://vhlru.ru/calendar/'+season.id+'/'
   title.innerHTML+=`<p class="league-caption">${h(m.day)} · ${m.time?h(m.time)+' МСК':'Время не указано'}
-    ${online?' · '+externalLink(online,'Онлайн ВХЛ ↗'):''}</p>`
+    ${online?' · '+externalLink(online,'Онлайн ВХЛ ↗'):''}
+    · <a class="make-card" href="${cardsHref(t,'stats',fixtureKey(t,m))}">Создать карточку →</a></p>`
   const team=(a:Team)=>`<a class="match-team" href="${clubHref(a)}">
     <small>${a===home?'Хозяева':'Гости'}</small>${logo(a)}<strong>${h(a.name)}</strong>
     <small>${a.all.rank}-е место · ${a.all.points} ${plural(a.all.points,'очко','очка','очков')} · ${gameCount(a.all.games)}</small></a>`

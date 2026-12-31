@@ -8,7 +8,7 @@ function seasonElo(s:Season) {
   const ready=(m:Meeting)=>games.get(m.home)!>=10 && games.get(m.away)!>=10
   let wins=0, count=0, error=0, baseline=0
   for(const [i,m] of [...s.matches].reverse().entries()) {
-    const p=probability(m), outcome=Number(m.a>m.b)
+    const p=probability(m), outcome=Number(m.technical?m.technical===m.home:m.a>m.b)
     if(ready(m)) {
       count++
       error+=(outcome-p)**2

@@ -1,0 +1,175 @@
+const cardModes={home:'Домашняя серия',away:'Выездная серия',stats:'Статистика',poster:'Афиша',info:'Информация'}
+type CardMode=keyof typeof cardModes
+const cardThemes={ice:'Лёд',aurora:'Сияние',pulse:'Импульс'}
+type CardTheme=keyof typeof cardThemes
+function publicationTheme(value?:string):CardTheme|undefined{
+  if(value&&Object.hasOwn(cardThemes,value))return value as CardTheme
+  if(value==='ticket')return 'ice'
+  if(value==='night')return 'aurora'
+  if(value==='pass')return 'pulse'
+}
+type CardGroup={games:Meeting[],past:boolean,id:string,label:string}
+type CardBox={id:string,home:string,away:string,time:string,date:string,weekday:string}
+type CardDesign={
+  club:string
+  theme:CardTheme
+  info?:InfoTemplate
+  words:Record<string,string>
+  boxes:CardBox[]
+  chance:number|null
+  image:string
+  showForm:boolean
+}
+const cardIsSeries=(mode:CardMode)=>mode==='home'||mode==='away'
+function cardSeasonLabel(label:string){
+  return 'Сезон '+label.replace(/^(\d{4})\/(\d{2})$/,(value,start,end)=>
+    String(+start+1).endsWith(end)?start+'/'+(+start+1):value)
+}
+const cardsHref=(t?:Team,mode='home',id='',s=season)=>
+  `#cards/${s.id}/${t?.code||''}/${mode}${id?'/'+id:''}`
+const cardGames=(s:Season,t:Team)=>[...s.matches,...s.upcoming]
+  .filter(m=>m.home===t.name||m.away===t.name)
+  .sort((a,b)=>fixtureDay(s,a)-fixtureDay(s,b))
+
+function cardGroups(s:Season,t:Team,mode:CardMode):CardGroup[] {
+  const groups:Meeting[][]=[]
+  const series=cardIsSeries(mode)
+  for(const m of cardGames(s,t)){
+    const last=groups.at(-1)?.at(-1)
+    // Keep already played games in a running series. Split long breaks even
+    // when the next fixture is at the same rink (e.g. over New Year).
+    if(!series||!last||(last.home===t.name)!==(m.home===t.name)||fixtureDay(s,m)-fixtureDay(s,last)>=8)
+      groups.push([m])
+    else groups.at(-1)!.push(m)
+  }
+  return groups.filter(([m])=>!series||(m.home===t.name)===(mode==='home')).map(games=>{
+    const first=games[0],last=games.at(-1)!
+    const label=series
+      ?first.day+(games.length>1?' – '+last.day:'')+' · '+gameCount(games.length)
+      :first.day+' · '+first.home+' — '+first.away
+    return {games,id:fixtureKey(t,first),past:games.every(m=>'a' in m),label}
+  }).sort((a,b)=>Number(a.past)-Number(b.past)||
+    (a.past?-1:1)*(fixtureDay(s,a.games[0])-fixtureDay(s,b.games[0])))
+}
+function cardBox(s:Season,t:Team,m:Meeting,offset:number):CardBox {
+  const start=m.time?.match(/^([01]?\d|2[0-3]):([0-5]\d)$/)
+  const hour=start?Number(start[1])+offset:0
+  const d=new Date((fixtureDay(s,m)+Math.floor(hour/24))*dayMs)
+  const date=d.getUTCDate()+' '+calendarMonths[d.getUTCMonth()]
+  const weekday=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d.getUTCDay()]
+  const time=start?String(hour%24).padStart(2,'0')+':'+start[2]:'—'
+  return {id:fixtureKey(t,m),home:m.home,away:m.away,time,date,weekday}
+}
+const cardStats=['Место в таблице','Игр','Очков','Побед','Заброшено шайб','Пропущено шайб']
+function betterStat(words:CardDesign['words'],i:number){
+  // Games played show the sample size, not an advantage.
+  if(i===1)return null
+  const [a,b]=['home','away'].map(side=>words[side+i].trim().replace(',','.'))
+  if(!a||!b||!Number.isFinite(+a)||!Number.isFinite(+b)||+a===+b)return null
+  if(i===0&&Math.min(+a,+b)<1)return null
+  return ((i===0||i===5)?+a<+b:+a>+b)?'home':'away'
+}
+function cardDefaults(s:Season,t:Team,mode:CardMode,group:CardGroup,offset:number):CardDesign {
+  const boxes=group.games.map(m=>cardBox(s,t,m,offset))
+  const brand='Хоккейная Югра'
+  const words:Record<string,string>={brand}
+  const design:CardDesign={boxes,words,chance:null,image:'',showForm:false,club:t.name,theme:'ice'}
+  if(cardIsSeries(mode)){
+    words.title=mode==='home'?'Домашняя':'Выездная'
+    words.accent='серия'
+    words.zone=offset?'Время ЕКБ':'Время МСК'
+    words.competition='ВХЛ  /  '+s.label
+    words.versus='VS'
+    return design
+  }
+  const m=group.games[0]
+  const [home,away]=[m.home,m.away].map(name=>s.teams.find(a=>a.name===name)!)
+  const city=home.name==='Югра'?'Арена Югра':home.city||home.name
+  Object.assign(words,{
+    title:mode==='stats'?'Предматчевая статистика':'День матча',
+    competition:mode==='poster'?cardSeasonLabel(s.label):'ВХЛ  /  '+s.label, home:home.name, away:away.name,
+    place:city, zone:offset?'ЕКБ':'МСК', versus:'VS'
+  })
+  if(mode==='poster')return design
+  // At most the day before puck drop for historical previews. Never include
+  // the result being predicted, even when opened from last year's calendar.
+  const played='a' in m
+  const previous=played?s.matches.filter(g=>fixtureDay(s,g)<fixtureDay(s,m)):s.matches
+  const elo=seasonElo({...s,matches:previous})
+  if(elo.ready(m)) design.chance=Math.round(elo.probability(m)*100)
+  Object.assign(words,{subtitle:'Регулярный чемпионат',odds:'Вероятность победы',note:'Elo · с учётом ОТ и буллитов',
+    waiting:'После 10 игр каждой команды',form:'Последние 3 матча'})
+  cardStats.forEach((label,i)=>words['stat'+i]=label)
+  for(const [side,team] of [['home',home],['away',away]] as const) {
+    const recent=previous.filter(g=>g.home===team.name||g.away===team.name)
+    const stats=metrics(team,'all')
+    const values=played?[
+      team.ranks[s.days.indexOf(previous[0]?.day)]??'—', recent.length,
+      recent.reduce((n,g)=>n+earned(s,team.name,g),0),recent.filter(g=>won(team,g)).length,
+      recent.reduce((n,g)=>n+(g.home===team.name?g.a:g.b),0),
+      recent.reduce((n,g)=>n+(g.home===team.name?g.b:g.a),0)
+    ]:[stats.rank||'—',stats.games,stats.points,stats.wins,stats.gf,stats.ga]
+    values.forEach((v,i)=>words[side+i]=String(v))
+    for(let i=0;i<3;i++){
+      const g=recent[i], atHome=g?.home===team.name
+      words[side+'Form'+i]=g?(atHome?g.away:g.home)+'  '+finalScore(g,atHome)+g.extra:'—'
+    }
+  }
+  return design
+}
+
+// Save only differences from the live data. A custom headline must not
+// freeze a match time, the table or the probabilities on the next refresh.
+type CardPatch={
+  theme?:CardTheme
+  words?:Record<string,string>
+  chance?:number|null
+  image?:string
+  showForm?:boolean
+  order?:string[]
+  boxes?:Record<string,Partial<CardBox>>
+}
+function cardChanges(base:CardDesign,design:CardDesign,calendar:CardBox[]):CardPatch {
+  const patch:CardPatch={}
+  if(design.theme!==base.theme)patch.theme=design.theme
+  const changed=Object.entries(design.words).filter(([k,v])=>v!==base.words[k])
+  if(changed.length)patch.words=Object.fromEntries(changed)
+  if(design.chance!==base.chance)patch.chance=design.chance
+  if(design.image!==base.image)patch.image=design.image
+  if(design.showForm)patch.showForm=true
+  // Keep the original schedule on an edited notice even when the calendar updates.
+  if(design.info==='reschedule'&&patch.words){
+    for(const key of ['beforeDate','beforeTime','zone'])patch.words[key]=design.words[key]
+  }
+  const ids=design.boxes.map(b=>b.id)
+  if(ids.join('|')!==base.boxes.map(b=>b.id).join('|'))patch.order=ids
+  for(const b of design.boxes){
+    const original=calendar.find(v=>v.id===b.id)
+    const fields=Object.entries(b).filter(([k,v])=>v!==original?.[k as keyof CardBox])
+    if(fields.length)(patch.boxes??={})[b.id]=Object.fromEntries(fields)
+  }
+  return patch
+}
+function applyCardChanges(base:CardDesign,patch:CardPatch,calendar:CardBox[]):CardDesign {
+  const copy=structuredClone(base)
+  const theme=publicationTheme(patch.theme)
+  if(theme)copy.theme=theme
+  for(const key of Object.keys(copy.words)){
+    const value=patch.words?.[key]
+    if(key==='title'&&value==='Перед матчем'&&copy.words.subtitle)continue
+    if(typeof value==='string')copy.words[key]=value
+  }
+  if(patch.chance===null||typeof patch.chance==='number'&&patch.chance>=0&&patch.chance<=100)
+    copy.chance=patch.chance
+  if(patch.image===''||patch.image==='arena.png'||patch.image==='none'||/^data:image\/(jpeg|webp);base64,/.test(patch.image||''))copy.image=patch.image!
+  copy.showForm=patch.showForm===true
+  const ids=patch.order??base.boxes.map(b=>b.id)
+  const result=ids.flatMap(id=>{
+    const original=calendar.find(b=>b.id===id)
+    const fields=patch.boxes?.[id]
+    if(!original&&!fields?.id)return []
+    return [{...original,...fields,id} as CardBox]
+  })
+  if(result.length)copy.boxes=result
+  return copy
+}

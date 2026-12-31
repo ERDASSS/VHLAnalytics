@@ -29,6 +29,20 @@ for (const season of data.seasons) {
   }
 }
 await cp('data/logos', 'dist/logos', { recursive: true })
+// Load the selected player's club only, including from file://. Put only
+// validated image data in the bundles so exported canvases remain readable.
+const faceIndex={}
+for(const name of await readdir('data/player-faces')){
+  if(!/^\d+\.json$/.test(name))continue
+  const {images}=JSON.parse(await readFile('data/player-faces/'+name,'utf8'))
+  const code=name.split('.')[0], photos={}
+  for(const [id,item] of Object.entries(images)){
+    if(!/^\d+$/.test(id)||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(item.src))continue
+    photos[id]=item.src
+    ;(faceIndex[id]??=[]).push(code)
+  }
+  await writeFile('dist/faces-'+code+'.js','window.clubPortraits['+JSON.stringify(code)+']='+JSON.stringify(photos))
+}
 // Keep the deployed scripts at the same two object keys.
 await copyFile('out-tsc/index.js','dist/index.js')
 // Place independent gzip blocks before the changing league data. ASCII keeps
@@ -45,19 +59,30 @@ for(const file of (await readdir('data/archive')).sort()){
   pack+=block+'"'
   catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(teams.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
-const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','archive','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
-await writeFile('dist/club.js',[model,'window.archiveIndex='+JSON.stringify(catalog),...clubScripts].join('\n;\n'))
+const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','archive','card-data','card-draw','card-series','card-portrait','card-publication','card-info','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+await writeFile('dist/club.js',[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n'))
 for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
-const clubStyles = await Promise.all(['club','league','preview','forecast','schedule','players','situations','archive'].map(file=>readFile(`src/${file}.css`,'utf8')))
+const clubStyles = await Promise.all(['club','league','preview','forecast','schedule','players','situations','archive','cards'].map(file=>readFile(`src/${file}.css`,'utf8')))
 await writeFile('dist/club.css',clubStyles.join('\n'))
 await copyFile('logo/yugra-ornament.svg', 'dist/yugra-ornament.svg')
 for (const lang of ['latin', 'cyrillic']) {
   await copyFile(font + `files/inter-${lang}-wght-normal.woff2`, `dist/${lang}.woff2`)
+  await copyFile(`node_modules/@fontsource/russo-one/files/russo-one-${lang}-400-normal.woff2`, `dist/russo-${lang}.woff2`)
 }
+await copyFile('node_modules/@fontsource/russo-one/LICENSE', 'dist/Russo-LICENSE.txt')
+await copyFile('src/arena.png','dist/arena.png')
+// A file:// canvas using a sibling PNG is tainted in Chromium. Only offline
+// editors need this script. HTTP clients load individual images normally.
+const embedded={}
+for(const name of ['arena.png',...(await readdir('data/logos')).filter(n=>/^[a-z0-9-]+\.png$/.test(n)).map(n=>'logos/'+n)]) {
+  embedded[name]='data:image/png;base64,'+(await readFile('dist/'+name)).toString('base64')
+}
+await writeFile('dist/cards-local.js','window.localCardArt='+JSON.stringify(embedded))
 await copyFile(font + 'LICENSE', 'dist/Inter-LICENSE.txt')
 const json = JSON.stringify(data, (key, val) => key === 'image' ? undefined : val)
 await writeFile('dist/league.json', json)
 // Local file:// previews cannot fetch JSON. Only load this copy offline or on an HTTP error.
 await writeFile('dist/snapshot.js', pack+'};\nwindow.leagueSnapshot = ' + json + ';\n')
 await copyFile('src/index.html','dist/index.html')
+await writeFile('dist/cards.html','<!doctype html><html lang="ru"><meta charset="utf-8"><title>Карточки</title><meta http-equiv="refresh" content="0;url=index.html#cards"><a href="index.html#cards">Открыть редактор</a></html>')
 console.log('Готово: dist/index.html')

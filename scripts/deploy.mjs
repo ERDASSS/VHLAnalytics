@@ -9,6 +9,7 @@ const oidc = process.argv.includes('--oidc')
 const verifyPublic = process.argv.includes('--verify-public')
 const dry = process.argv.includes('--dry-run')
 const dataOnly = process.argv.includes('--data-only')
+const cards = process.argv.includes('--cards')
 if (!BUCKET || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(BUCKET)) {
   throw Error('Укажите BUCKET — имя отдельного бакета сайта без s3://')
 }
@@ -17,15 +18,32 @@ const prefix = aws ? (S3_ENDPOINT ? ['--endpoint-url', S3_ENDPOINT] : []) : ['st
 // Public reads in the site bucket are limited to PNG for club logos.
 const logos = dataOnly ? [] : (await readdir('dist/logos')).filter(name=>/^[a-z0-9-]+\.png$/.test(name))
 if (!dataOnly && !logos.length) throw Error('Нет эмблем клубов')
+const cardFiles=[]
+if(cards){
+  const manifest=JSON.parse(await readFile('dist/cards/index.json','utf8'))
+  const {updated}=JSON.parse(await readFile('dist/league.json','utf8'))
+  if(manifest.updated!==updated)throw Error('Обновите карточки перед публикацией')
+  for(const {file} of manifest.cards){
+    if(!/^(?:home|away|(?:stats|poster)(?:-aurora|-pulse)?)\.png$/.test(file))throw Error('Неверное имя карточки')
+    cardFiles.push(['cards/'+file,'image/png'])
+  }
+  cardFiles.push(['cards/index.json','application/json; charset=utf-8'])
+}
+const skipFile=file=>dataOnly && file!=='league.json' && !file.startsWith('cards/')
 const files = [
   ...logos.map(name=>['logos/'+name, 'image/png']),
+  ...(await readdir('dist')).filter(name=>/^faces-\d+\.js$/.test(name)).map(name=>[name,'text/javascript; charset=utf-8']),
   ['latin.woff2','font/woff2'], ['cyrillic.woff2','font/woff2'],
   ['Inter-LICENSE.txt','text/plain; charset=utf-8'],
+  ['russo-latin.woff2','font/woff2'], ['russo-cyrillic.woff2','font/woff2'],
+  ['Russo-LICENSE.txt','text/plain; charset=utf-8'], ['arena.png','image/png'],
   ['yugra-ornament.svg','image/svg+xml'], ['weave.svg','image/svg+xml'],
   ['style.css','text/css; charset=utf-8'], ['index.js','text/javascript; charset=utf-8'],
   ['club.css','text/css; charset=utf-8'], ['club.js','text/javascript; charset=utf-8'],
   ['snapshot.js','text/javascript; charset=utf-8'],
+  ...cardFiles,
   ['league.json','application/json; charset=utf-8'],
+  ['cards.html','text/html; charset=utf-8'],
   ['index.html','text/html; charset=utf-8']
 ]
 // Exchange GitHub's short-lived OIDC token for a Yandex Cloud IAM token.
@@ -83,7 +101,7 @@ async function publishSite() {
   // Read the complete release before replacing any live objects.
   const release = []
   for (const [key,type] of files) {
-    if (dataOnly && key!=='league.json') continue
+    if (skipFile(key)) continue
     const body = await readFile('dist/' + key)
     if (!body.length) throw Error('Пустой файл ' + key)
     release.push({key,type,body})
@@ -115,7 +133,7 @@ async function publishSite() {
 if (oidc) await publishSite()
 // Publish the entry page only after all assets are available.
 else for (const [file, type] of files) {
-  if (dataOnly && file !== 'league.json') continue
+  if (skipFile(file)) continue
   await access('dist/' + file)
   const cache = file.startsWith('logos/') ? 'public,max-age=86400' : 'no-cache'
   const args = [...prefix, 's3','cp','dist/' + file, `s3://${BUCKET}/${file}`,
