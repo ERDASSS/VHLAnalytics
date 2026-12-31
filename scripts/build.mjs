@@ -2,6 +2,7 @@ import { readFile, writeFile, copyFile, cp, readdir, mkdir } from 'node:fs/promi
 import { gzipSync } from 'node:zlib'
 import { compileFunction } from 'node:vm'
 import { attachReports } from './reports.mjs'
+import { attachPeriods } from './periods.mjs'
 const font = 'node_modules/@fontsource-variable/inter/'
 const data = JSON.parse(await readFile('data/league.json', 'utf8'))
 const archiveLogos = JSON.parse(await readFile('data/archive-logos.json','utf8'))
@@ -13,6 +14,7 @@ function withLogos(season) {
   return season
 }
 await attachReports(data.seasons)
+await attachPeriods(data.seasons[0])
 const portraits = JSON.parse(await readFile('data/portraits.json','utf8'))
 // The browser uses classic scripts. Load the same compiled model here for every data refresh.
 const model = await readFile('out-tsc/simulation.js','utf8')
@@ -61,7 +63,7 @@ for(const file of (await readdir('data/archive')).sort()){
   pack+=block+'"'
   catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(teams.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
-const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','archive','card-data','card-draw','card-series','card-portrait','card-publication','card-info','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','archive','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
 const clubJS=[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n')
 await writeFile('dist/club.js',clubJS)
 for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)

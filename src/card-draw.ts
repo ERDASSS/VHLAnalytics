@@ -216,6 +216,7 @@ async function makeCard(mode:CardMode,design:CardDesign,s:Season,scale=2){
   let targets:CardTarget[]=[]
   if(series)targets=drawClubSeries(c,mode,design,logos)
   else if(mode==='stats')targets=drawStats(c,design,logos,photo)
+  else if(mode==='periods')targets=drawPeriods(c,design,logos)
   else if(mode==='info')targets=drawInfo(c,design,logos,photo)
   else targets=publication(c,design,logos,photo).targets
   return {surface,missing,targets}

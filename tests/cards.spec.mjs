@@ -170,8 +170,8 @@ test('Поздравления и объявления, выбор игрока,
   await expect(field(page,'title')).toHaveValue('Поздравляем команду!')
 })
 
-test('В редакторе осталось пять разделов, старые ссылки открывают серию того же клуба',async({page})=>{
-  const labels=['Домашняя серия','Выездная серия','Статистика','Афиша','Информация']
+test('В редакторе шесть разделов, старые ссылки открывают серию того же клуба',async({page})=>{
+  const labels=['Домашняя серия','Выездная серия','Статистика','По периодам','Афиша','Информация']
   for(const old of ['players/23300/focus','transfers/coach','transfers/example/duet']){
     await page.goto(url(path(old)))
     await ready(page)

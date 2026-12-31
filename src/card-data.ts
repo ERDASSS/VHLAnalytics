@@ -1,4 +1,4 @@
-const cardModes={home:'Домашняя серия',away:'Выездная серия',stats:'Статистика',poster:'Афиша',info:'Информация'}
+const cardModes={home:'Домашняя серия',away:'Выездная серия',stats:'Статистика',periods:'По периодам',poster:'Афиша',info:'Информация'}
 type CardMode=keyof typeof cardModes
 const cardThemes={ice:'Лёд',aurora:'Сияние',pulse:'Импульс'}
 type CardTheme=keyof typeof cardThemes
@@ -14,6 +14,8 @@ type CardDesign={
   club:string
   theme:CardTheme
   info?:InfoTemplate
+  period?:string
+  splits?:string[]
   words:Record<string,string>
   boxes:CardBox[]
   chance:number|null
@@ -35,6 +37,7 @@ function cardGroups(s:Season,t:Team,mode:CardMode):CardGroup[] {
   const groups:Meeting[][]=[]
   const series=cardIsSeries(mode)
   for(const m of cardGames(s,t)){
+    if(mode==='periods'&&(!m.game||'technical' in m&&m.technical))continue
     const last=groups.at(-1)?.at(-1)
     // Keep already played games in a running series. Split long breaks even
     // when the next fixture is at the same rink (e.g. over New Year).
@@ -83,6 +86,7 @@ function cardDefaults(s:Season,t:Team,mode:CardMode,group:CardGroup,offset:numbe
     return design
   }
   const m=group.games[0]
+  if(mode==='periods')return periodDefaults(design,s,m,'a' in m?m.periods:undefined)
   const [home,away]=[m.home,m.away].map(name=>s.teams.find(a=>a.name===name)!)
   const city=home.name==='Югра'?'Арена Югра':home.city||home.name
   Object.assign(words,{

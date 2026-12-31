@@ -259,7 +259,7 @@ function drawHistory(t:Team) {
 }
 
 const upcoming = (t:Team) => season.upcoming.filter(m=>m.home===t.name||m.away===t.name)
-function gameLine(t:Team,m:Game|Fixture,short=false) {
+function gameLine(t:Team,m:Game|Fixture,short=false,showPeriods=false) {
   const home = t.name===m.home
   const rival = season.teams.find(o=>o.name===(home?m.away:m.home))!
   const played = 'a' in m
@@ -271,7 +271,8 @@ function gameLine(t:Team,m:Game|Fixture,short=false) {
   return `<div class="match-line ${band}" ${band?`title="Соперник · ${rival.all.rank}-е место"`:''}><small>${h(short?m.day.slice(0,6):m.day)}</small>
     <a href="${clubHref(rival)}">${logo(rival)}${h(rival.name)}</a><small>${home?'Дома':'Выезд'}</small>
     ${m.game ? externalLink(url,score+icon('external')):score}
-    ${played?'':`<a class="preview-link" href="${clubHref(t,'games')}/${fixtureKey(t,m)}"
+    ${played?(showPeriods&&m.game&&!m.technical?`<a class="preview-link" href="${cardsHref(t,'periods',m.game)}"
+      aria-label="Статистика по периодам · ${h(rival.name)} · ${h(m.day)}">По периодам →</a>`:''):`<a class="preview-link" href="${clubHref(t,'games')}/${fixtureKey(t,m)}"
       aria-label="Превью матча с командой «${h(rival.name)}» · ${h(m.day)}">Превью →</a>`}</div>`
 }
 function gamesPage(t:Team,root:HTMLElement) {
@@ -288,7 +289,7 @@ function gamesPage(t:Team,root:HTMLElement) {
   function refresh() {
     const filter = (m:Fixture|Game) => !where.selectedIndex || (m.home===t.name)===(where.selectedIndex===1)
     const group = (title:string,rows:(Fixture|Game)[]) => rows.length ?
-      `<h3>${title} · ${rows.length}</h3>${rows.map(m=>gameLine(t,m)).join('')}` : ''
+      `<h3>${title} · ${rows.length}</h3>${rows.map(m=>gameLine(t,m,false,true)).join('')}` : ''
     const next=future.filter(filter)
     el('#matches').innerHTML = (when.selectedIndex!==1&&next.length?scheduleLegend()+group('Предстоящие',next):'')+
       (when.selectedIndex!==2?group('Результаты',played.filter(filter)):'') || '<p>Матчей по этим условиям нет.</p>'

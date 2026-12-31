@@ -26,7 +26,9 @@ async function checkCardCalendar(){
   }catch{ /* Keep the last confirmed snapshot on a network failure. */ }
 }
 setInterval(checkCardCalendar,5*60*1000)
+let periodTimer=0
 function cardsPage(root:HTMLElement,code='',kind='',id=''){
+  window.clearTimeout(periodTimer)
   const s=season
   const team=s.teams.find(t=>t.code===code)??s.teams.find(t=>t.name==='Югра')??s.teams[0]
   const mode:CardMode=Object.hasOwn(cardModes,kind)?kind as CardMode:'home'
@@ -35,10 +37,12 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     history.replaceState(null,'',cardsHref(team,mode,'',s))
   }
   const series=cardIsSeries(mode)
+  const periods=mode==='periods'
   const info=mode==='info'?infoKind(id):undefined
   const groups:CardGroup[]=info?infoGroups(s,team,info):cardGroups(s,team,mode)
   const requested=id===info?groups[0]:groups.find(g=>g.id===id||(!info&&calendarKey(team,g.games[0])===id))
-  const group=requested??groups[0]
+  const started=periods&&groups.find(g=>!g.past&&periodStart(s,g.games[0])<=Date.now())
+  const group=requested||(periods&&(started||groups.find(g=>g.past)))||groups[0]
   const sorted=[...s.teams].sort((a,b)=>a.name.localeCompare(b.name,'ru'))
   const option=(value:string,text:string,chosen:boolean)=>`<option value="${escapeHtml(value)}" ${chosen?'selected':''}>${h(text)}</option>`
   const groupList=(past:boolean)=>{
@@ -47,6 +51,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   }
   let offset=read('card-zone')==='0'?0:2
   function otherModeId(key:string){
+    if(key==='periods'&&!info&&!series&&group?.past)return group.id
     if(key==='info'&&(mode==='stats'||mode==='poster')&&group)return 'reschedule-'+group.id
     if(['stats','poster'].includes(key)){
       if(info==='reschedule')return group?.id.slice('reschedule-'.length)
@@ -61,17 +66,23 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     <div class="panel studio-bar">
       <div class="studio-modes">${Object.entries(cardModes).map(([key,title],i)=>
         `<a href="${cardsHref(team,key,otherModeId(key))}" ${key===mode?'aria-current="page"':''}>
-          ${icon(['shield','external','chart','picture','info'][i])}${title}</a>`).join('')}</div>
+          ${icon(['shield','external','chart','clock','picture','info'][i])}${title}</a>`).join('')}</div>
       <div class="studio-pickers ${info?'with-info':''} ${info==='notice'?'notice-only':''}">
         <label>Клуб<select id="card-club">${sorted.map(t=>option(t.code,t.name,t===team)).join('')}</select></label>
         ${info?`<label>Шаблон<select id="info-template">${Object.entries(infoTemplates).map(([k,v])=>option(k,v,k===info)).join('')}</select></label>
           ${info==='notice'?'':`<label>${info==='reschedule'?'Матч':'Игрок клуба'}<select id="card-event" ${!group?'disabled':''}>
             ${info==='reschedule'?groupList(false)+groupList(true):groups.map(g=>option(g.id,g.label,g===group)).join('')}
           </select></label>`}`:`
-        <label>${series?'Серия':'Матч'}<select id="card-event" ${!group?'disabled':''}>${groupList(false)+groupList(true)}</select></label>
-        <label>Время<select id="card-zone">${option('2','ЕКБ · МСК +2',!!offset)+option('0','Москва',!offset)}</select></label>`}
+        <label>${series?'Серия':'Матч'}<select id="card-event" ${!group?'disabled':''}>${periods?groupList(true)+groupList(false):groupList(false)+groupList(true)}</select></label>
+        ${periods?'<label>Период<select id="card-period"></select></label>':
+          `<label>Время<select id="card-zone">${option('2','ЕКБ · МСК +2',!!offset)+option('0','Москва',!offset)}</select></label>`}`}
         <button id="card-save" ${group?'':'hidden'} disabled>${icon('download')}Скачать PNG</button>
       </div>
+      ${periods&&group?`<div class="period-feed">
+        <span id="period-status" role="status"></span>
+        ${externalLink(periodLink(group.id),'Трансляция ВХЛ '+icon('external'))}
+        <button id="period-refresh" type="button">${icon('reset')}Обновить</button>
+      </div>`:''}
     </div>
     ${!group?'<div class="panel box">В календаре клуба нет таких игр. Выберите другой клуб или сезон.</div>':
     `<div class="studio-grid">
@@ -116,6 +127,23 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   catch{design=structuredClone(base)}
   const directTheme=publicationTheme(location.hash.split('/')[5])
   if(!series&&directTheme)design.theme=directTheme
+  const periodPicker=el<HTMLSelectElement>('#card-period')
+  const game=group.games[0]
+  let report=periods&&'a' in game?game.periods:undefined
+  function choosePeriod(value:string){
+    const options=['all',...base.splits!]
+    base.period=design.period=options.includes(value)?value:'all'
+    periodPicker.innerHTML=options.map(k=>option(k,periodNames[k],k===design.period)).join('')
+  }
+  if(periods){
+    choosePeriod(location.hash.split('/')[6])
+    periodPicker.onchange=()=>{
+      choosePeriod(periodPicker.value)
+      undo.length=redo.length=0
+      renderFields()
+      update(false)
+    }
+  }
   const canvas=el<HTMLCanvasElement>('#card-canvas')
   const saveButton=el<HTMLButtonElement>('#card-save')
   const status=el('#card-status'),alert=el('#card-alert')
@@ -150,7 +178,9 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     redo.length=0
   }
   function update(save=true){
-    if(!series&&directTheme&&save)
+    if(periods)
+      history.replaceState(null,'',cardsHref(team,mode,group.id,s)+'/'+design.theme+'/'+design.period)
+    else if(!series&&directTheme&&save)
       history.replaceState(null,'',cardsHref(team,mode,group.id,s)+'/'+design.theme)
     const patch=cardChanges(base,design,calendar)
     const edited=Object.keys(patch).length>0
@@ -175,10 +205,10 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
       el('#card-size').textContent='PNG · '+canvas.width+' × '+canvas.height
       const warnings=[]
       if(missing.length)warnings.push('Не удалось загрузить изображения ('+missing.join(', ')+').')
-      if(!info&&snapshot.boxes.some(b=>!b.time||b.time==='—'))warnings.push('Время начала не указано. Его можно вписать вручную.')
+      if(!info&&!periods&&snapshot.boxes.some(b=>!b.time||b.time==='—'))warnings.push('Время начала не указано. Его можно вписать вручную.')
       if(id&&!requested)warnings.push(info&&info!=='reschedule'?'Игрок не найден. Открыт общий шаблон.':'Событие отсутствует в календаре. Выбрано ближайшее доступное.')
       alert.textContent=warnings.join(' ')
-      saveButton.disabled=false
+      saveButton.disabled=periods&&!report&&!!el<HTMLButtonElement>('#period-refresh')?.disabled
     }).catch(()=>{
       if(current()&&version===revision)alert.textContent='Не удалось собрать изображение. Проверьте файлы сайта и обновите страницу.'
     })
@@ -257,6 +287,25 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     return section('text','Текст и команды',labels,true)+section('odds','Вероятность победы',prediction,true)+
       section('stats','Сравнение команд',rows)+section('form','Последние матчи',form)+photo
   }
+  function renderPeriods(){
+    const key=design.period!,all=key==='all'
+    const title=all?'title':'title'+key
+    const header=pair(input(title,'Заголовок'),input('subtitle','Подзаголовок'))+
+      pair(input('home','Хозяева'),input('away','Гости'))+
+      (all?pair(input('date','Дата',0),input('extra','Пометка к счёту')):input('date','Дата',0))
+    const sectionStats=(part:string)=>{
+      const shootout=part==='all'&&design.words.homeShootout!==undefined
+      const rows=periodMetrics.map((_,i)=>`<div class="edit-line">${input('home'+part+i,'Хозяева')+
+        input('stat'+i,'Показатель')+input('away'+part+i,'Гости')}</div>`).join('')
+      return section('period-'+part,periodNames[part],
+        (all?input('label'+part,'Подпись столбца'):'')+
+        (shootout?pair(input('homeShootout','Счёт с буллитами · хозяева'),input('awayShootout','Гости')):'')+rows,
+        key===part)
+    }
+    return section('text','Текст и команды',header,true)+
+      (all?['all',...design.splits!]:[key]).map(sectionStats).join('')+
+      section('signatures','Подписи',pair(input('brand','Подпись'),input('competition','Турнир'))+input('note','Пояснение'))
+  }
   function renderInfo(){
     const w=design.words
     const move=info==='reschedule'
@@ -284,8 +333,10 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   function renderFields(){
     const opened=[...fields.querySelectorAll('details[open]')].map(d=>d.id)
     const initial=!fields.childElementCount
-    fields.innerHTML=info?renderInfo():series?renderSeries():renderMatch()
-    if(!initial)fields.querySelectorAll('details').forEach(d=>d.open=opened.includes(d.id))
+    const changedPeriod=periods&&fields.dataset.period!==design.period
+    fields.innerHTML=info?renderInfo():series?renderSeries():periods?renderPeriods():renderMatch()
+    if(periods)fields.dataset.period=design.period
+    if(!initial&&!changedPeriod)fields.querySelectorAll('details').forEach(d=>d.open=opened.includes(d.id))
     lastField=undefined
   }
   function redraw(){renderFields();update()}
@@ -450,7 +501,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   }
   saveButton.onclick=()=>{
     const parts=info?[team.name,infoTemplates[info],design.words.subject||design.words.beforeDate,cardThemes[design.theme]]:
-      [team.name,cardModes[mode],design.boxes[0].date,series?'':cardThemes[design.theme],
+      [team.name,periods?periodNames[design.period!]:cardModes[mode],design.boxes[0].date,series?'':cardThemes[design.theme],
        series?'':design.boxes[0].away===team.name?design.boxes[0].home:design.boxes[0].away]
     const name=parts
       .filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]/g,'-').slice(0,115)
@@ -465,4 +516,60 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   }
   renderFields()
   update(false)
+  if(periods){
+    const refresh=el<HTMLButtonElement>('#period-refresh'),message=el('#period-status')
+    const beforeStart=()=>!group.past&&periodStart(s,game)>Date.now()
+    const feedState=()=>{
+      if(!report)return beforeStart()?'Статистика появится после первого периода.':
+        'ВХЛ ещё не опубликовала сводку. Недостающие значения можно вписать.'
+      const count=Object.keys(report.rows).filter(k=>k!=='all').length
+      return report.final?'Данные из трансляции ВХЛ · матч завершён':
+        'ВХЛ · завершено периодов: '+count+' · проверяем каждую минуту'
+    }
+    function schedule(){
+      if(group.past||report?.final||!current())return
+      window.clearTimeout(periodTimer)
+      periodTimer=window.setTimeout(()=>{
+        if(!current())return
+        if(document.hidden||beforeStart())schedule()
+        else void loadReport()
+      },60000)
+    }
+    async function loadReport(){
+      if(refresh.disabled||!current())return
+      refresh.disabled=true
+      message.textContent='Загружаем статистику ВХЛ…'
+      try{
+        const next=await requestPeriods(game)
+        if(!current())return
+        if(next&&JSON.stringify(next)!==JSON.stringify(report)){
+          const previous=cardChanges(base,design,calendar)
+          const view=design.period!,theme=design.theme
+          const active=fields.contains(document.activeElement)?(document.activeElement as HTMLInputElement):undefined
+          report=next
+          if('a' in game&&next.final)game.periods=next
+          base=periodDefaults({...base,words:{brand:base.words.brand}},s,game,next)
+          design=applyCardChanges(base,previous,calendar)
+          design.theme=theme
+          choosePeriod(view)
+          undo.length=redo.length=0
+          renderFields()
+          update(false)
+          if(active?.dataset.key)focusKey(active.dataset.key)
+        }
+        message.textContent=feedState()
+      }catch{
+        if(current())message.textContent=report?'Нет связи с ВХЛ. Показаны сохранённые данные.':
+          'Не удалось получить сводку ВХЛ. Повторите запрос или заполните поля вручную.'
+      }finally{
+        refresh.disabled=false
+        if(current()&&!report&&canvas.width===1600)saveButton.disabled=false
+        schedule()
+      }
+    }
+    message.textContent=feedState()
+    refresh.onclick=()=>void loadReport()
+    if(!report&&!beforeStart())void loadReport()
+    else schedule()
+  }
 }

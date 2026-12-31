@@ -26,7 +26,7 @@ if(cards){
   const {updated}=JSON.parse(await readFile('dist/league.json','utf8'))
   if(manifest.updated!==updated)throw Error('Обновите карточки перед публикацией')
   for(const {file} of manifest.cards){
-    if(!/^(?:home|away|(?:stats|poster)(?:-aurora|-pulse)?)\.png$/.test(file))throw Error('Неверное имя карточки')
+    if(!/^(?:home|away|periods(?:-[123]|-ot)?|(?:stats|poster)(?:-aurora|-pulse)?)\.png$/.test(file))throw Error('Неверное имя карточки')
     cardFiles.push(['cards/'+file,'image/png'])
   }
   cardFiles.push(['cards/index.json','application/json; charset=utf-8'])

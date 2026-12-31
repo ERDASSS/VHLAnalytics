@@ -7,7 +7,7 @@ function publication(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageE
   const ice=theme==='ice',night=theme==='aurora',pulse=theme==='pulse'
   const white='#fbfeff'
   const ink=ice?navy:white,accent=ice?green:iceMint,muted=ice?gray:colors.pale
-  const height=stats&&!design.showForm?800:1000
+  const height=stats&&!design.showForm&&!design.period?800:1000
   const targets:CardTarget[]=[]
   const hit=(key:string,x:number,y:number,width:number,h:number)=>targets.push({key,x,y,width,height:h})
   function rect(x:number,y:number,width:number,h:number,color:string|CanvasGradient,radius=0){

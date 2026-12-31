@@ -38,6 +38,8 @@ jobs:
           restore-keys: vhl-reports-v1-
       - run: npm run update
       - run: npm test
+        env:
+          VHL_PERIODS: '1'
       - name: Подготовить ближайшие карточки «Югры»
         run: node scripts/cards.mjs
       - uses: actions/cache/save@v4

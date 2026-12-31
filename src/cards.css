@@ -13,6 +13,11 @@
 .studio select,.studio input:not([type=range],[type=file],[type=checkbox]){background:var(--surface);color:var(--ink);border:1px solid var(--input);border-radius:8px;padding:0 10px;width:100%;min-width:0;min-height:39px;font-size:13px;font-weight:530;outline-offset:0;text-overflow:ellipsis}
 .studio select{padding-right:3px}
 .studio-pickers select{min-height:42px;font-size:14px}
+.period-feed{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0;font-size:13px;color:var(--sub)}
+.period-feed span{flex:1;min-width:200px}
+.period-feed a,.period-feed button{display:inline-flex;gap:6px;align-items:center;color:var(--green);font-weight:640;font-size:13px}
+.period-feed svg{width:15px;height:15px}
+.period-feed button:disabled{opacity:.55}
 .studio textarea{width:100%;min-width:0;resize:vertical;min-height:88px;font:500 14px/1.48 Inter,Arial,sans-serif;background:var(--surface);color:var(--ink);border:1px solid var(--input);border-radius:8px;padding:10px}
 .studio input:focus,.studio select:focus,.studio textarea:focus{outline:2px solid #21b88057;border-color:var(--green)}
 @media(min-width:761px){
@@ -127,7 +132,9 @@
 }
 @media(max-width:760px){
   .studio-modes{gap:4px}
-  .studio-modes a:last-child{grid-column:1/-1}
+  .period-feed{gap:9px 16px}
+  .period-feed span{flex-basis:100%}
+  .period-feed a,.period-feed button{font-size:12px}
   .studio-pickers.with-info label:nth-child(2){grid-column:2;grid-row:1}
   .studio-pickers.with-info label:nth-child(3){grid-column:1/-1;grid-row:2}
   .player-crop{grid-template-columns:1fr}

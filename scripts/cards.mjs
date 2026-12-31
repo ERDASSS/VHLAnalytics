@@ -9,29 +9,40 @@ const team=season.teams.find(t=>t.name==='Югра')
 const output='dist/cards/'
 await mkdir(output,{recursive:true})
 const manifest={updated,season:season.id,club:team?.code,cards:[]}
-if(team&&season.upcoming.some(m=>m.home===team.name||m.away===team.name)){
+if(team){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
   try{
     const page=await browser.newPage()
     await page.route(/^https?:/,route=>route.abort())
     await page.goto(pathToFileURL('dist/index.html').href)
     await page.waitForSelector('#listing tbody tr')
-    for(const mode of ['home','away','stats','poster']){
-      const themes=['home','away'].includes(mode)?['ticket']:await page.evaluate(()=>Object.keys(cardThemes))
-      for(const theme of themes){
-        const record=await page.evaluate(async({code,mode,theme})=>{
+    for(const mode of ['home','away','stats','poster','periods']){
+      const periods=mode==='periods'
+      const variants=periods?['all','1','2','3','ot']:['home','away'].includes(mode)?['ticket']:await page.evaluate(()=>Object.keys(cardThemes))
+      for(const variant of variants){
+        const record=await page.evaluate(async({code,mode,variant})=>{
           const team=season.teams.find(t=>t.code===code)
-          const group=cardGroups(season,team,mode).find(g=>!g.past)
+          const periods=mode==='periods'
+          const group=cardGroups(season,team,mode).find(g=>g.past===periods)
           if(!group)return null
           const design=cardDefaults(season,team,mode,group,2)
-          if(!cardIsSeries(mode))design.theme=theme
+          let label=group.label,editor=cardsHref(team,mode,group.id)
+          if(periods){
+            const report=group.games[0].periods
+            if(!report?.final||!report.rows[variant])return null
+            design.period=variant
+            label+=' · '+periodNames[variant]
+            editor+='/ice/'+variant
+          }else if(!cardIsSeries(mode)){
+            design.theme=variant
+            editor+='/'+variant
+          }
           const {surface,missing}=await makeCard(mode,design,season)
-          return {event:group.id,label:group.label,editor:cardsHref(team,mode,group.id)+(cardIsSeries(mode)?'':'/'+theme),
-            missing,png:surface.toDataURL('image/png').split(',')[1]}
-        },{code:team.code,mode,theme})
+          return {event:group.id,label,editor,missing,png:surface.toDataURL('image/png').split(',')[1]}
+        },{code:team.code,mode,variant})
         if(!record)continue
         const {png,...info}=record
-        const file=mode+(theme!==themes[0]?'-'+theme:'')+'.png'
+        const file=mode+(variant!==variants[0]?'-'+variant:'')+'.png'
         const bytes=Buffer.from(png,'base64')
         if(bytes.toString('hex',0,8)!=='89504e470d0a1a0a')throw Error('PNG: '+file)
         await writeFile(output+file,bytes)
