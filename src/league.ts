@@ -4,6 +4,7 @@ type MapMode = {name:string, x:MapAxis, y:MapAxis, note:string}
 function powerMapModes(s:Season):MapMode[] {
   const shotSum=(team:Team,index:number)=>team.players.reduce((sum,p)=>
     sum+(p.role?Number(p.stats?.[index]??0):0),0)
+  const post=!!s.playoffs?.matches.length
   return [
     {name:'Атака и оборона',
       x:{label:'Заброшено за матч',value:t=>t.all.gf/t.all.games},
@@ -26,12 +27,18 @@ function powerMapModes(s:Season):MapMode[] {
       y:{label:'Свой штраф',value:t=>t.all.penalty/t.all.games,lower:true},
       note:'Штрафные минуты в среднем за матч. Выше — меньше своего штрафа, правее — больше штрафа у соперников.'},
     {name:'Текущая форма',
-      x:{label:'Очки за сезон',value:t=>metrics(t,'all').efficiency,percent:true},
+      x:post?{label:'Победы в регулярке',value:t=>metrics(t,'all').winRate,percent:true}:
+        {label:'Очки за сезон',value:t=>metrics(t,'all').efficiency,percent:true},
       y:{label:'За 10 последних игр',value:t=>{
+        if(post){
+          const last=allGames(s).filter(g=>g.home===t.name||g.away===t.name).slice(0,10)
+          return last.length===10?10*last.filter(g=>won(t,g)).length:NaN
+        }
         const log=clubProgress(s,t.name)
         return log.length<10?NaN:10/maximum(t)*(log.at(-1)!.points-(log.at(-11)?.points??0))
       },percent:true},
-      note:'Процент набранных очков за сезон и за 10 последних матчей. На карте только клубы с 10 играми и более.'}
+      note:post?'Доля побед в регулярном чемпионате и за 10 последних игр, включая плей-офф.':
+        'Процент набранных очков за сезон и за 10 последних матчей. На карте только клубы с 10 играми и более.'}
   ]
 }
 
@@ -229,7 +236,7 @@ function meetingResult(m:Meeting) {
 
 function meetingMatrix(teams:Team[],initial:number) {
   const fixtures=new Map<string,Meeting[]>()
-  for(const game of [...season.matches,...season.upcoming]){
+  for(const game of [...allGames(season),...season.upcoming,...(season.playoffs?.upcoming??[])]){
     const key=game.home+'|'+game.away
     if(!fixtures.has(key))fixtures.set(key,[])
     fixtures.get(key)!.push(game)
@@ -242,9 +249,10 @@ function meetingMatrix(teams:Team[],initial:number) {
   const score=(m:Meeting)=>'a' in m?finalScore(m):'·'
   const label=(m:Meeting)=>'a' in m?result(m).trim():`${m.day} · ${m.home} — ${m.away} · Предстоит`
   const grid=el('#matrix')
+  grid.classList.toggle('has-playoffs',!!season.playoffs?.matches.length)
   grid.style.setProperty('--clubs',String(teams.length))
   const pick=el<HTMLSelectElement>('#matrix-club')
-  grid.innerHTML=`<div class="matrix-help"><small>Строка — хозяева, столбец — гости. Цвет показывает результат хозяев. Выберите счёт, чтобы закрепить пару.${[...fixtures.values()].some(list=>list.length>1)?' Звёздочкой отмечены пары с несколькими играми на одной площадке. Показан последний счёт.':''}</small>
+  grid.innerHTML=`<div class="matrix-help"><small>Регулярный чемпионат и плей-офф. Строка — хозяева, столбец — гости. Цвет показывает результат хозяев. Выберите счёт, чтобы закрепить пару.${[...fixtures.values()].some(list=>list.length>1)?' Звёздочкой отмечены пары с несколькими играми на одной площадке. Показан последний счёт.':''}</small>
     <div class="matrix-legend">${Object.entries(categories).map(([cls,text])=>`<span><i class="${cls}"></i>${text}</span>`).join('')}</div></div>
     <div id="meetings-detail" aria-live="polite"></div>
     <div class="matrix-scroll"><table aria-label="Матрица личных встреч"><thead><tr>
@@ -282,21 +290,22 @@ function meetingMatrix(teams:Team[],initial:number) {
     table.rows[i+1].classList.add('matrix-row')
     const match=(m:Meeting)=>{
       const played='a' in m
-      const url=played?`https://vhlru.ru/report/${season.id}/?idgame=${m.game}`:`https://online.vhlru.ru/online/${m.game}.html`
+      const url=played?reportHref(season,m):`https://online.vhlru.ru/online/${m.game}.html`
       const value=played?score(m)+' '+h(m.extra):h(m.time||(m.game?'Онлайн':'Предстоит'))
-      const line=`<small>${h(m.day)}</small><span>${h(m.home)} <b>${value}</b> ${h(m.away)}</span>${m.game?icon('external'):''}`
+      const line=`<small>${h(m.day)}${m.round?` · ${stageLabel(m)}`:''}</small><span>${h(m.home)} <b>${value}</b> ${h(m.away)}</span>${m.game?icon('external'):''}`
       const info=m.game?externalLink(url,line,'matrix-game'):`<div class="matrix-game">${line}</div>`
-      return played?info:`<div>${info}<a class="preview-link" href="${clubHref(teams[i],'games')}/${fixtureKey(teams[i],m)}">Превью →</a></div>`
+      return played||m.round?info:`<div>${info}<a class="preview-link" href="${clubHref(teams[i],'games')}/${fixtureKey(teams[i],m)}">Превью →</a></div>`
     }
     const series=seriesHref({s:season,t:teams[i]},{s:season,t:teams[j]})
-    detail.innerHTML=`<div>${[...get(i,j),...get(j,i)].map(match).join('')}
+    const meetings=[...get(i,j),...get(j,i)].sort((a,b)=>fixtureDay(season,b)-fixtureDay(season,a))
+    detail.innerHTML=`<div>${meetings.map(match).join('')}
       <a class="series-link" href="${series}">Вся история встреч</a></div>
       <button class="map-jump" ${pinned?'':'hidden'}>Открепить</button>`
     detail.querySelector('button')!.onclick=()=>{pinned=false;show(i,j)}
   }
   function findClub(jump:boolean) {
     const i=+pick.value
-    const recent=season.matches.find(m=>m.home===teams[i].name)??season.upcoming.find(m=>m.home===teams[i].name)
+    const recent=allGames(season).find(m=>m.home===teams[i].name)??season.upcoming.find(m=>m.home===teams[i].name)
     if(!recent) return
     const j=teams.findIndex(t=>t.name===recent.away)
     pinned=false

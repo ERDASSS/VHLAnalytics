@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
+import {playoffData} from './match-data.mjs'
 const {seasons}=JSON.parse(await readFile('data/league.json','utf8'))
 const [current,archive]=seasons
 const url=s=>new URL(`../dist/index.html#analytics/${s.id}`,import.meta.url).href
@@ -50,12 +51,17 @@ test('Матрица совпадает с календарями обоих с�
   for(const [i,s] of seasons.entries()) {
     if(i)await page.locator('#season').selectOption(String(i))
     await expect(page).toHaveURL(url(s))
-    const games=[...s.matches,...s.upcoming]
+    const po=await playoffData(s)
+    const fixtures=[...po.matches,...s.matches,...s.upcoming,...po.upcoming]
+    const games=[...new Set(fixtures.map(m=>m.home+'|'+m.away))].map(pair=>{
+      const list=fixtures.filter(m=>m.home+'|'+m.away===pair)
+      return {...list[0],more:list.length>1?'*':''}
+    })
     const buttons=page.locator('#matrix [data-home]')
     await expect(buttons).toHaveCount(games.length)
     const actual=await buttons.evaluateAll(nodes=>nodes.map(b=>[+b.dataset.home,+b.dataset.away,b.textContent,b.classList[0]]))
     const index=name=>s.teams.findIndex(t=>t.name===name)
-    const expected=games.map(m=>[index(m.home),index(m.away),m.a==null?'·':m.a+':'+m.b,
+    const expected=games.map(m=>[index(m.home),index(m.away),(m.a==null?'·':m.a+':'+m.b)+m.more,
       m.a==null?'future':(m.extra?'extra':'regular')+(m.a>m.b?'-win':'-loss')])
     expect(actual.sort()).toEqual(expected.sort())
   }
@@ -74,7 +80,7 @@ test('Выбор пары, оба протокола, стрелки и снят
   await cell.click()
   for(const [i,home] of [a,b].entries()) {
     const m=archive.matches.find(m=>m.home===home.name&&m.away===[b,a][i].name)
-    const link=page.locator('.matrix-game').nth(i)
+    const link=page.locator(`.matrix-game[href$="idgame=${m.game}"]`)
     await expect(link).toContainText(m.day)
     await expect(link).toHaveAttribute('href',`https://vhlru.ru/report/${archive.id}/?idgame=${m.game}`)
   }

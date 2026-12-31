@@ -2,10 +2,12 @@ import {test,expect} from '@playwright/test'
 import {readFile,readdir} from 'node:fs/promises'
 import {validGoals} from '../scripts/reports.mjs'
 
+import {combinedGames} from './match-data.mjs'
 const read=async file=>JSON.parse(await readFile(file,'utf8'))
 const {seasons}=await read('data/league.json')
 const past=await Promise.all((await readdir('data/archive')).map(file=>read('data/archive/'+file)))
 const all=[...seasons,...past]
+const fullCalendar=await combinedGames(all)
 const archiveLogos=await read('data/archive-logos.json')
 const oldest=past.find(s=>s.id==='189')
 const club=seasons[0].teams.find(t=>t.name==='Югра')
@@ -133,7 +135,7 @@ test('История ВХЛ открывается из шапки и имеет
 })
 
 test('Сводная таблица, рекорды, история и все игры пары',async({page})=>{
-  const games=all.flatMap(s=>s.matches.filter(g=>[g.home,g.away].includes(club.name)&&[g.home,g.away].includes(rival.name)))
+  const games=fullCalendar.filter(g=>[g.home,g.away].includes(club.name)&&[g.home,g.away].includes(rival.name))
   await page.goto(url('history'))
   await expect(page.locator('#all-time')).toBeVisible()
   await page.locator('#archive-search').fill('Журиков')
@@ -170,7 +172,7 @@ test('Полоски личных встреч учитывают порядок
     }
   }
   await page.goto(url('history/'+base+'/'+pair))
-  const games=all.flatMap(s=>s.matches).filter(g=>[g.home,g.away].every(n=>n===club.name||n===rival.name))
+  const games=fullCalendar.filter(g=>[g.home,g.away].every(n=>n===club.name||n===rival.name))
   const totals=[club,rival].map(t=>{
     const wins=games.filter(g=>(g.technical??(g.a>g.b?g.home:g.away))===t.name)
     return [wins.length,games.reduce((sum,g)=>sum+(g.home===t.name?g.a:g.b),0),

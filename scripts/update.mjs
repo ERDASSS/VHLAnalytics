@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { collectPlayers, news } from './club-data.mjs'
 import { positions } from './positions.mjs'
+import { collectPlayoffs, playoffId } from './playoffs.mjs'
 import { collectReports } from './reports.mjs'
 
 const source = 'https://vhlru.ru'
@@ -160,6 +161,16 @@ const seasons = []
 for (const item of regular) {
   const archive = seasons.length && !process.argv.includes('--all') && cached?.seasons[1]?.id === item.id && cached.seasons[1].days
   seasons.push(archive ? cached.seasons[1] : await season(item, directoryByName, !seasons.length))
+}
+// Closed editions are attached from data/playoffs at build time. Refresh the
+// current edition as soon as the league publishes its separate tournament ID.
+for (const s of seasons) {
+  const id=playoffId($,s.label)
+  if(!id)continue
+  if(s!==seasons[0] && (s.playoffs?.champion || await readFile('data/playoffs/'+s.id+'.json').catch(e=>{
+    if(e.code!=='ENOENT')throw e
+  })))continue
+  s.playoffs=await collectPlayoffs(async path=>{await delay(260);return get(path)},id,s)
 }
 await collectReports(seasons,process.argv.includes('--all'))
 const namesInLeague = new Set(seasons.flatMap(s=>s.teams.map(t=>t.name)))

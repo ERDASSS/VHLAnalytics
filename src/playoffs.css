@@ -1,0 +1,86 @@
+.stage-switch {display:inline-flex;align-items:center;padding:4px;gap:3px;border-radius:11px;background:var(--bg);font-size:13px;font-weight:650}
+.stage-switch a {display:block;padding:7px 13px;border-radius:8px;color:var(--sub)}
+.stage-switch a[aria-current],.stage-switch a:hover {color:var(--green);background:var(--surface);box-shadow:var(--shadow)}
+.intro .stage-switch {margin-top:14px;background:#02193352;border:1px solid #ffffff38}
+.intro .stage-switch a {color:white}
+.intro .stage-switch a[aria-current],.intro .stage-switch a:hover {color:#093e35;background:#edfdf6}
+.cup {display:inline-block;vertical-align:middle;background:center/contain no-repeat;flex:none;width:24px;height:31px}
+h1 .cup {margin-left:10px;height:1.15em;width:1em}
+.gold {--row:#fff2b6;--tint:#ffe890;--edge:#f0d261;--gold-ink:#714100}
+.dark .gold {--row:#493a15;--tint:#574619;--edge:#997a25;--gold-ink:#ffe291}
+table tr.gold td,.archive .analysis-table tr.gold td,.po-table tr.gold td {background:var(--row);border-color:var(--edge)}
+table tr.gold td:first-child {box-shadow:inset 4px 0 #e7af13}
+table tr.gold td.sorted,.archive tr.gold .archive-sort {background:var(--tint)}
+table tr.gold td.name a,table tr.gold td:first-child,table tr.gold td:first-child a,.archive tr.gold .archive-sort {color:var(--gold-ink);font-weight:760}
+.name .cup {margin-left:-7px}
+.gold .name span::after {display:none}
+#all-time .cup-group {display:inline-flex;align-items:center}
+#all-time .cup {width:21px;height:28px}
+.po-pair summary .series-bar {display:block}
+#club .po-pair:only-child summary {column-gap:22px}
+.po-link {margin-left:15px}
+.po-mark {display:block;font-size:10px;line-height:1.3;font-weight:650;color:var(--green);white-space:normal}
+.pair-meetings {margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.po-banner,.po-controls,.po-table td a,.po-game,.po-pair summary span:not(.series-bar) {display:flex;align-items:center;gap:12px}
+.po-banner {padding:18px 24px;border-radius:12px;background:var(--row,var(--soft));border:1px solid var(--edge,var(--line));color:var(--gold-ink,var(--ink))}
+.po-banner .logo {width:64px;height:64px}
+.po-banner small {color:inherit;font-weight:550}
+.po-banner h2 {margin:3px 0;font-size:24px;overflow-wrap:anywhere}
+.po-banner .cup {margin-left:auto;height:82px;width:62px}
+.po-controls {margin-top:16px;justify-content:space-between;flex-wrap:wrap}
+#po-content>.panel {margin-top:18px}
+.po-round h3 {margin:20px 0 10px;font-size:16px}
+.po-round>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+.po-round .po-pair:only-child {grid-column:1/-1}
+#club .po-pair {margin:0;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:11px;color:var(--ink);font-size:14px}
+#club .po-pair[open] {border-color:var(--input)}
+#club .po-pair summary {display:grid;gap:7px;grid-template-columns:1fr;padding:0;cursor:pointer;list-style:none}
+.po-pair summary::-webkit-details-marker {display:none}
+.po-pair summary span {gap:9px;color:var(--green);font-weight:550}
+.po-pair summary span+span:not(.series-bar) {color:var(--blue)}
+.po-pair summary .ahead {font-weight:800}
+.po-pair summary b {margin-left:auto;font-size:18px}
+.po-pair summary small {font-size:12px}
+.po-pair summary small:after {content:'＋';float:right}
+.po-pair[open] summary small:after {content:'−'}
+.po-pair .series-bar {height:6px}
+.po-pair .logo,.po-table .logo {width:30px;height:30px}
+.po-game {border-top:1px solid var(--line);margin-top:8px;padding-top:8px;justify-content:space-between;text-align:right;font-size:13px}
+.po-game small {white-space:nowrap;font-size:12px}
+.po-game b {white-space:nowrap}
+.po-table td a {font-weight:650}
+.po-table tr {cursor:auto}
+.po-table a:hover,.po-game:hover {color:var(--green)}
+.po-table+small {display:block;margin-top:12px}
+@media(min-width:761px){
+  #club .po-pair:only-child summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .po-pair:only-child summary span+span:not(.series-bar) {flex-direction:row-reverse}
+  .po-pair:only-child summary span+span b {margin-left:0;margin-right:auto}
+  .po-pair:only-child summary small {grid-column:1/-1}
+  .po-pair:only-child .po-game {justify-content:start;gap:22px}
+  .po-pair:only-child .po-game small {width:90px}
+}
+@media(max-width:760px){
+  .po-round>div {grid-template-columns:minmax(0,1fr)}
+  .stage-switch {font-size:12px}
+  .stage-switch a {padding:6px 9px}
+  .po-banner {padding:12px;gap:9px}
+  .po-banner .logo {width:44px;height:44px}
+  .po-banner .cup {width:38px;height:55px}
+  .po-banner h2 {font-size:18px}
+  .po-banner small {font-size:11px}
+  .po-controls .club-controls {max-width:100%;flex-wrap:wrap}
+  .po-controls select {max-width:100%}
+  .name .cup {width:18px;height:25px;margin-left:-4px}
+  .name:has(.cup) span {overflow-wrap:anywhere}
+  .po-link {margin-left:5px}
+  #all-time tr>:first-child,.po-table tr>:first-child {width:118px;min-width:118px;max-width:118px}
+  #all-time td:first-child a {flex-wrap:wrap;gap:4px;overflow-wrap:anywhere}
+  #all-time .cup-group {gap:2px}
+  #all-time .cup-group:has(.cup:nth-child(3)) {flex-basis:100%}
+  #all-time .cup {width:15px;height:20px}
+  .po-table td a {gap:4px;overflow-wrap:anywhere}
+  .po-table .cup {width:18px;height:23px}
+  #performances .cup {width:19px;height:25px}
+  .po-game {font-size:12px}
+}

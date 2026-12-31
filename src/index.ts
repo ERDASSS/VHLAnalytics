@@ -6,9 +6,9 @@ type Team = Record<Venue, Stats> & {
   power: Record<'pp'|'ppGoals'|'ppRate'|'ppLost'|'pk'|'pkLost'|'pkRate'|'pkGoals', number>
 }
 type Goal = [signedPeriod:number,seconds:number,kind:'eq'|'pp'|'sh'|'ps'|'other']
-type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, time?:string, goals?:Goal[], technical?:string, periods?:PeriodReport}
-type Fixture = Pick<Game,'day'|'home'|'away'|'game'> & {time:string}
-type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot,winPoints?:number}
+type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, time?:string, goals?:Goal[], technical?:string, periods?:PeriodReport, round?:number}
+type Fixture = Pick<Game,'day'|'home'|'away'|'game'|'round'> & {time:string}
+type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot,winPoints?:number,playoffs?:Playoffs}
 const maximum=(item:Season|Team)=>item.winPoints??2
 const winner=(g:Game)=>g.technical??(g.a>g.b?g.home:g.away)
 const earned=(item:Season|Team,name:string,g:Game)=>winner(g)===name?(g.extra?2:maximum(item)):g.extra?1:0
@@ -169,8 +169,8 @@ function matches(t: Team, v: Venue) {
 const won = (t: Team, m: Game) => winner(m)===t.name
 const result = (m: Game) => `${m.day} · ${m.home} ${finalScore(m)} ${m.extra} ${m.away}`
 function form(t: Team) {
-  return matches(t, venue).slice(0,5).reverse().map(m =>
-    `<span title="${h(result(m))}" class="${won(t,m)?'win':'loss'}">${won(t,m)?'В':'П'}</span>`).join('')
+  return recentGames(t, venue).slice(0,5).reverse().map(m =>
+    `<span title="${stageLabel(m)} · ${h(result(m))}" class="${won(t,m)?'win':'loss'}">${won(t,m)?'В':'П'}</span>`).join('')
 }
 function plural(n: number, one: string, few: string, many: string) {
   return n%100 >= 11 && n%100 <= 14 ? many : n%10 === 1 ? one : [2,3,4].includes(n%10) ? few : many
@@ -219,9 +219,9 @@ function table() {
     const fav = favorites.has(t.name)
     const name = h(t.name)
     const label = (fav ? 'Убрать из избранного' : 'В избранное') + ' · ' + name
-    return `<tr data-team="${index}"${t.name === 'Югра' ? ' class="yugra"' : ''}>
+    return `<tr data-team="${index}" class="${t.name==='Югра'?'yugra':''} ${champion(season,t)?'gold':''}">
       <td class="rank">${order==='points'?s.rank:row+1}</td>
-      <td class="name"><a href="#club/${season.id}/${t.code}">${logo(t)}<span>${name}</span></a></td>
+      <td class="name"><a href="#club/${season.id}/${t.code}">${logo(t)}<span>${name}</span>${cupFor(season,t)}</a></td>
       ${keys.map(key => `<td class="${key} ${key===order?'sorted':''} ${key==='diff'||key==='net' ? s[key]>0?'positive':s[key]<0?'negative':'':''}">${format(key,s[key])}</td>`).join('')}
       ${showForm?`<td><div class="form">${form(t)}</div></td>`:''}
       <td><button class="star" data-star="${index}" aria-pressed="${fav}" aria-label="${label}" title="${label}">${icon('star')}</button></td>
@@ -231,7 +231,7 @@ function table() {
   el('#empty').textContent = query.value.trim() ? 'Клуб не найден. Попробуйте другое название или город.' :
     'В этом сезоне нет избранных клубов. Нажмите на звезду рядом с клубом в таблице.'
   el<HTMLButtonElement>('#csv').disabled = !teams.length
-  el('.hint').textContent = showForm ? maximum(season)+' × число сыгранных матчей − набранные очки = потерянные очки. Форма за 5 матчей · В — победа, П — поражение. Последняя игра справа.' :
+  el('.hint').textContent = showForm ? maximum(season)+' × число сыгранных матчей − набранные очки = потерянные очки. Форма за 5 матчей, включая плей-офф · В — победа, П — поражение. Последняя игра справа.' + (season.playoffs?.champion?' Жёлтым выделен победитель плей-офф.':'') :
     keys.slice(1).map(k => columns[k].join(' — ')).join('  ·  ')
 }
 function highlightView(page:string) {
@@ -244,6 +244,7 @@ function render() {
   const {teams, matches} = season
   el('#subtitle').innerHTML = `Регулярный чемпионат <em></em> ${teams.length} ${plural(teams.length,'клуб','клуба','клубов')} <em></em> ${matches.length} ${plural(matches.length,'матч','матча','матчей')}`
   el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/teams/${season.id}/`
+  el('#stage-nav').innerHTML=view==='clubs'?stageSwitch(season):''
   el('#leaders').hidden = view !== 'clubs'
   el('#listing').hidden = compare
   el('#comparison').hidden = !compare
@@ -287,7 +288,8 @@ function comparison() {
       const left=value(a),right=value(b)
       const better=k==='games'||format(k,left)===format(k,right)?0:(left-right)*(lower.includes(k)?-1:1)
       return splitStat(columns[k][1],left,right,{className:'versus',format:n=>format(k,n),better,bar:k!=='rank'&&k!=='diff'})
-    }).join('')}`
+    }).join('')}
+    ${pairMeetings(season.teams[pair[0]],season.teams[pair[1]])}`
   el('.pair').querySelectorAll('select').forEach((input,i) => {
     input.onchange = () => {
       pair[i] = +input.value

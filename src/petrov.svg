@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 84">
+ <defs>
+  <linearGradient id="gold"><stop stop-color="#805019"/><stop offset=".23" stop-color="#ffdc72"/><stop offset=".4" stop-color="#fff5c3"/><stop offset=".7" stop-color="#dea437"/><stop offset="1" stop-color="#8f5717"/></linearGradient>
+  <linearGradient id="silver"><stop stop-color="#566676"/><stop offset=".28" stop-color="#fff"/><stop offset=".62" stop-color="#8a94a5"/><stop offset=".83" stop-color="#e4ebf3"/><stop offset="1" stop-color="#77727d"/></linearGradient>
+ </defs>
+ <g stroke="#67461d" stroke-width="2" stroke-linejoin="round" fill="url(#gold)">
+  <path d="M17 7H4v4h5q2 13 18 15M47 7h13v4h-5Q53 24 37 26" fill="none" stroke-width="4"/>
+  <path d="M17 7H4v4h5q2 13 18 15M47 7h13v4h-5Q53 24 37 26" fill="none" stroke="#f8ce61"/>
+  <path d="M13 6h38q-2 17-16 21v5l8 3v4H21v-4l8-3v-5Q15 23 13 6Z"/>
+  <path d="M13 6Q32 0 51 6Q32 11 13 6Z" fill="#946229"/>
+  <path d="M18 41h28v26H18z" fill="url(#silver)"/>
+  <path d="M15 38h34v6H15zM17 53h30v3H17z"/>
+  <path d="M16 65h32l7 5v10H9V70z" fill="#543322"/>
+  <path d="M9 71h46v6H9z"/>
+ </g>
+</svg>

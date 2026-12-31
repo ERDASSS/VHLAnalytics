@@ -168,6 +168,11 @@ function periodsPage(t:Team,root:HTMLElement) {
 
 function formInsight(t:Team,games:Game[],length:number) {
   const recent=games.slice(0,length),previous=games.slice(length,length*2)
+  if(recent.some(g=>g.round)){
+    const points=recent.filter(g=>won(t,g)).length,before=previous.filter(g=>won(t,g)).length
+    const summary=`С учётом плей-офф. Побед за последние ${gameCount(recent.length)} — ${points}, за предыдущие ${previous.length} — ${before}.`
+    return {recent,previous,points,before,diff:points-before,summary}
+  }
   const points=clubPoints(t,recent),before=clubPoints(t,previous)
   const diff=points-before
   const label=diff>0?'Команда прибавила':diff<0?'Команда набрала меньше очков':'Темп набора очков сохранился'
@@ -238,7 +243,7 @@ function benchmarkRow(t:Team,b:Benchmark) {
 }
 
 function insightsPage(t:Team,root:HTMLElement) {
-  const games=matches(t,'all')
+  const games=recentGames(t)
   const rows=benchmarks(season,t)
   const lengths=[5,10,15].filter(n=>games.length>=2*n)
   root.innerHTML=`<article class="panel box insights">
@@ -249,7 +254,7 @@ function insightsPage(t:Team,root:HTMLElement) {
     <div id="insight-form" aria-live="polite"></div>
   </article>
   <article class="panel box season-findings">
-    <div class="box-title"><h2>Чем клуб отличается от лиги</h2><small>За сезон · ${gameCount(games.length)}</small></div>
+    <div class="box-title"><h2>Чем клуб отличается от лиги</h2><small>Регулярный чемпионат · ${gameCount(t.all.games)}</small></div>
     <p class="analysis-note">Сначала самые большие отклонения от среднего по лиге. Зелёная часть полосы — показатель клуба, синяя — среднее по лиге.</p>
     ${rows.length?rows.slice(0,4).map(b=>benchmarkRow(t,b)).join(''):'<p>Пока недостаточно данных для сравнения.</p>'}
     ${rows.length>4?`<details><summary>Остальные показатели (${rows.length-4})</summary>${rows.slice(4).map(b=>benchmarkRow(t,b)).join('')}</details>`:''}
@@ -267,11 +272,12 @@ function insightsPage(t:Team,root:HTMLElement) {
       block.textContent=(games.length?summary+' ':'')+'Для сравнения двух отрезков нужно 10 игр.'
       return
     }
+    const post=recent.some(g=>g.round)
     const strip=(label:string,list:Game[],value:number)=>`<div class="form-strip">
       <small>${label}</small><div>${[...list].reverse().map(g=>{
-        const pts=pointValue(t,g)
-        return `<span class="points-${pts}" title="${h(result(g))}">${pts}</span>`
-      }).join('')}</div><b>${value} из ${maximum(t)*length}</b></div>`
+        const pts=post?(won(t,g)?2:0):pointValue(t,g)
+        return `<span class="points-${pts}" title="${stageLabel(g)} · ${h(result(g))}">${post?(pts?'В':'П'):pts}</span>`
+      }).join('')}</div><b>${value} из ${post?length:maximum(t)*length}</b></div>`
     const goals=(list:Game[],ours:boolean)=>list.reduce((v,g)=>{
       const count=(g.home===t.name)===ours?g.a:g.b
       return v+count-Number(g.extra==='Б' && won(t,g)===ours)
@@ -283,12 +289,12 @@ function insightsPage(t:Team,root:HTMLElement) {
       return splitStat(`${label} <em class="${scoreColor(ours?delta:-delta)}">(${signed(delta)})</em>`,now,then)
     }
     block.innerHTML=`<div class="form-change"><div>
-      <strong class="${scoreColor(diff)}">${signed(diff)} ${plural(Math.abs(diff),'очко','очка','очков')}</strong>
+      <strong class="${scoreColor(diff)}">${signed(diff)} ${post?plural(Math.abs(diff),'победа','победы','побед'):plural(Math.abs(diff),'очко','очка','очков')}</strong>
       <p>${summary}</p>
       <div class="split-head"><b>Последние ${length}</b><b>Предыдущие ${length}</b></div>
-      ${splitStat('Очки',points,before)}${change(true)}${change(false)}</div>
+      ${splitStat(post?'Победы':'Очки',points,before)}${change(true)}${change(false)}</div>
       <div>${strip('Предыдущие',previous,before)}${strip('Последние',recent,points)}
-      <small>Очки за матч от ранних игр к последним. В скобках — изменение числа шайб без послематчевых буллитов.</small></div></div>`
+      <small>${post?'Результаты':'Очки за матч'} от ранних игр к последним. В скобках — изменение числа шайб без послематчевых буллитов.</small></div></div>`
   }
   if(picker) picker.onchange=refresh
   refresh()

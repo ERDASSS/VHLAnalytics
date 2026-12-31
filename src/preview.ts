@@ -31,9 +31,10 @@ function restDays(t:Team,m:Fixture) {
 }
 
 function previewForm(t:Team) {
-  const recent=matches(t,'all').slice(0,10)
+  const recent=recentGames(t).slice(0,10)
   const points=(n:number)=>{
     const part=recent.slice(0,n)
+    if(part.some(g=>g.round))return part.length===n?part.filter(g=>won(t,g)).length+' побед из '+n:'—'
     return part.length===n?part.reduce((sum,g)=>sum+(won(t,g)?2:g.extra?1:0),0)+' из '+2*n:'—'
   }
   return `<div><b>${h(t.name)}</b>
@@ -87,11 +88,11 @@ function matchFactors(home:Team,away:Team) {
 }
 
 function previewMeetings(home:Team,away:Team) {
-  const rows=data.seasons.slice(data.seasons.indexOf(season)).flatMap(s=>s.matches
-    .filter(g=>g.home===home.name && g.away===away.name || g.home===away.name && g.away===home.name)
+  const rows=data.seasons.slice(data.seasons.indexOf(season)).flatMap(s=>allGames(s)
+    .filter(g=>[g.home,g.away].every(n=>[clubKey(home.name),clubKey(away.name)].includes(clubKey(n))))
     .map(g=>{
-      const line=`<small>${h(g.day)} · ${h(s.label)}</small><span>${h(g.home)} <b>${g.a}:${g.b} ${h(g.extra)}</b> ${h(g.away)}</span>`
-      return g.game?externalLink(`https://vhlru.ru/report/${s.id}/?idgame=${g.game}`,line,'past-game'):`<div class="past-game">${line}</div>`
+      const line=`<small>${h(g.day)} · ${h(s.label)}${g.round?` · ${stageLabel(g)}`:''}</small><span>${h(g.home)} <b>${g.a}:${g.b} ${h(g.extra)}</b> ${h(g.away)}</span>`
+      return g.game?externalLink(reportHref(s,g),line,'past-game'):`<div class="past-game">${line}</div>`
     }))
   return rows.join('')+`<a class="map-jump" href="${seriesHref({s:season,t:home},{s:season,t:away})}">Вся история встреч</a>`
 }

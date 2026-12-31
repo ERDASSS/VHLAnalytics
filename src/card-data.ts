@@ -114,8 +114,9 @@ function cardDefaults(s:Season,t:Team,mode:CardMode,group:CardGroup,offset:numbe
       recent.reduce((n,g)=>n+(g.home===team.name?g.b:g.a),0)
     ]:[stats.rank||'—',stats.games,stats.points,stats.wins,stats.gf,stats.ga]
     values.forEach((v,i)=>words[side+i]=String(v))
+    const form=played?recent:allGames(s).filter(g=>g.home===team.name||g.away===team.name)
     for(let i=0;i<3;i++){
-      const g=recent[i], atHome=g?.home===team.name
+      const g=form[i], atHome=g?.home===team.name
       words[side+'Form'+i]=g?(atHome?g.away:g.home)+'  '+finalScore(g,atHome)+g.extra:'—'
     }
   }

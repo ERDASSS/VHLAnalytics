@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
+import {combinedGames} from './match-data.mjs'
 const {seasons}=JSON.parse(await readFile('data/league.json','utf8'))
 const [s]=seasons
 const url=hash=>new URL('../dist/index.html#'+hash,import.meta.url).href
@@ -30,7 +31,7 @@ test('Превью из календаря гостей, форма, прямо�
       await expect(form.locator('xpath=following-sibling::small')).toContainText('За '+n+' игр · '+(last.length<n?'—':points+' из '+2*n))
     }
   }
-  const h2h=seasons.flatMap(season=>season.matches.filter(g=>teams.includes(g.home)&&teams.includes(g.away)))
+  const h2h=(await combinedGames(seasons)).filter(g=>teams.includes(g.home)&&teams.includes(g.away))
   await expect(page.locator('.past-game')).toHaveCount(h2h.length)
   if(teams.every(name=>club(name).all.games>=10)) {
     const [a,b]=await page.locator('.odds b').allTextContents()
