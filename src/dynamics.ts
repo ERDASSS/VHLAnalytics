@@ -88,7 +88,7 @@ function drawTrend(root:HTMLElement,options:{
   const move=(i:number)=>{
     control.value=String(i)
     marker.style.left=x(i)+'%'
-    info.textContent=caption(i)
+    info.textContent=displayText(caption(i))
     reset.disabled=i===last
     const text=lines.map((l,j)=>{
       const v=l.values[i]
@@ -97,7 +97,7 @@ function drawTrend(root:HTMLElement,options:{
       labels[j].textContent=v===undefined?'—':options.format?.(v)??String(v)
       return l.label+' '+labels[j].textContent
     })
-    control.setAttribute('aria-valuetext',[caption(i),...text].join(', '))
+    control.setAttribute('aria-valuetext',displayText([caption(i),...text].join(', ')))
     selected?.(i)
   }
   control.oninput=()=>move(+control.value)

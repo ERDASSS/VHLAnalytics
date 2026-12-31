@@ -1,0 +1,92 @@
+import {test,expect} from '@playwright/test'
+import {readFile} from 'node:fs/promises'
+
+const {seasons:[season]}=JSON.parse(await readFile('data/league.json','utf8'))
+const akm=season.teams.find(t=>t.name==='АКМ')
+const club=season.id+'/'+akm.code
+const url=hash=>new URL('../dist/index.html#'+hash,import.meta.url).href
+const flower='ХК Цветочек'
+const mode=page=>page.getByRole('switch',{name:'Режим TU HOCKEY'})
+const settings=page=>page.getByRole('button',{name:'Настройки'})
+test.beforeEach(async({page})=>{
+  await page.route('https://**',route=>route.abort())
+  await page.goto(url('standings/'+season.id))
+})
+
+test('Режим TU HOCKEY меняет оформление и сохраняет клуб, очки и избранное',async({page})=>{
+  const link=page.locator(`#listing .name a[href="#club/${club}"]`)
+  const row=page.locator('#listing tbody tr').filter({has:page.locator(`a[href="#club/${club}"]`)})
+  await expect(link).toHaveText('АКМ')
+  await row.locator('.star').click()
+  await settings(page).click()
+  await expect(mode(page)).not.toBeChecked()
+  await mode(page).check()
+  await page.keyboard.press('Escape')
+  await expect(link).toHaveText(flower)
+  await expect(link.locator('img')).toHaveAttribute('src','logos/tu-hockey.png')
+  expect(await link.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true)
+  await expect(row.locator('.points')).toHaveText(String(akm.all.points))
+  for(const name of ['цветочек','акм']){
+    await page.locator('#query').fill(name)
+    await expect(link).toBeVisible()
+  }
+  await page.reload()
+  await page.locator('[data-view=favorites]').click()
+  await expect(link).toHaveText(flower)
+  await link.click()
+  await expect(page.locator('.club-id h1')).toHaveText(flower)
+  await expect(page).toHaveTitle(/ХК Цветочек/)
+  await settings(page).click()
+  await expect(mode(page)).toBeChecked()
+  await mode(page).uncheck()
+  await page.getByRole('button',{name:'Закрыть'}).click()
+  await expect(page.locator('.club-id h1')).toHaveText('АКМ')
+  await expect(page.locator('.club-id img')).toHaveAttribute('src','logos/'+akm.logo)
+  await page.locator('[data-view=favorites]').click()
+  await expect(link).toHaveText('АКМ')
+})
+
+test('В архиве, на карте и в календаре используется одно название, исходные данные сохранены',async({page})=>{
+  await settings(page).click()
+  await mode(page).check()
+  await page.keyboard.press('Escape')
+  await page.goto(url('analytics/'+club))
+  await expect(page.locator('#map-club option:checked')).toHaveText(flower)
+  await expect(page.locator('.map-id img')).toHaveAttribute('src','logos/tu-hockey.png')
+  await page.goto(url('schedule/'+club))
+  await expect(page.locator('#schedule-team option:checked')).toHaveText(flower)
+  await page.goto(url('history'))
+  await page.locator('#archive-search').fill('цветочек')
+  await page.locator('#all-time tbody a').click()
+  await expect(page.locator('#archive-club')).toHaveValue('АКМ')
+  await expect(page.locator('#archive-club option:checked')).toHaveText(flower)
+  await expect(page.locator('#club-timeline .trend-foot')).toContainText(flower)
+  await page.getByRole('link',{name:'Личные встречи',exact:true}).click()
+  await expect(page.locator('.series-match').first()).toContainText(flower)
+  await page.locator('#archive-club').selectOption({label:'Югра'})
+  await page.locator('#archive-opponent').selectOption({label:flower})
+  await expect(page.locator('#club-title h1')).toHaveText('Югра — '+flower)
+  expect(await page.evaluate(()=>[displayText('АКМ-Юниор'),season.teams.some(t=>t.name==='АКМ')])).toEqual(['АКМ-Юниор',true])
+})
+
+test('Настройки доступны на телефоне, тёмная тема работает независимо от режима',async({page})=>{
+  for(const width of [320,360,400,414,768,831,1121,1341]){
+    await page.setViewportSize({width,height:720})
+    await expect(settings(page)).toBeInViewport({ratio:0.99})
+    expect(await page.locator('.bar').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1)
+    expect(await settings(page).evaluate(el=>el.getBoundingClientRect().top<document.querySelector('.brand').getBoundingClientRect().bottom)).toBe(true)
+  }
+  await page.setViewportSize({width:320,height:680})
+  await settings(page).click()
+  await page.getByRole('switch',{name:'Тёмная тема'}).check()
+  await expect(page.locator('html')).toHaveClass('dark')
+  await expect(mode(page)).not.toBeChecked()
+  await mode(page).focus()
+  await page.keyboard.press('Space')
+  await expect(mode(page)).toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(settings(page)).toBeFocused()
+  await page.locator('#theme').click()
+  await expect(page.locator('html')).not.toHaveClass('dark')
+  await expect(page.locator('#listing tbody')).toContainText(flower)
+})

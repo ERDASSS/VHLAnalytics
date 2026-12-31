@@ -124,7 +124,7 @@ function matchPreview(t:Team,key:string) {
     return
   }
   const [home,away]=[m.home,m.away].map(name=>season.teams.find(team=>team.name===name)!)
-  document.title=`${m.home} — ${m.away} · Превью матча | Хоккейная Югра`
+  document.title=displayText(`${m.home} — ${m.away} · Превью матча | Хоккейная Югра`)
   const online=m.game?`https://online.vhlru.ru/online/${m.game}.html`:''
   el<HTMLAnchorElement>('#source').href='https://vhlru.ru/calendar/'+season.id+'/'
   title.innerHTML+=`<p class="league-caption">${h(m.day)} · ${m.time?h(m.time)+' МСК':'Время не указано'}

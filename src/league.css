@@ -1,16 +1,16 @@
 /* League navigation */
 @media(min-width:761px){
-  .bar,nav {gap:clamp(16px,1.8vw,22px)}
+  .bar,nav {gap:clamp(15px,1.65vw,19px)}
 }
-@media(min-width:761px) and (max-width:1330px){
+@media(min-width:761px) and (max-width:1340px){
   .tools a {display:none}
 }
 @media(min-width:761px) and (max-width:1220px){
   .nav-long {display:none}
   .tools {gap:14px}
-  #theme {padding-left:14px}
+  .preferences {padding-left:5px}
 }
-@media(min-width:761px) and (max-width:1100px){
+@media(min-width:761px) and (max-width:1140px){
   nav svg {display:none}
   nav button {font-size:13px}
 }
@@ -20,22 +20,30 @@
   .brand span {font-size:11px}
   .bar,nav {gap:13px}
 }
-@media(min-width:761px) and (max-width:830px), (max-width:400px){
+@media(min-width:761px) and (max-width:865px), (max-width:460px){
   .history-long {display:none}
   .history-button {font-size:12px; padding:0 9px; gap:5px; min-height:35px}
   .tools {gap:9px}
-  #theme {padding-left:9px}
+  .preferences {padding-left:2px}
+  .preferences button {width:32px}
 }
 @media(min-width:761px) and (max-width:800px){
   nav button {font-size:12px}
 }
-@media(max-width:520px){
+@media(max-width:550px){
   .tools a {display:none}
 }
-@media(max-width:355px){
+@media(max-width:390px){
   .brand img {width:60px}
   .brand strong {font-size:24px}
   .brand span {font-size:9px; letter-spacing:1.2px}
+}
+@media(max-width:355px){
+  .brand {gap:5px}
+  .brand img {width:54px}
+  .history-button svg {display:none}
+  .tools {gap:5px}
+  .setting {gap:8px;font-size:14px}
 }
 @media(max-width:650px){
   .nav-long {display:none}

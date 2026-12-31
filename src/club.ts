@@ -8,7 +8,6 @@ const sections = {overview:'Обзор', analytics:'Аналитика', seasons
 type Section = keyof typeof sections
 let activeTeam: Team | undefined
 let clubSection: Section = 'overview'
-const h = escapeHtml
 const clubHref = (t:Team, section:Section = 'overview', s=season) =>
   `#club/${s.id}/${t.code}${section==='overview'?'':'/'+section}`
 const externalLink = (url:string,html:string,cls='') =>
@@ -99,7 +98,7 @@ function routeClub() {
   clubSection = Object.hasOwn(sections,section) ? section as Section : 'overview'
   select.value = seasonOption(season)
   for (const option of select.options) option.disabled = !hasClub(catalog[+option.value],t.name)
-  document.title = `${t.name} · ${sections[clubSection]} · ${season.label} | Хоккейная Югра`
+  document.title = `${displayText(t.name)} · ${sections[clubSection]} · ${season.label} | Хоккейная Югра`
   each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
   el('#club-title').hidden = clubPage.hidden = false
   el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/players/${id}/all/${code}/`
@@ -469,7 +468,7 @@ function statsPage(t:Team|null,root:HTMLElement) {
       <button title="${title}" data-player-sort="${i}">${label}${i===key?icon('arrow'):''}</button></th>`
     el('.all-players thead').innerHTML=`<tr>${column(-1,'Игрок','Фамилия и имя')}${headers.map(([abbr,title],i)=>column(i,abbr,title)).join('')}</tr>`
     const q=normalize(search?.value.trim()??'')
-    const results=all.map((p,i)=>({p,i})).filter(({p})=>!q || normalize(p.name+' '+teamNames(p)).includes(q))
+    const results=all.map((p,i)=>({p,i})).filter(({p})=>!q || normalize(playerSearch(p)).includes(q))
     const shown=t?results:results.slice(0,limit)
     el('.all-players tbody').innerHTML=shown.map(({p,i})=>`<tr><td>${playerAnchor(p,`<small>${t?h(p.number):i+1}</small> ${h(p.name)}`)}
       ${externalLink(playerLink(p),`<span aria-label="Профиль ВХЛ · ${h(p.name)}">↗</span>`,'vhl-profile')}

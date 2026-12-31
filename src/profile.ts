@@ -131,7 +131,7 @@ function profilePage(root:HTMLElement,id:string,second?:string) {
   const comparison=el<HTMLSelectElement>('#compare-player')
   function suggestions(){
     const q=playerQuery(query.value)
-    const found=candidates.filter(r=>playerQuery(r.p.name+' '+playerClubs(r.p)).includes(q))
+    const found=candidates.filter(r=>playerQuery(playerSearch(r.p)).includes(q))
     comparison.innerHTML=`<option value="">${found.length?'Выберите игрока · '+found.length:'Нет совпадений'}</option>`+
       found.map(({p})=>`<option value="${p.id}" ${!q&&p.id===second?'selected':''}>${h(p.name)} · ${h(playerClubs(p))}</option>`).join('')
     comparison.disabled=!found.length

@@ -42,10 +42,10 @@ header {background:linear-gradient(105deg,var(--forest),#042b31 35%,var(--navy) 
 nav,#tabs {height:100%; gap:32px}
 nav button,#tabs button {height:100%; position:relative; white-space:nowrap; font-size:14px; font-weight:600}
 nav button,.tools {color:#c4d2e3}
-nav button[aria-pressed=true],nav button:hover,.tools a:hover,#theme:hover {color:white}
+nav button[aria-pressed=true],nav button:hover,.tools a:hover,.preferences button:hover {color:white}
 nav button[aria-pressed=true]::after,#tabs button[aria-pressed=true]::after {content:""; position:absolute; inset:auto 0 0; height:3px; background:var(--mint); border-radius:3px 3px 0 0}
 nav button[aria-pressed=true] svg {color:var(--mint)}
-.tools {margin-left:auto; gap:22px}
+.tools {margin-left:auto; gap:16px}
 .tools a {gap:4px; font-size:13px; font-weight:550; white-space:nowrap}
 .tools a svg {width:16px}
 .history-button {white-space:nowrap; min-height:38px; padding:0 13px; border:1px solid #65ebbf66; border-radius:10px;
@@ -55,8 +55,10 @@ nav button[aria-pressed=true] svg {color:var(--mint)}
 .history-button[aria-pressed=true] {background:var(--mint); color:var(--navy); border-color:var(--mint)}
 .history-button[aria-pressed=true] svg {color:inherit}
 .history-button:focus-visible {outline-color:white; outline-offset:3px}
-#theme {padding:2px 0 2px 22px; border-left:1px solid #365472}
-#theme svg {width:20px; height:20px}
+.preferences {display:flex;align-items:center;padding-left:9px;border-left:1px solid #365472}
+.preferences button {width:36px;height:36px;border-radius:9px}
+.preferences button:hover {background:#ffffff14}
+.preferences svg {width:20px;height:20px}
 .intro {position:relative; justify-content:space-between; padding:32px 0 27px; gap:16px; color:var(--white)}
 .ornament {position:absolute; z-index:-1; inset:0 calc((100% - 100vw)/2) -66px; overflow:hidden;
   background:linear-gradient(112deg,#034124,#006548 43%,#06464a 61%,#103b61 81%,#021333)}
@@ -177,6 +179,30 @@ dialog::backdrop {background:#09162d85; backdrop-filter:blur(3px)}
 body:has(dialog[open]) {overflow:hidden}
 .close {position:absolute; top:15px; right:15px; padding:8px}
 #details {padding:30px}
+dialog:has(.settings) {width:min(410px,94vw);border-radius:18px;box-shadow:0 24px 72px #00132d40}
+#details:has(.settings) {padding:24px clamp(17px,5vw,26px)}
+.settings h2 {margin-bottom:14px;font-size:22px}
+.setting {display:flex;align-items:center;gap:12px;min-height:60px;font-size:15px;font-weight:650;cursor:pointer}
+.setting + .setting {border-top:1px solid var(--line)}
+.setting svg {color:var(--green);width:20px;height:20px}
+.setting input {appearance:none;flex:none;margin:0 0 0 auto;cursor:pointer;width:44px;height:26px;
+  padding:3px;background:var(--muted);border-radius:20px;transition:background .16s}
+.setting input::before {content:"";display:block;width:20px;height:20px;border-radius:50%;background:white;
+  box-shadow:0 1px 4px #00132d44;transition:transform .16s}
+.setting input:checked {background:var(--action)}
+.setting input:checked::before {transform:translateX(18px)}
+.setting input:focus-visible {outline:2px solid var(--green);outline-offset:3px}
+#tu-preview {display:flex;align-items:center;justify-content:space-evenly;gap:6px;border-radius:12px;
+  padding:15px 6px;background:var(--soft);border:1px solid var(--line);font-size:13px;font-weight:650}
+#tu-preview span {display:flex;flex-direction:column;align-items:center;gap:7px;min-width:32%}
+#tu-preview span[aria-hidden] {min-width:0;font-size:21px;color:var(--sub);margin-bottom:24px}
+#tu-preview img {width:49px;height:49px;object-fit:contain}
+.settings:has(#tu-hockey:checked) #tu-preview {border-color:var(--green)}
+.settings:has(#tu-hockey:checked) #tu-preview span:last-child {color:var(--green)}
+.settings p {margin:14px 0 0;font-size:13px;line-height:1.55;color:var(--sub)}
+@media(prefers-reduced-motion:reduce) {
+  .setting input,.setting input::before {transition:none}
+}
 h2 {font-size:24px; letter-spacing:-.7px; margin-bottom:5px}
 h3 {font-size:16px; margin:22px 0 9px}
 .summary {display:grid; grid-template-columns:repeat(4,1fr); text-align:center; gap:16px; background:var(--soft); padding:18px 10px; font-size:11px; color:var(--sub); margin-top:20px; border-radius:12px}
@@ -242,7 +268,7 @@ dd {margin:0}
   .brand strong {font-size:28px}
   .tools a {display:flex}
   .tools {gap:12px}
-  #theme {padding-left:12px}
+  .preferences {padding-left:4px}
   nav {order:3; width:100%; height:49px; justify-content:space-between; gap:0; margin-top:3px}
   nav button {font-size:13px; gap:6px}
   nav svg {width:16px}

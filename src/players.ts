@@ -5,6 +5,7 @@ const profileHref=(id:string,second?:string,s=season)=>
 const playerAnchor=(p:Player,body:string,cls='')=>`<a class="${cls}" href="${profileHref(p.id)}">${body}</a>`
 const playerQuery=(text:string)=>text.toLowerCase().replaceAll('ё','е').trim()
 const playerClubs=(p:RatedPlayer)=>p.clubs.map(t=>t.name).join(' · ')
+const playerSearch=(p:RatedPlayer)=>p.name+' '+p.clubs.map(t=>clubSearch(t.name)).join(' · ')
 const minuteOptions=(initial:number)=>[0,50,100,200,300,500,1000].map(n=>
   `<option value="${n}" ${n===initial?'selected':''}>${n?'От '+n+' мин':'Без порога минут'}</option>`).join('')
 
@@ -169,7 +170,7 @@ function advancedPage(root:HTMLElement,goalie:boolean,code?:string) {
     el('.advanced .scroll').scrollLeft=0
     function filter(limit=50) {
       const q=playerQuery(search.value)
-      const found=sorted.map((r,i)=>({r,i})).filter(({r})=>playerQuery(r.p.name+' '+playerClubs(r.p)).includes(q))
+      const found=sorted.map((r,i)=>({r,i})).filter(({r})=>playerQuery(playerSearch(r.p)).includes(q))
       const shown=found.slice(0,limit)
       el('.advanced-table tbody').innerHTML=shown.map(({r,i})=>`<tr><td>${playerAnchor(r.p,`<b>${Number.isFinite(r.values[k])?i+1:'—'}</b> ${h(r.p.name)}
         <small>${h(playerClubs(r.p))} · ${roleLabel[r.p.role]}</small>`)}

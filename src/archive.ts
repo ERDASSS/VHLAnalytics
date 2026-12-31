@@ -147,7 +147,7 @@ function historyPage(){
     if(!byName.has(key))byName.set(key,[])
     byName.get(key)!.push({s,t})
   }
-  const names=[...byName.keys()].sort((a,b)=>a.localeCompare(b,'ru'))
+  const names=[...byName.keys()].sort((a,b)=>displayText(a).localeCompare(displayText(b),'ru'))
   const find=(id:string,code:string)=>{
     const t=loadedSeason(id)?.teams.find(team=>team.code===code)
     if(t)return clubKey(t.name)
@@ -167,11 +167,11 @@ function historyPage(){
     {label:'Личные встречи',short:'Встречи',icon:'compare',href:series}
   ])
   const title=active===table?'История ВХЛ':active===club?key:key+' — '+second
-  document.title=title+(active===table?' · Хоккейная Югра':' · История ВХЛ')
+  document.title=displayText(title)+(active===table?' · Хоккейная Югра':' · История ВХЛ')
   el('#club-title').innerHTML=`<a href="#standings/${season.id}" class="back">← К таблице сезона</a><h1>${h(title)}</h1>
     <p class="league-caption">Регулярные чемпионаты · ${seasons.at(-1)!.label} — ${seasons[0].label}</p>`
   el<HTMLAnchorElement>('#source').href='https://vhlru.ru/stats/teams/'
-  const options=(chosen:string,except?:string)=>names.filter(n=>n!==except).map(n=>`<option ${chosen===n?'selected':''}>${h(n)}</option>`).join('')
+  const options=(chosen:string,except?:string)=>names.filter(n=>n!==except).map(n=>`<option value="${escapeHtml(n)}" ${chosen===n?'selected':''}>${h(n)}</option>`).join('')
   const controls=`<div class="club-controls">
     <select aria-label="Клуб в архиве" id="archive-club">${options(key)}</select>
     ${active===series?`<select aria-label="Соперник в архиве" id="archive-opponent">${options(second,key)}</select>`:''}</div>`
@@ -210,8 +210,8 @@ function historyStandings(nav:string,clubs:Map<string,Entry[]>){
   const search=el<HTMLInputElement>('#archive-search')
   function renderRows(){
     el('#all-time thead').innerHTML=`<tr><th>Клуб</th>${titles.map((title,i)=>`<th ${i===order?`aria-sort="${asc?'ascending':'descending'}"`:''}><button data-archive-sort="${i}">${title}${i===order?icon('arrow'):''}</button></th>`).join('')}</tr>`
-    const list=rows.filter(r=>[r.name,...r.entries.map(e=>e.t.name)].some(n=>n.toLowerCase().includes(search.value.trim().toLowerCase())))
-    list.sort((a,b)=>(a.values[order]-b.values[order])*(asc?1:-1)||a.name.localeCompare(b.name,'ru'))
+    const list=rows.filter(r=>[r.name,...r.entries.map(e=>e.t.name)].some(n=>clubSearch(n).toLowerCase().includes(search.value.trim().toLowerCase())))
+    list.sort((a,b)=>(a.values[order]-b.values[order])*(asc?1:-1)||displayText(a.name).localeCompare(displayText(b.name),'ru'))
     el('#all-time tbody').innerHTML=list.map(({name,entries,values},i)=>{
       const {s,t}=entries[0]
       return `<tr><td><a href="${historyHref(s,t)}">${i+1}. ${logo(t)}${h(name)}</a></td>

@@ -27,6 +27,7 @@ const paths: Record<string,string> = {
   external:'M6 18 18 6M6 6h12v12',
   calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18',
   moon:'M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z',
+  settings:'M10 2h4l.6 2.4 2 .9 2.2-1.2 2.8 3-1.4 2.2.5 2.1 2.1 1.2-1 3.9-2.5.1-1.4 1.7.4 2.4-3.6 1.7-1.7-1.9h-2l-1.7 1.9-3.6-1.7.4-2.4-1.4-1.7-2.5-.1-1-3.9 2.1-1.2.5-2.1-1.4-2.2 2.8-3 2.2 1.2 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
   down:'m6 9 6 6 6-6', arrow:'M12 4v16m-6-6 6 6 6-6',
   search:'M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 1 1 15 0Zm-2 5.5 5 5',
@@ -58,6 +59,13 @@ function remember(key: string, value: string) {
   try { localStorage.setItem('vhl-' + key, value) } catch { /* Private browsing */ }
 }
 const favorites = new Set<string>(JSON.parse(read('stars') || '[]'))
+// Keep official names as keys for fixtures, statistics, news and favourites.
+let tuHockey = read('tu-hockey') === 'on'
+const flowerName = 'ХК Цветочек'
+const flowerLogo = 'tu-hockey.png'
+const displayText = (text:string) => tuHockey ? text.replace(/(?<![\p{L}\p{N}-])АКМ(?![\p{L}\p{N}-])/gu,flowerName) : text
+const h = (text:string) => escapeHtml(displayText(text))
+const clubSearch = (name:string) => tuHockey && name==='АКМ' ? name+' '+flowerName : name
 function theme(dark: boolean) {
   document.documentElement.classList.toggle('dark', dark)
   const button = el('#theme')
@@ -66,10 +74,40 @@ function theme(dark: boolean) {
   button.innerHTML = icon(dark ? 'sun' : 'moon')
 }
 theme(read('theme') === 'dark')
-el('#theme').onclick = () => {
+function toggleTheme() {
   const dark = !document.documentElement.classList.contains('dark')
   theme(dark)
   remember('theme', dark ? 'dark' : 'light')
+}
+el('#theme').onclick = toggleTheme
+el('#settings').onclick = () => {
+  const original = seasons[0].teams.find(team=>team.name==='АКМ')?.logo
+  const dark = document.documentElement.classList.contains('dark')
+  show(`<div class="settings">
+    <h2 id="modal-title">Настройки</h2>
+    <label class="setting">${icon('moon')}Тёмная тема
+      <input type="checkbox" role="switch" id="dark-mode" ${dark?'checked':''}></label>
+    <label class="setting">${icon('shield')}Режим TU HOCKEY
+      <input type="checkbox" role="switch" id="tu-hockey" aria-describedby="tu-preview" ${tuHockey?'checked':''}></label>
+    <div id="tu-preview">
+      <span>${original?`<img alt="" src="logos/${escapeHtml(original)}">`:''}АКМ</span>
+      <span aria-hidden="true">→</span>
+      <span><img alt="" src="logos/${flowerLogo}">${flowerName}</span>
+    </div>
+    <p>Меняются только название и эмблема клуба. Настройки сохраняются в этом браузере.</p>
+  </div>`)
+  el<HTMLInputElement>('#dark-mode').onchange = toggleTheme
+  const mode = el<HTMLInputElement>('#tu-hockey')
+  mode.onchange = () => {
+    tuHockey = mode.checked
+    remember('tu-hockey',tuHockey?'on':'off')
+    if (clubPage.hidden) render()
+    else {
+      const top = window.scrollY
+      openRoute()
+      window.scrollTo(0,top)
+    }
+  }
 }
 
 function metrics(team: Team, venue: Venue) {
@@ -112,8 +150,11 @@ function format(key: Key, val: number) {
   if (key.endsWith('Avg')) return val.toFixed(2).replace('.',',')
   return (['net','diff'].includes(key) && val > 0 ? '+' : '') + val
 }
-const logo = (t: Team) => t.logo ? `<img class="logo" alt="" src="logos/${t.logo}">` :
-  `<span class="logo initial">${escapeHtml(t.name.slice(0,1))}</span>`
+function logo(t:Team) {
+  const file=tuHockey && t.name==='АКМ' ? flowerLogo : t.logo
+  return file ? `<img class="logo" alt="" src="logos/${escapeHtml(file)}">` :
+    `<span class="logo initial">${h(t.name.slice(0,1))}</span>`
+}
 function matches(t: Team, v: Venue) {
   return season.matches.filter(m => (v !== 'away' && t.name === m.home) || (v !== 'home' && t.name === m.away))
 }
@@ -121,7 +162,7 @@ const won = (t: Team, m: Game) => winner(m)===t.name
 const result = (m: Game) => `${m.day} · ${m.home} ${finalScore(m)} ${m.extra} ${m.away}`
 function form(t: Team) {
   return matches(t, venue).slice(0,5).reverse().map(m =>
-    `<span title="${escapeHtml(result(m))}" class="${won(t,m)?'win':'loss'}">${won(t,m)?'В':'П'}</span>`).join('')
+    `<span title="${h(result(m))}" class="${won(t,m)?'win':'loss'}">${won(t,m)?'В':'П'}</span>`).join('')
 }
 function plural(n: number, one: string, few: string, many: string) {
   return n%100 >= 11 && n%100 <= 14 ? many : n%10 === 1 ? one : [2,3,4].includes(n%10) ? few : many
@@ -137,7 +178,7 @@ function leaders() {
     const value = t.all[key]
     return `<button class="card ${symbol}" data-team="${season.teams.indexOf(t)}">
       <span class="eyebrow">${icon(symbol)}${title}</span>
-      <strong>${escapeHtml(t.name)}</strong>
+      <strong>${h(t.name)}</strong>
       <span class="metric"><b>${value}</b> ${plural(value,one,few,many)}</span>${logo(t)}</button>`
   }).join('')
 }
@@ -146,9 +187,9 @@ function visibleTeams() {
   const q = query.value.toLowerCase().trim()
   return season.teams.map((team,index) => ({team,index,stats:metrics(team,venue)}))
     .filter(({team}) => (view !== 'favorites' || favorites.has(team.name)) &&
-      (team.name + ' ' + (team.city || '')).toLowerCase().includes(q))
+      (clubSearch(team.name) + ' ' + (team.city || '')).toLowerCase().includes(q))
     .sort((a,b) => {
-      const diff = order === 'name' ? a.team.name.localeCompare(b.team.name,'ru') : a.stats[order]-b.stats[order]
+      const diff = order === 'name' ? displayText(a.team.name).localeCompare(displayText(b.team.name),'ru') : a.stats[order]-b.stats[order]
       return (asc ? diff : -diff) || a.stats.rank - b.stats.rank
     })
 }
@@ -168,7 +209,7 @@ function table() {
     ${showForm?'<th title="Последние пять матчей, последний справа">Форма</th>':''}<th aria-label="Избранное"></th></tr>`
   el('#listing tbody').innerHTML = teams.map(({team:t,index,stats:s},row) => {
     const fav = favorites.has(t.name)
-    const name = escapeHtml(t.name)
+    const name = h(t.name)
     const label = (fav ? 'Убрать из избранного' : 'В избранное') + ' · ' + name
     return `<tr data-team="${index}"${t.name === 'Югра' ? ' class="yugra"' : ''}>
       <td class="rank">${order==='points'?s.rank:row+1}</td>
@@ -215,7 +256,7 @@ function comparison() {
   const keys: Key[] = ['rank','games','points','lostPoints','efficiency','wins','winRate','gf','ga','diff','gfAvg','gaAvg','clean','ppRate','pkRate','penalty','minAvg']
   el('#comparison').innerHTML = `<div class="pair">${pair.map((id,i) =>
     `<label>${logo(season.teams[id])}<select aria-label="Клуб ${i+1}">${season.teams.map((t,j) =>
-      `<option value="${j}" ${j===id?'selected':''} ${j===pair[1-i]?'disabled':''}>${escapeHtml(t.name)}</option>`).join('')}</select></label>`).join('<b>и</b>')}</div>
+      `<option value="${j}" ${j===id?'selected':''} ${j===pair[1-i]?'disabled':''}>${h(t.name)}</option>`).join('')}</select></label>`).join('<b>и</b>')}</div>
     ${keys.map(k => {
       const better = k === 'games' ? 0 : (a[k]-b[k])*(lower.includes(k)?-1:1)
       return `<div class="versus"><b class="${better>0?'positive':''}">${format(k,a[k])}</b><span>${columns[k][1]}</span><b class="${better<0?'positive':''}">${format(k,b[k])}</b></div>`
@@ -250,7 +291,7 @@ function navigate(page: string) {
 function exportCsv() {
   const keys = tabs[category].keys
   const rows = visibleTeams().map(({stats,team},row) => {
-    const name = /^[=+@-]/.test(team.name) ? "'" + team.name : team.name
+    const name = /^[=+@-]/.test(team.name) ? "'" + team.name : displayText(team.name)
     return [String(order==='points'?stats.rank:row+1),name,...keys.map(k => format(k,stats[k]))]
   })
   rows.unshift(['№','Клуб',...keys.map(k => columns[k][1])])
