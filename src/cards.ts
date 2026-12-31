@@ -131,7 +131,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   const game=group.games[0]
   let report=periods&&'a' in game?game.periods:undefined
   function choosePeriod(value:string){
-    const options=['all',...base.splits!]
+    const options=[...base.splits!,'all']
     base.period=design.period=options.includes(value)?value:'all'
     periodPicker.innerHTML=options.map(k=>option(k,periodNames[k],k===design.period)).join('')
   }
@@ -288,22 +288,19 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
       section('stats','Сравнение команд',rows)+section('form','Последние матчи',form)+photo
   }
   function renderPeriods(){
-    const key=design.period!,all=key==='all'
-    const title=all?'title':'title'+key
-    const header=pair(input(title,'Заголовок'),input('subtitle','Подзаголовок'))+
+    const key=design.period!,suffix=key==='all'?'':key
+    const scoreKey=periodScoreKey(key,design.words)
+    const header=pair(input('title'+suffix,'Заголовок'),input('subtitle','Подзаголовок'))+
       pair(input('home','Хозяева'),input('away','Гости'))+
-      (all?pair(input('date','Дата',0),input('extra','Пометка к счёту')):input('date','Дата',0))
-    const sectionStats=(part:string)=>{
-      const shootout=part==='all'&&design.words.homeShootout!==undefined
-      const rows=periodMetrics.map((_,i)=>`<div class="edit-line">${input('home'+part+i,'Хозяева')+
-        input('stat'+i,'Показатель')+input('away'+part+i,'Гости')}</div>`).join('')
-      return section('period-'+part,periodNames[part],
-        (all?input('label'+part,'Подпись столбца'):'')+
-        (shootout?pair(input('homeShootout','Счёт с буллитами · хозяева'),input('awayShootout','Гости')):'')+rows,
-        key===part)
-    }
+      pair(input('home'+scoreKey,'Общий счёт · хозяева'),input('away'+scoreKey,'Гости'))+
+      pair(input('date','Дата',0),input('extra'+suffix,'Пометка к счёту'))
+    const rows=periodMetrics.map((_,n)=>{
+      const i=n+1
+      return `<div class="edit-line">${input('home'+key+i,'Хозяева')+
+        input('stat'+i,'Показатель')+input('away'+key+i,'Гости')}</div>`
+    }).join('')
     return section('text','Текст и команды',header,true)+
-      (all?['all',...design.splits!]:[key]).map(sectionStats).join('')+
+      section('period-'+key,periodNames[key],rows,true)+
       section('signatures','Подписи',pair(input('brand','Подпись'),input('competition','Турнир'))+input('note','Пояснение'))
   }
   function renderInfo(){

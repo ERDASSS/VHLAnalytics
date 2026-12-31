@@ -18,7 +18,7 @@ if(team){
     await page.waitForSelector('#listing tbody tr')
     for(const mode of ['home','away','stats','poster','periods']){
       const periods=mode==='periods'
-      const variants=periods?['all','1','2','3','ot']:['home','away'].includes(mode)?['ticket']:await page.evaluate(()=>Object.keys(cardThemes))
+      const variants=periods?['1','2','3','ot','all']:['home','away'].includes(mode)?['ticket']:await page.evaluate(()=>Object.keys(cardThemes))
       for(const variant of variants){
         const record=await page.evaluate(async({code,mode,variant})=>{
           const team=season.teams.find(t=>t.code===code)
@@ -42,7 +42,8 @@ if(team){
         },{code:team.code,mode,variant})
         if(!record)continue
         const {png,...info}=record
-        const file=mode+(variant!==variants[0]?'-'+variant:'')+'.png'
+        const primary=periods?'all':variants[0]
+        const file=mode+(variant!==primary?'-'+variant:'')+'.png'
         const bytes=Buffer.from(png,'base64')
         if(bytes.toString('hex',0,8)!=='89504e470d0a1a0a')throw Error('PNG: '+file)
         await writeFile(output+file,bytes)
