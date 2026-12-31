@@ -73,8 +73,9 @@ test('Ближайшая игра без ID, отдых через Новый г
     season.matches.unshift({...season.upcoming.pop(),game:'123',a:2,b:1,extra:'Б'})
   })
   await page.goto(address)
-  await expect(page.locator('#club')).toContainText('Матч завершён')
-  await expect(page.locator('#club .match-line b')).toContainText('1:2 Б')
+  await expect(page.locator('#club-title h1')).toHaveText('Аналитика матча')
+  await expect(page.locator('.review-score>b')).toHaveText('2:1')
+  await expect(page.locator('.review-score')).toContainText('Победа по буллитам')
   await expect(page.locator('.odds')).toHaveCount(0)
 })
 

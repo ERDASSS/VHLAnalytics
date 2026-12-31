@@ -312,10 +312,6 @@ function navigate(page: string) {
   el('#archive-status').hidden=true
   if(clubPage.hidden&&location.hash.startsWith('#history'))history.replaceState(null,'',location.pathname+location.search)
   if(/^#(standings|compare)\//.test(location.hash)) history.replaceState(null,'',location.pathname+location.search)
-  if (page === 'cards') {
-    location.hash = 'cards/' + season.id + (activeTeam ? '/' + activeTeam.code : '')
-    return
-  }
   if (page === 'leaders' || page === 'analytics') {
     location.hash = page==='leaders'?leaderHref(season,location.hash.startsWith('#playoffs/')||!!playerRoute()?.post):page+'/'+season.id
     return

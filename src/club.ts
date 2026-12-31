@@ -288,7 +288,7 @@ function drawHistory(t:Team) {
 }
 
 const upcoming = (t:Team) => season.upcoming.filter(m=>m.home===t.name||m.away===t.name)
-function gameLine(t:Team,m:Game|Fixture,short=false,showPeriods=false) {
+function gameLine(t:Team,m:Game|Fixture,short=false,calendar=false) {
   const home = t.name===m.home
   const rival = season.teams.find(o=>o.name===(home?m.away:m.home))!
   const played = 'a' in m
@@ -299,15 +299,14 @@ function gameLine(t:Team,m:Game|Fixture,short=false,showPeriods=false) {
   const band=played||short?'':scheduleBand(rival)
   return `<div class="match-line ${band}" ${band?`title="Соперник · ${rival.all.rank}-е место"`:''}><small>${h(short?m.day.slice(0,6):m.day)}${m.round?`<span class="po-mark" title="${stageLabel(m)}">ПО · ${roundNames[m.round]}</span>`:''}</small>
     <a href="${clubHref(rival)}">${logo(rival)}${h(rival.name)}</a><small>${home?'Дома':'Выезд'}</small>
-    ${m.game ? externalLink(url,score+icon('external')):score}
-    ${played?(showPeriods&&!m.round&&m.game&&!m.technical?`<a class="preview-link" href="${cardsHref(t,'periods',m.game)}"
-      aria-label="Статистика по периодам · ${h(rival.name)} · ${h(m.day)}">По периодам →</a>`:''):m.round?'':`<a class="preview-link" href="${clubHref(t,'games')}/${fixtureKey(t,m)}"
+    ${played&&short?`<a href="${gameHref(t,m)}" title="Аналитика матча">${score}</a>`:m.game?externalLink(url,score+icon('external')):score}
+    ${played?(calendar?`<a class="preview-link review-link" href="${gameHref(t,m)}"
+      aria-label="Аналитика матча с командой «${h(rival.name)}» · ${h(m.day)}">Разбор →</a>`:''):m.round?'':`<a class="preview-link" href="${gameHref(t,m)}"
       aria-label="Превью матча с командой «${h(rival.name)}» · ${h(m.day)}">Превью →</a>`}</div>`
 }
 function gamesPage(t:Team,root:HTMLElement) {
   const played = recentGames(t), future = [...upcoming(t),...(season.playoffs?.upcoming.filter(g=>g.home===t.name||g.away===t.name)??[])]
   root.innerHTML = `<article class="panel box"><div class="box-title"><h2>Матчи сезона</h2>
-    <a href="${cardsHref(t)}">Карточки →</a>
     ${future.length?`<a href="${scheduleHref(t)}">Сложность календаря →</a>`:''}
     <div class="club-controls">
     ${season.playoffs?`<select id="game-stage" aria-label="Этап турнира">${stageOptions}</select>`:''}

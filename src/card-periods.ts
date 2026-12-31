@@ -1,29 +1,7 @@
-const periodNames:Record<string,string>={all:'Весь матч','1':'1-й период','2':'2-й период','3':'3-й период',ot:'Овертайм'}
-// Column zero of each VHL row is goals. The other six columns are the
-// comparison rows shared by the period and full-match cards.
-const periodMetrics=['Броски','Броски в створ','Вбрасывания','Блокированные броски','Силовые приёмы','Штраф, мин']
 const periodScoreKey=(key:string,w:CardDesign['words'])=>key==='all'&&w.homeShootout!==undefined?'Shootout':key+'0'
-const periodLink=(game:string)=>'https://online.vhlru.ru/online/'+game+'.html'
 function periodStart(s:Season,m:Meeting){
   const [hours,minutes]=(m.time?.match(/^\d{1,2}:\d{2}$/)?.[0]||'00:00').split(':').map(Number)
   return fixtureDay(s,m)*dayMs+((hours-3)*60+minutes)*60000
-}
-
-async function requestPeriods(m:Meeting){
-  if(!m.game||!/^\d+$/.test(m.game))throw Error('Нет номера матча')
-  const response=await fetch(periodLink(m.game),{cache:'no-store',credentials:'omit',
-    referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
-  if(!response.ok)throw Error('HTTP '+response.status)
-  // The fragment stays inert. No markup or resources from it are inserted into the page.
-  const template=document.createElement('template')
-  template.innerHTML=await response.text()
-  const texts=(selector:string)=>Array.from(template.content.querySelectorAll(selector),n=>n.textContent||'')
-  const tables=Array.from(template.content.querySelectorAll('.game-stats-teams__table'),table=>({
-    tab:table.closest('[data-tab]')?.getAttribute('data-tab')||'',
-    cells:Array.from(table.querySelectorAll('tr'),row=>Array.from(row.children,c=>c.textContent?.trim()||''))
-  }))
-  return parsePeriodFeed(m,{teams:texts('.game__team-name'),score:texts('.game__score')[0]||'',
-    status:texts('.game__status')[0]||'',events:texts('.game-event-item__right p'),tables})
 }
 
 function periodDefaults(design:CardDesign,s:Season,m:Meeting,report?:PeriodReport){

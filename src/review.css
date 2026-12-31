@@ -1,0 +1,37 @@
+.review {align-items:start}
+.review-leaders {display:contents}
+.review-score>b {display:block;font-size:52px;line-height:1.15;letter-spacing:-2px;margin:2px 0 12px}
+#review-parts {display:flex;justify-content:center;gap:4px;padding:4px;border-radius:12px;background:var(--bg);margin:auto;max-width:355px}
+#review-parts button {flex:1;flex-direction:column;gap:1px;color:var(--sub);padding:5px 2px;border-radius:8px;font-size:11px}
+#review-parts b {font-size:15px}
+#review-parts button:hover {background:var(--surface);color:var(--green)}
+#review-parts [aria-pressed=true] {background:var(--action);color:white;box-shadow:var(--shadow)}
+.review-message {grid-column:1/-1;color:var(--sub);font-size:13px}
+.review-before>small {display:block;margin-top:16px}
+.goal-period {display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:8px;padding:7px 12px;font-size:13px;margin:13px 0 5px}
+.goal-period span {font-weight:700}
+.goal-period+small {display:block;padding:7px 12px}
+.goal-timeline ol {padding:0;margin:0;list-style:none}
+.goal-event {--side:var(--green);display:grid;grid-template-columns:52px 44px 1fr;gap:12px;align-items:start;padding:9px 0;font-size:13px;overflow-wrap:anywhere}
+.goal-event.away {--side:var(--blue)}
+.goal-event time {position:relative;text-align:right;color:var(--sub);font-size:12px;padding:4px 0}
+.goal-event time::before {content:'';position:absolute;left:5px;top:-15px;bottom:-9px;width:2px;background:var(--line)}
+.goal-event:not(:last-child) time {height:100%}
+.goal-event:first-child time::before {top:12px}
+.goal-event:last-child time::before {bottom:auto;height:28px}
+.goal-event:only-child time::before {display:none}
+.goal-event time::after {content:'';position:absolute;left:1px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--side);box-shadow:0 0 0 3px var(--surface)}
+.goal-event>b {background:var(--soft);color:var(--side);padding:3px 4px;border-radius:6px;text-align:center}
+.goal-event.away>b {background:var(--tint)}
+.goal-event strong {display:block;line-height:24px}
+.goal-event small {display:block;line-height:1.45}
+.goal-event small:first-of-type {color:var(--side)}
+.past-game:hover {background:var(--soft)}
+@media(max-width:760px) {
+  .review .match-banner {align-items:center}
+  .review-score>b {font-size:36px;margin:0 0 8px}
+  .review .split-stat {font-size:12px}
+  .goal-event {grid-template-columns:50px 35px minmax(0,1fr);gap:7px;font-size:12px}
+  .goal-event small,.goal-event time {font-size:11px}
+  .goal-event strong {line-height:1.35;padding:3px 0}
+}

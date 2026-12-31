@@ -1,3 +1,5 @@
+const gameHref=(t:Team,g:Meeting,s=season)=>clubHref(t,'games',s)+'/'+fixtureKey(t,g)
+
 function fixtureKey(t:Team,m:Meeting) {
   return m.game || calendarKey(t,m)
 }
@@ -30,12 +32,12 @@ function restDays(t:Team,m:Fixture) {
   return restBetween(season,m,previous)??NaN
 }
 
-function previewForm(t:Team) {
-  const recent=recentGames(t).slice(0,10)
+function previewForm(t:Team,games=recentGames(t)) {
+  const recent=games.slice(0,10)
   const points=(n:number)=>{
     const part=recent.slice(0,n)
     if(part.some(g=>g.round))return part.length===n?part.filter(g=>won(t,g)).length+' побед из '+n:'—'
-    return part.length===n?part.reduce((sum,g)=>sum+(won(t,g)?2:g.extra?1:0),0)+' из '+2*n:'—'
+    return part.length===n?clubPoints(t,part)+' из '+maximum(t)*n:'—'
   }
   return `<div><b>${h(t.name)}</b>
     <div class="form">${[...recent].reverse().map(g=>{
@@ -87,12 +89,15 @@ function matchFactors(home:Team,away:Team) {
     ${lines.map(line=>`<p>${line}</p>`).join('')}</article>`:''
 }
 
-function previewMeetings(home:Team,away:Team) {
-  const rows=data.seasons.slice(data.seasons.indexOf(season)).flatMap(s=>allGames(s)
+function previewMeetings(home:Team,away:Team,before?:Game) {
+  const editions=data.seasons.includes(season)?data.seasons.slice(data.seasons.indexOf(season)):[season]
+  const rows=editions.flatMap(s=>allGames(s)
+    .filter(g=>!before||s!==season||fixtureDay(s,g)<fixtureDay(s,before))
     .filter(g=>[g.home,g.away].every(n=>[clubKey(home.name),clubKey(away.name)].includes(clubKey(n))))
     .map(g=>{
       const line=`<small>${h(g.day)} · ${h(s.label)}${g.round?` · ${stageLabel(g)}`:''}</small><span>${h(g.home)} <b>${g.a}:${g.b} ${h(g.extra)}</b> ${h(g.away)}</span>`
-      return g.game?externalLink(reportHref(s,g),line,'past-game'):`<div class="past-game">${line}</div>`
+      const team=relativeClub(s,home.name)!
+      return `<a class="past-game" href="${gameHref(team,g,s)}">${line}</a>`
     }))
   return rows.join('')+`<a class="map-jump" href="${seriesHref({s:season,t:home},{s:season,t:away})}">Вся история встреч</a>`
 }
@@ -119,8 +124,9 @@ function matchPreview(t:Team,key:string) {
   const title=el('#club-title')
   title.innerHTML=back+'<h1>Превью матча</h1>'
   if(!m) {
-    const played=matches(t,'all').find(sameMatch)
-    clubPage.innerHTML=`<article class="panel box">${played?'Матч завершён.'+gameLine(t,played):'Матча больше нет в расписании.'}</article>`
+    const played=recentGames(t).find(sameMatch)
+    if(played)return matchReview(played,back)
+    clubPage.innerHTML='<article class="panel box">Матча больше нет в расписании.</article>'
     return
   }
   const [home,away]=[m.home,m.away].map(name=>season.teams.find(team=>team.name===name)!)
@@ -128,8 +134,7 @@ function matchPreview(t:Team,key:string) {
   const online=m.game?`https://online.vhlru.ru/online/${m.game}.html`:''
   el<HTMLAnchorElement>('#source').href='https://vhlru.ru/calendar/'+season.id+'/'
   title.innerHTML+=`<p class="league-caption">${h(m.day)} · ${m.time?h(m.time)+' МСК':'Время не указано'}
-    ${online?' · '+externalLink(online,'Онлайн ВХЛ ↗'):''}
-    · <a class="make-card" href="${cardsHref(t,'stats',fixtureKey(t,m))}">Создать карточку →</a></p>`
+    ${online?' · '+externalLink(online,'Онлайн ВХЛ ↗'):''}</p>`
   const team=(a:Team)=>`<a class="match-team" href="${clubHref(a)}">
     <small>${a===home?'Хозяева':'Гости'}</small>${logo(a)}<strong>${h(a.name)}</strong>
     <small>${a.all.rank}-е место · ${a.all.points} ${plural(a.all.points,'очко','очка','очков')} · ${gameCount(a.all.games)}</small></a>`

@@ -101,7 +101,8 @@ function playoffPage(root:HTMLElement,code?:string){
         ${comparisonBar(wins[0],wins[1])}<small>${gameCount(games.filter(g=>'a' in g).length)} · Матчи серии</small></summary>
       ${games.map(g=>{
         const text=`<small>${h(g.day)}</small><span>${h(g.home)} <b>${'a' in g?finalScore(g)+' '+h(g.extra):h(g.time||'—')}</b> ${h(g.away)}</span>`
-        return g.game?externalLink('a' in g?reportHref(s,g):'https://online.vhlru.ru/online/'+g.game+'.html',text,'po-game'):`<div class="po-game">${text}</div>`
+        if('a' in g)return `<a class="po-game" href="${gameHref(selected??team(g.home),g,s)}">${text}</a>`
+        return g.game?externalLink('https://online.vhlru.ru/online/'+g.game+'.html',text,'po-game'):`<div class="po-game">${text}</div>`
       }).join('')}
       <a class="series-link" href="${pairHref}">История встреч →</a>
     </details>`

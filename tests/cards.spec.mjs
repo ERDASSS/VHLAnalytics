@@ -10,13 +10,14 @@ const path=mode=>'cards/'+s.id+'/'+yugra?.code+'/'+mode
 const ready=page=>expect(page.locator('#card-save')).toBeEnabled()
 const field=(p,k)=>p.locator('[data-key="'+k+'"]')
 
-test('Карточки и история имеют независимую подсветку, в офлайн-редакторе есть эмблемы архива',async({page})=>{
+test('Карточки доступны по прямому адресу, в офлайн-редакторе есть эмблемы архива',async({page})=>{
   await page.goto(url('history'))
   const active=page.locator('header [data-view][aria-pressed=true]')
   await expect(active).toHaveAttribute('data-view','history')
-  await page.locator('[data-view=cards]').click()
+  await expect(page.locator('[data-view=cards],a[href^="#cards"]')).toHaveCount(0)
+  await page.goto(url('cards'))
   await ready(page)
-  await expect(active).toHaveAttribute('data-view','cards')
+  await expect(active).toHaveCount(0)
   expect(await page.evaluate(()=>!!window.localCardArt?.['logos/ska-neva.png'])).toBe(true)
   await page.locator('[data-view=history]').click()
   await expect(active).toHaveAttribute('data-view','history')
@@ -267,8 +268,7 @@ test('Даты серии, смена года и переход через по
 })
 
 test('Офлайн-редактор серий, порядок, черновик, отмена и экспорт PNG',async({page})=>{
-  await page.goto(url(''))
-  await page.locator('[data-view="cards"]').click()
+  await page.goto(url('cards'))
   await ready(page)
   const count=await page.locator('[data-open]').count()
   const run=a=>page.locator('[data-action="'+a+'"]').click()
@@ -335,12 +335,13 @@ test('Предматчевые цифры в архиве не включают 
   await expect(page.locator('#card-alert')).toBeEmpty()
 })
 
-test('Карточки из превью, прогноз Elo, мобильная вёрстка и часовой пояс',async({page})=>{
+test('Изоляция превью и карточек, прогноз Elo, мобильная вёрстка и часовой пояс',async({page})=>{
   const match=s.upcoming.find(g=>g.game&&g.time&&[g.home,g.away].includes('Югра'))
   test.skip(!match||!yugra,'Нет ближайшей игры')
   await page.goto(url('club/'+s.id+'/'+yugra.code+'/games/'+match.game))
   const odds=await page.locator('.match-banner .odds b').allTextContents()
-  await page.locator('.make-card').click()
+  await expect(page.locator('a[href^="#cards"],[data-view=cards]')).toHaveCount(0)
+  await page.goto(url(path('stats')+'/'+match.game))
   await ready(page)
   await expect(page.locator('#card-event')).toHaveValue(match.game)
   if(odds.length)await expect(page.locator('#card-chance')).toHaveValue(String(parseInt(odds[0])))

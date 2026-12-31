@@ -12,8 +12,7 @@ const example=s.matches.find(m=>m.game==='904534')
 
 test('Сводка и три периода «Югра» — «ХК Норильск», редактор и PNG',async({page})=>{
   test.skip(!example,'Другой сезон')
-  await page.goto(new URL('../dist/index.html#club/'+s.id+'/'+team.code+'/games',import.meta.url).href)
-  await page.locator('#matches a[href$="/periods/904534"]').click()
+  await page.goto(url('904534'))
   await ready(page)
   await expect(page.locator('#card-alert')).toBeEmpty()
   await expect(page.locator('.period-feed a')).toHaveAttribute('href','https://online.vhlru.ru/online/904534.html')
