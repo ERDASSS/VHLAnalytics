@@ -60,6 +60,9 @@ test('Овертайм и победный буллит считаются ра�
   await expect(field(page,'homeShootout')).toHaveValue('3')
   await expect(field(page,'homeall0')).toHaveValue('2')
   await expect(field(page,'awayall0')).toHaveValue('2')
+  // The text feed listed 0 before an official correction to 2 penalty minutes.
+  await expect(field(page,'homeot6')).toHaveValue('2')
+  await expect(field(page,'homeall6')).toHaveValue('8')
   await select(page,'ot')
   await expect(field(page,'homeot2')).toHaveValue('7')
   await expect(field(page,'awayot2')).toHaveValue('1')
@@ -69,6 +72,21 @@ test('Овертайм и победный буллит считаются ра�
   await select(page,'all')
   await expect(field(page,'awayall2')).toHaveValue('26')
   await expect(field(page,'homeShootout')).toHaveCount(0)
+})
+
+test('Итоговая таблица уточняет сводку без потери общего числа бросков',async({page})=>{
+  test.skip(!example,'Другой сезон')
+  await page.goto(url(example.game))
+  await ready(page)
+  const parsed=await page.evaluate(()=>parsePeriodFeed({home:'А',away:'Б'},{
+    teams:['А','Б'],status:'матч завершен',score:'2:1',
+    events:['Статистика 1-го периода: Броски: 10-7 ; Блокированные броски: 3-5 ; Штраф: 2-0'],
+    tables:[{tab:'stats-teams-period-1',cells:[['Команда','БлБ','Штр'],['А','3','2'],['Б','4','']]}]
+  }))
+  expect(parsed.rows['1'][1]).toEqual([10,7])
+  expect(parsed.rows['1'][4]).toEqual([3,4])
+  expect(parsed.rows['1'][6]).toEqual([2,0])
+  expect(parsed.rows['1'][5]).toBeNull()
 })
 
 test('Автообновление не смешивает периоды с промежуточным итогом и сохраняет правки',async({page})=>{

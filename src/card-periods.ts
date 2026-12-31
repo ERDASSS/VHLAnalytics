@@ -15,8 +15,12 @@ async function requestPeriods(m:Meeting){
   const template=document.createElement('template')
   template.innerHTML=await response.text()
   const texts=(selector:string)=>Array.from(template.content.querySelectorAll(selector),n=>n.textContent||'')
+  const tables=Array.from(template.content.querySelectorAll('.game-stats-teams__table'),table=>({
+    tab:table.closest('[data-tab]')?.getAttribute('data-tab')||'',
+    cells:Array.from(table.querySelectorAll('tr'),row=>Array.from(row.children,c=>c.textContent?.trim()||''))
+  }))
   return parsePeriodFeed(m,{teams:texts('.game__team-name'),score:texts('.game__score')[0]||'',
-    status:texts('.game__status')[0]||'',events:texts('.game-event-item__right p')})
+    status:texts('.game__status')[0]||'',events:texts('.game-event-item__right p'),tables})
 }
 
 function periodDefaults(design:CardDesign,s:Season,m:Meeting,report?:PeriodReport){

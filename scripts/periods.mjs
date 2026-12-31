@@ -24,7 +24,7 @@ export async function attachPeriods(season){
   const latest=new Set(season.teams.map(t=>games.find(m=>m.home===t.name||m.away===t.name)))
   let failures=0,added=0
   for(const m of latest){
-    if(!m||m.periods||!/^\d+$/.test(m.game))continue
+    if(!m||(m.periods&&!save)||!/^\d+$/.test(m.game))continue
     try{
       const response=await fetch('https://online.vhlru.ru/online/'+m.game+'.html',{signal:AbortSignal.timeout(9000),redirect:'error'})
       if(!response.ok){
@@ -33,8 +33,12 @@ export async function attachPeriods(season){
       }
       const $=load(await response.text())
       const texts=selector=>$(selector).toArray().map(node=>$(node).text())
+      const tables=$('.game-stats-teams__table').toArray().map(table=>({
+        tab:$(table).closest('[data-tab]').attr('data-tab')||'',
+        cells:$(table).find('tr').toArray().map(row=>$(row).children().toArray().map(c=>$(c).text().trim()))
+      }))
       const data=parse(m,{teams:texts('.game__team-name'),score:$('.game__score').first().text(),
-        status:$('.game__status').first().text(),events:texts('.game-event-item__right p')})
+        status:$('.game__status').first().text(),events:texts('.game-event-item__right p'),tables})
       if(!data?.final||!data.score)throw Error('нет итоговой сводки')
       m.periods=data
       saved[m.game]={home:m.home,away:m.away,data}

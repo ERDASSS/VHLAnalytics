@@ -5,7 +5,7 @@ type PeriodRow=(PeriodPair|null)[]
 type PeriodReport={
   final:boolean, extra:string, score?:PeriodPair, rows:Record<string,PeriodRow>
 }
-type PeriodFeed={teams:string[],status:string,score:string,events:string[]}
+type PeriodFeed={teams:string[],status:string,score:string,events:string[],tables:{tab:string,cells:string[][]}[]}
 
 function parsePeriodFeed(m:Meeting,feed:PeriodFeed):PeriodReport|undefined{
   const names:Record<string,string>={'Металлург Нк':'Металлург','ХК Кристалл С':'Кристалл','Сокол Кр':'Сокол',
@@ -35,6 +35,27 @@ function parsePeriodFeed(m:Meeting,feed:PeriodFeed):PeriodReport|undefined{
       if(i>=0)values[i]=[+pair[2],+pair[3]]
     }
     if(values.some(Boolean))rows[key]=values
+  }
+  // Officials may correct a block or penalty after a period summary is posted.
+  // The final team tables include these changes. Attempts (Броски) are only
+  // in the commentary. Before the final horn a table can still be in progress.
+  if(final)for(const {tab,cells} of feed.tables){
+    const part=tab.match(/^stats-teams-(?:match|period-([1-4]))$/)
+    if(!part||cells.length!==3)continue
+    const key=part[1]==='4'?'ot':part[1]||'all'
+    const [header,home,away]=cells
+    const team=header.indexOf('Команда')
+    if(team<0||clean(home[team]||'')!==clean(m.home)||clean(away[team]||'')!==clean(m.away))continue
+    const columns=['Ш','','БВ','ВВбр','БлБ','СПр','Штр']
+    for(const [i,label] of columns.entries()){
+      if(!label)continue
+      const col=header.indexOf(label)
+      if(col<0||!/^\d*$/.test(home[col])||!/^\d*$/.test(away[col]))continue
+      // VHL renders zeroes as empty cells. A missing column is not a zero.
+      if(!home[col]&&!away[col]&&!rows[key]?.[i])continue
+      const row=rows[key]??=labels.map(()=>null)
+      row[i]=[+home[col],+away[col]]
+    }
   }
   if(!Object.keys(rows).length)return
   // The shootout decider changes the score, not the number of goals in play.
