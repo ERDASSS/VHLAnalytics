@@ -1,8 +1,46 @@
-const advancedHref=(goalie:boolean,t?:Team|null,s=season)=>
-  `#advanced/${s.id}/${goalie?'goalies':'skaters'}${t?'/'+t.code:''}`
-const profileHref=(id:string,second?:string,s=season)=>
-  `#player/${s.id}/${id}${second?'/'+second:''}`
-const playerAnchor=(p:Player,body:string,cls='')=>`<a class="${cls}" href="${profileHref(p.id)}">${body}</a>`
+const leaderHref=(s:Season,post=false,t?:Team|null)=>
+  `#leaders/${s.id}${post?'/playoffs':t?'/regular':''}${t?'/'+t.code:''}`
+const advancedHref=(goalie:boolean,t?:Team|null,s=season,post=false)=>
+  `#advanced/${s.id}/${goalie?'goalies':'skaters'}${post?'/playoffs':''}${t?'/'+t.code:''}`
+const profileHref=(id:string,second?:string,s=season,post=false)=>
+  `#player/${s.id}/${id}${post?'/playoffs':''}${second?'/'+second:''}`
+const playerAnchor=(p:Player,body:string,cls='',post=false)=>`<a class="${cls}" href="${profileHref(p.id,undefined,season,post)}">${body}</a>`
+const clubPlayersHref=(t:Team,post:boolean,s=season)=>post?leaderHref(s,true,t):clubHref(t,'players',s)
+
+// Keep the club codes used across the site. VHL assigns separate codes to the playoff rosters.
+const playoffRosters=new WeakMap<Season,Team[]>()
+function playerTeams(s:Season,post:boolean) {
+  if(!post)return s.teams
+  if(!playoffRosters.has(s)){
+    const teams=s.playoffs?.teams.map(p=>({...s.teams.find(t=>t.name===p.name)!,players:p.players}))??[]
+    playoffRosters.set(s,teams)
+  }
+  return playoffRosters.get(s)!
+}
+function playerSource(s:Season,post:boolean,t?:Team|null){
+  const tournament=post?s.playoffs:s
+  const code=t&&tournament?.teams.find(p=>p.name===t.name)?.code
+  return 'https://vhlru.ru/stats/players/'+(tournament?tournament.id+'/'+(code?'all/'+code+'/':''):'')
+}
+function playerRoute(s=season){
+  const [route,,id,detail,extra]=location.hash.split('/')
+  const leaders=route==='#leaders',profile=route==='#player'
+  if(!leaders&&!profile&&route!=='#advanced')return
+  const post=(leaders?id:detail)==='playoffs'
+  const param=!leaders&&post?extra:detail
+  const team=profile?undefined:playerTeams(s,post).find(t=>t.code===param)
+  function href(next:Season,stage=post){
+    if(profile)return profileHref(id,param,next,stage)
+    const club=relativeClub(next,team?.name)
+    const selected=stage&&!next.playoffs?.teams.some(p=>p.name===club?.name)?undefined:club
+    return leaders?leaderHref(next,stage,selected):advancedHref(id==='goalies',selected,next,stage)
+  }
+  return {post,team,href,rival:profile?param:undefined}
+}
+function playerTeamSelect(id:string,team:Team|null|undefined,post:boolean){
+  return `<select aria-label="Клуб" id="${id}"><option value="">Вся лига</option>${playerTeams(season,post).map(t=>
+    `<option value="${t.code}" ${t===team?'selected':''}>${h(t.name)}</option>`).join('')}</select>`
+}
 const playerQuery=(text:string)=>text.toLowerCase().replaceAll('ё','е').trim()
 const playerClubs=(p:RatedPlayer)=>p.clubs.map(t=>t.name).join(' · ')
 const playerSearch=(p:RatedPlayer)=>p.name+' '+p.clubs.map(t=>clubSearch(t.name)).join(' · ')
@@ -32,13 +70,13 @@ const advancedKeys=(goalie:boolean)=>goalie?
   ['gsaa','save','gap','load','share','shutouts','gaa','shots','saves','wins','clean']:
   ['points60','goals60','assists60','shots60','hits60','blocks60','penalty60','points','goals','assists']
 type PlayerRow={p:RatedPlayer,values:Record<string,number>}
-const analysisCache=new WeakMap<Season,ReturnType<typeof calculatePlayers>>()
+const analysisCache=new WeakMap<Team[],ReturnType<typeof calculatePlayers>>()
 
-function calculatePlayers(s:Season) {
-  const league=leaguePlayers(s.teams)
+function calculatePlayers(teams:Team[]) {
+  const league=leaguePlayers(teams)
   const clubRows=new Map<Team,Map<string,PlayerRow>>()
   let shots=0,saves=0
-  for(const t of s.teams) for(const p of t.players) {
+  for(const t of teams) for(const p of t.players) {
     if(p.role || !p.stats?.[0] || !p.stats[4] || p.stats[6]==null) continue
     shots+=statNumber(p,4)
     saves+=statNumber(p,6)
@@ -59,7 +97,7 @@ function calculatePlayers(s:Season) {
       save:save*100,gap:100*(save-average),gsaa:attempts?stops-attempts*average:NaN,
       load:perHour(4),gaa:perHour(5),share:100*time/clubTime,shutouts:100*sum(11)/games}}
   }
-  for(const t of s.teams) {
+  for(const t of teams) {
     const players=t.players.filter(p=>p.stats?.[0])
     const keepers=players.filter(p=>!p.role)
     const clubTime=keepers.every(p=>seconds(p)>0)?keepers.reduce((n,p)=>n+seconds(p),0):NaN
@@ -71,9 +109,10 @@ function calculatePlayers(s:Season) {
   })
   return {average,rows,clubRows}
 }
-function advancedStats(s:Season) {
-  if(!analysisCache.has(s)) analysisCache.set(s,calculatePlayers(s))
-  return analysisCache.get(s)!
+function advancedStats(s:Season,post=false) {
+  const teams=playerTeams(s,post)
+  if(!analysisCache.has(teams)) analysisCache.set(teams,calculatePlayers(teams))
+  return analysisCache.get(teams)!
 }
 
 function playerValue(r:PlayerRow,k:string) {
@@ -101,9 +140,10 @@ function metricGuide(goalie:boolean,average:number) {
   </details>`
 }
 
-function playerSwitch(team:Team|null|undefined,active:'ratings'|'skaters'|'goalies') {
-  const ratings=team?clubHref(team,'players'):'#leaders/'+season.id
-  const skaters=advancedHref(false,team),goalies=advancedHref(true,team)
+function playerSwitch(team:Team|null|undefined,active:'ratings'|'skaters'|'goalies',post:boolean) {
+  const clubView=team&&!post&&(active!=='ratings'||activeTeam)
+  const ratings=clubView?clubHref(team,'players'):leaderHref(season,post,team)
+  const skaters=advancedHref(false,team,season,post),goalies=advancedHref(true,team,season,post)
   return sectionSwitch('Статистика игроков',{ratings,skaters,goalies}[active],[
     {label:'Рейтинг игроков',short:'Рейтинг',icon:'trophy',href:ratings},
     {label:'Полевые за 60 минут',short:'За 60 мин',icon:'clock',href:skaters},
@@ -111,16 +151,15 @@ function playerSwitch(team:Team|null|undefined,active:'ratings'|'skaters'|'goali
   ])
 }
 
-function advancedPage(root:HTMLElement,goalie:boolean,code?:string) {
-  const data=advancedStats(season)
-  const team=season.teams.find(t=>t.code===code)
+function advancedPage(root:HTMLElement,goalie:boolean,team:Team|undefined,post:boolean) {
+  const data=advancedStats(season,post)
   const metrics=[...advancedKeys(goalie),'games','time']
   const rows=(team?[...data.clubRows.get(team)!.values()]:data.rows).filter(r=>!!r.p.role!==goalie)
-  const initial=rows.some(r=>r.values.time>=12000)?200:0
+  const initial=!post&&rows.some(r=>r.values.time>=12000)?200:0
   root.innerHTML=`<article class="panel box advanced">
-    ${playerSwitch(team,goalie?'goalies':'skaters')}
+    ${playerSwitch(team,goalie?'goalies':'skaters',post)}
     <div class="club-controls">
-      <select aria-label="Клуб" id="advanced-team"><option value="">Вся лига</option>${season.teams.map(t=>`<option value="${t.code}" ${t===team?'selected':''}>${h(t.name)}</option>`).join('')}</select>
+      ${playerTeamSelect('advanced-team',team,post)}
       ${goalie?'':'<select aria-label="Амплуа" id="advanced-role"><option value="0">Все полевые</option><option value="1">Защитники</option><option value="2">Нападающие</option></select>'}
       <select aria-label="Минимум времени" id="advanced-min">${minuteOptions(initial)}</select>
       <select aria-label="Показатель рейтинга" id="advanced-key">${metrics.map(k=>`<option value="${k}">${playerMetrics[k].short} · ${k==='gsaa'?'Предотвращённые шайбы':playerMetrics[k].title}</option>`).join('')}</select>
@@ -130,7 +169,7 @@ function advancedPage(root:HTMLElement,goalie:boolean,code?:string) {
   </article>
   <article class="panel box advanced"><div class="box-title"><h2>${goalie?'Вратари':'Полевые игроки'}</h2>
     <div class="club-controls"><input type="search" id="advanced-search" placeholder="Игрок или клуб" aria-label="Поиск по игроку или клубу"></div></div>
-    <p class="analysis-note">${team?'Показатели только за выбранный клуб.':'Суммарные показатели за все клубы сезона.'} Выберите имя для просмотра профиля и сравнения. Время в минутах и секундах.</p>
+    <p class="analysis-note">${team?'Показатели только за выбранный клуб.':'Суммарные показатели за все клубы на выбранном этапе.'} Выберите имя для просмотра профиля и сравнения. Время в минутах и секундах.</p>
     <div class="scroll"><table class="analysis-table advanced-table" aria-label="Расширенная статистика"><thead></thead><tbody></tbody></table></div>
     <div class="player-count"><small role="status"></small><button class="primary">Показать ещё</button></div>
   </article>`
@@ -156,7 +195,7 @@ function advancedPage(root:HTMLElement,goalie:boolean,code?:string) {
     const name=playerMetrics[k].title
     el('#stat-podium').innerHTML=`<div class="box-title"><h2>${name}</h2>
       <small>${asc?'По возрастанию':'По убыванию'} · ${ranked.length} ${plural(ranked.length,'игрок','игрока','игроков')}</small></div>
-      ${top.length?`<div class="player-podium">${top.map(r=>playerAnchor(r.p,`${face(r.p.clubs[0],r.p)}<span>${h(r.p.name)}<small>${h(playerClubs(r.p))}</small></span><b>${playerValue(r,k)}</b>`,'podium-link')).join('')}</div>`:'Нет данных для выбранных условий.'}
+      ${top.length?`<div class="player-podium">${top.map(r=>playerAnchor(r.p,`${face(r.p.clubs[0],r.p)}<span>${h(r.p.name)}<small>${h(playerClubs(r.p))}</small></span><b>${playerValue(r,k)}</b>`,'podium-link',post)).join('')}</div>`:'Нет данных для выбранных условий.'}
       ${goalie&&Number.isFinite(data.average)?`<p class="analysis-note">ВХЛ · отражено ${decimal(data.average*100,2)}% бросков. GSAA показывает, сколько шайб вратарь предотвратил относительно среднего по лиге при таком же числе бросков.</p>`:''}`
     const keys=[k,...metrics.filter(m=>m!==k)]
     el('.advanced-table thead').innerHTML=`<tr><th>Игрок</th>${keys.map(m=>`<th ${k===m?`aria-sort="${asc?'ascending':'descending'}"`:''}>
@@ -173,7 +212,7 @@ function advancedPage(root:HTMLElement,goalie:boolean,code?:string) {
       const found=sorted.map((r,i)=>({r,i})).filter(({r})=>playerQuery(playerSearch(r.p)).includes(q))
       const shown=found.slice(0,limit)
       el('.advanced-table tbody').innerHTML=shown.map(({r,i})=>`<tr><td>${playerAnchor(r.p,`<b>${Number.isFinite(r.values[k])?i+1:'—'}</b> ${h(r.p.name)}
-        <small>${h(playerClubs(r.p))} · ${roleLabel[r.p.role]}</small>`)}
+        <small>${h(playerClubs(r.p))} · ${roleLabel[r.p.role]}</small>`,'',post)}
         </td>${keys.map(m=>`<td class="${m===k?'sorted':''}" title="${playerMetrics[m].title}">${playerValue(r,m)}</td>`).join('')}</tr>`).join('')
       el('.advanced .player-count small').textContent=found.length?`Показано ${shown.length} из ${found.length}`:'Игроки не найдены'
       const more=el('.advanced .player-count button')
@@ -184,7 +223,7 @@ function advancedPage(root:HTMLElement,goalie:boolean,code?:string) {
     filter()
   }
   el<HTMLSelectElement>('#advanced-team').onchange=e=>{
-    location.hash=advancedHref(goalie,season.teams.find(t=>t.code===(e.target as HTMLSelectElement).value))
+    location.hash=advancedHref(goalie,playerTeams(season,post).find(t=>t.code===(e.target as HTMLSelectElement).value),season,post)
   }
   key.onchange=()=>{asc=!!playerMetrics[key.value].low;renderRanking()}
   threshold.onchange=renderRanking

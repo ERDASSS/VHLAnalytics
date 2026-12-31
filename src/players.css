@@ -74,7 +74,7 @@
 }
 @media(max-width:760px) {
   .rating-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  #metric {grid-column:1/-1}
+  #leader-team,#metric {grid-column:1/-1}
   .bio-pair,.profile-layout {grid-template-columns:100%;gap:10px}
   .bio:only-child {gap:14px}
   .bio {padding:12px}

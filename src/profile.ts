@@ -38,18 +38,18 @@ function playerRadar(keys:string[],ranks:Record<string,Standing>[]) {
     ${grid}${spokes}${shapes}</svg>`:'<p>Для диаграммы недостаточно данных. Попробуйте уменьшить порог игрового времени.</p>'
 }
 
-function profileHistory(id:string,goalie:boolean) {
+function profileHistory(id:string,goalie:boolean,post:boolean) {
   const keys=goalie?['games','time','wins','clean',...advancedKeys(true).filter(k=>!['wins','clean'].includes(k))]:
     ['games','goals','assists','points','time',...advancedKeys(false).filter(k=>!['goals','assists','points'].includes(k))]
-  const career=seasons.flatMap(s=>advancedStats(s).rows.filter(r=>r.p.id===id&&!!r.p.role!==goalie))
+  const career=seasons.flatMap(s=>advancedStats(s,post).rows.filter(r=>r.p.id===id&&!!r.p.role!==goalie))
   const totalFor=(key:string)=>career.reduce((sum,r)=>sum+(r.values[key]||0),0)
   const lines=seasons.map(s=>{
-    const data=advancedStats(s)
+    const data=advancedStats(s,post)
     const total=data.rows.find(r=>r.p.id===id)
     if(!total || !!total.p.role===goalie) return ''
     function line(r:PlayerRow,combined=false) {
       const t=r.p.clubs[0]
-      return `<tr class="${combined?'chosen':''}"><td>${s.label} · ${combined?'Все клубы':`<a href="${clubHref(t,'players',s)}">${h(t.name)}</a>`}</td>
+      return `<tr class="${combined?'chosen':''}"><td>${s.label} · ${combined?'Все клубы':`<a href="${clubPlayersHref(t,post,s)}">${h(t.name)}</a>`}</td>
         ${keys.map(k=>`<td title="${playerMetrics[k].title}">${playerValue(r,k)}</td>`).join('')}</tr>`
     }
     return (total.p.clubs.length>1?line(total,true):'')+total.p.clubs.map(t=>line(data.clubRows.get(t)!.get(id)!)).join('')
@@ -57,46 +57,49 @@ function profileHistory(id:string,goalie:boolean) {
   if(!lines) return ''
   return `<article class="panel box history-players">
     <div class="box-title"><h2>Сезоны и клубы</h2><small>Показатели за каждый клуб · Время в минутах и секундах</small></div>
-    <p class="analysis-note">Регулярные чемпионаты ВХЛ · Сезонов — ${career.length} · ${gameCount(totalFor('games'))} ·
+    <p class="analysis-note">${post?'Плей-офф':'Регулярные чемпионаты'} ВХЛ · Сезонов — ${career.length} · ${gameCount(totalFor('games'))} ·
       ${goalie?`Победы — ${totalFor('wins')} · Сухие матчи — ${totalFor('clean')}`:`Очки — ${totalFor('points')} (${totalFor('goals')} + ${totalFor('assists')})`}</p>
     <div class="scroll"><table class="analysis-table"><thead><tr><th>Сезон · Клуб</th>
       ${keys.map(k=>`<th title="${playerMetrics[k].title}">${playerMetrics[k].short}</th>`).join('')}</tr></thead><tbody>${lines}</tbody></table></div></article>`
 }
 
-function playerBio(r:PlayerRow,i:number) {
+function playerBio(r:PlayerRow,i:number,post:boolean) {
   const {p}=r
   const bio=[roleLabel[p.role],p.number?'№ '+p.number:'',p.birth,p.country].filter(Boolean).join(' · ')
   const keys=p.role?['games','time','points','points60']:['games','time','save','gsaa']
   return `<div class="bio series-${i}">
     <div class="bio-head">${face(p.clubs[0],p)}<div>
       <h2>${h(p.name)}</h2><small>${h(bio)}</small>
-      <div>${p.clubs.map(t=>`<a href="${clubHref(t,'players')}">${h(t.name)}</a>`).join(' · ')}</div>
+      <div>${p.clubs.map(t=>`<a href="${clubPlayersHref(t,post)}">${h(t.name)}</a>`).join(' · ')}</div>
       ${externalLink(playerLink(p),'Карточка ВХЛ ↗','source-player')}
     </div></div>
     <div class="bio-facts">${keys.map((k,j)=>`<div><small>${j===0?'Игры':j===1?'Мин:сек':k==='points'?'Очки':playerMetrics[k].short}</small>
       <b>${playerValue(r,k)}</b></div>`).join('')}</div>
     ${!(r.values.time>=12000)?'<small>Меньше 200 минут на льду или время не указано. Учитывайте размер выборки.</small>':''}
-    ${i?`<a class="source-player" href="${profileHref(p.id)}">Открыть профиль →</a>`:''}
+    ${i?`<a class="source-player" href="${profileHref(p.id,undefined,season,post)}">Открыть профиль →</a>`:''}
   </div>`
 }
 
-function profilePage(root:HTMLElement,id:string,second?:string) {
-  const data=advancedStats(season)
+function profilePage(root:HTMLElement,id:string,second:string|undefined,post:boolean) {
+  const data=advancedStats(season,post)
   const main=data.rows.find(r=>r.p.id===id)
-  const roster=season.teams.flatMap(t=>t.players.filter(p=>p.id===id).map(p=>({p,t})))
+  const roster=playerTeams(season,post).flatMap(t=>t.players.filter(p=>p.id===id).map(p=>({p,t})))
   if(!main && !roster.length) {
-    root.innerHTML=`<article class="panel box">В этом сезоне игрок не найден. <a class="map-jump" href="#leaders/${season.id}">Лидеры лиги →</a></article>`
+    root.innerHTML=`<article class="panel box">На этом этапе у игрока нет статистики. <a class="map-jump" href="${leaderHref(season,post)}">Лидеры лиги →</a></article>`
     return
   }
   const p=main?.p??roster[0].p
   const goalie=!p.role
   el<HTMLAnchorElement>('#source').href=playerLink(p)
-  for(const opt of select.options) opt.disabled=!loadedSeason(catalog[+opt.value].id)?.teams.some(t=>t.players.some(x=>x.id===id))
-  const back=`<a href="${advancedHref(goalie)}">← ${goalie?'Аналитика вратарей':'Показатели за 60 минут'}</a>`
+  for(const opt of select.options) {
+    const s=loadedSeason(catalog[+opt.value].id)
+    opt.disabled=!s||!playerTeams(s,post).some(t=>t.players.some(x=>x.id===id))
+  }
+  const back=`<a href="${advancedHref(goalie,null,season,post)}">← ${goalie?'Аналитика вратарей':'Показатели за 60 минут'}</a>`
   if(!main) {
     root.innerHTML=`<article class="panel box"><div class="box-title"><h2>${h(p.name)}</h2>${back}</div>
-      <p>${h(roster[0].t.name)} · ${roleLabel[p.role]} · В этом сезоне пока нет сыгранных матчей.</p>
-      ${externalLink(playerLink(p),'Карточка ВХЛ ↗','map-jump')}</article>${profileHistory(p.id,goalie)}`
+      <p>${h(roster[0].t.name)} · ${roleLabel[p.role]} · На этом этапе пока нет сыгранных матчей.</p>
+      ${externalLink(playerLink(p),'Карточка ВХЛ ↗','map-jump')}</article>${profileHistory(p.id,goalie,post)}`
     return
   }
   const candidates=data.rows.filter(r=>r.p.id!==id&&!!r.p.role===!!p.role)
@@ -106,17 +109,17 @@ function profilePage(root:HTMLElement,id:string,second?:string) {
   document.title=pair.map(r=>r.p.name).join(' и ')+' · '+season.label+' | Хоккейная Югра'
   const metrics=[...advancedKeys(goalie),'games','time']
   const axes=goalie?['gsaa','save','gaa','shutouts','load','wins']:['points60','goals60','shots60','hits60','blocks60','assists60']
-  const initial=pair.every(r=>r.values.time>=12000)?200:0
+  const initial=!post&&pair.every(r=>r.values.time>=12000)?200:0
   root.innerHTML=`<article class="panel box profile-box">
     <div class="box-title">${back}
-      <a href="${clubHref(main.p.clubs[0],'players')}">Статистика клуба →</a>
+      <a href="${clubPlayersHref(main.p.clubs[0],post)}">Статистика клуба →</a>
     </div>
-    <div class="bio-pair">${pair.map(playerBio).join('')}</div>
+    <div class="bio-pair">${pair.map((r,i)=>playerBio(r,i,post)).join('')}</div>
     <div class="club-controls compare-players">
       <b>Сравнить с</b>
       <input id="compare-query" type="search" aria-label="Поиск для сравнения" placeholder="Фамилия или клуб">
       <select id="compare-player" aria-label="Второй игрок"></select>
-      ${rival?`<a class="map-jump" href="${profileHref(id)}">Снять сравнение</a>`:''}
+      ${rival?`<a class="map-jump" href="${profileHref(id,undefined,season,post)}">Снять сравнение</a>`:''}
     </div>
   </article>
   <article class="panel box profile-box">
@@ -126,7 +129,7 @@ function profilePage(root:HTMLElement,id:string,second?:string) {
     <div class="profile-layout"><div id="radar"></div><div class="scroll" id="player-comparison"></div></div>
     ${metricGuide(goalie,data.average)}
   </article>
-  ${profileHistory(id,goalie)}`
+  ${profileHistory(id,goalie,post)}`
   const query=el<HTMLInputElement>('#compare-query')
   const comparison=el<HTMLSelectElement>('#compare-player')
   function suggestions(){
@@ -137,7 +140,7 @@ function profilePage(root:HTMLElement,id:string,second?:string) {
     comparison.disabled=!found.length
   }
   query.oninput=suggestions
-  comparison.onchange=()=>{location.hash=profileHref(id,comparison.value)}
+  comparison.onchange=()=>{location.hash=profileHref(id,comparison.value,season,post)}
   suggestions()
   const minimum=el<HTMLSelectElement>('#profile-min')
   function show() {

@@ -33,24 +33,20 @@ function leaveClub() {
 }
 function changeClubSeason(next:Season) {
   const [route,,id,detail]=location.hash.split('/')
+  const players=playerRoute()
+  if(players){
+    location.hash=players.href(next)
+    return
+  }
   if(route==='#playoffs'){
     const old=season.teams.find(t=>t.code===id)
     const t=relativeClub(next,old?.name)
-    location.hash=playoffHref(next,next.playoffs?.teams.some(p=>p.name===t?.name)?t:undefined,detail==='players')
+    location.hash=playoffHref(next,next.playoffs?.teams.some(p=>p.name===t?.name)?t:undefined)
     return
   }
   if(route==='#cards'){
     const team=relativeClub(next,season.teams.find(t=>t.code===id)?.name)
     location.hash=cardsHref(team,detail,'',next)
-    return
-  }
-  if(route==='#player'){
-    location.hash=profileHref(id,detail,next)
-    return
-  }
-  if(route==='#advanced'){
-    const name=season.teams.find(t=>t.code===detail)?.name
-    location.hash=advancedHref(id==='goalies',relativeClub(next,name),next)
     return
   }
   if(route==='#forecast'||route==='#schedule'||route==='#analytics') {
@@ -74,7 +70,13 @@ function routeClub() {
   const next = cards&&!id?seasons[0]:seasons.find(s=>s.id===id)
   const forecast=route==='#forecast', schedule=route==='#schedule'
   const advanced=route==='#advanced',profile=route==='#player'
-  if (next && (playoffs || cards || advanced || profile || forecast || schedule || route==='#analytics' || route==='#leaders' && !code)) {
+  if(next&&playoffs&&section==='players'){
+    history.replaceState(null,'',leaderHref(next,true,next.teams.find(t=>t.code===code)))
+    routeClub()
+    return
+  }
+  const players=next&&playerRoute(next)
+  if (next && (playoffs || cards || players || forecast || schedule || route==='#analytics')) {
     const analytics=forecast||schedule||route==='#analytics'
     const title=playoffs?'Плей-офф ВХЛ':cards?'Карточки':profile?'Профиль игрока':advanced?(code==='goalies'?'Аналитика вратарей':'Полевые за 60 минут'):
       schedule?'Сложность календаря':forecast?(next.upcoming.length?'Прогноз таблицы':'Итоги сезона'):analytics?'Аналитика лиги':'Лидеры лиги'
@@ -86,16 +88,29 @@ function routeClub() {
     each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
     highlightView(playoffs?'clubs':cards?'cards':analytics?'analytics':'leaders')
     el('#club-title').hidden = clubPage.hidden = false
-    el('#club-title').innerHTML = `<h1>${title}</h1><p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
-    el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
-    if(playoffs) playoffPage(clubPage,code,section==='players')
+    const caption=players?stageSwitch(players.href(season,false),players.href(season,true),players.post):
+      `<p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
+    el('#club-title').innerHTML = `<h1>${title}</h1>${caption}`
+    el<HTMLAnchorElement>('#source').href = players?playerSource(season,players.post,players.team):
+      `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
+    if(players){
+      const {post,team,rival}=players
+      if(post&&!season.playoffs?.teams.length){
+        const previous=catalog.find(c=>c.label<season.label)
+        clubPage.innerHTML=`<article class="panel box"><div class="box-title"><h2>Плей-офф ${season.label} ещё не начался</h2></div>
+          <p>Статистика игроков появится после первых матчей.</p>
+          ${previous?`<a class="map-jump" href="#leaders/${previous.id}/playoffs">Лидеры плей-офф ${previous.label} →</a>`:''}</article>`
+      }else if(post&&!profile&&!(team?[team]:playerTeams(season,post)).some(t=>t.players.length)){
+        clubPage.innerHTML='<article class="panel box">Статистика игроков плей-офф пока недоступна.</article>'
+      }else if(profile) profilePage(clubPage,code,rival,post)
+      else if(advanced) advancedPage(clubPage,code==='goalies',team,post)
+      else statsPage(team??null,clubPage,post)
+    }
+    else if(playoffs) playoffPage(clubPage,code)
     else if(cards) cardsPage(clubPage,code,section,game)
-    else if(profile) profilePage(clubPage,code,section)
-    else if(advanced) advancedPage(clubPage,code==='goalies',section)
     else if(schedule) schedulePage(clubPage,code,section)
     else if(forecast) forecastPage(clubPage,code)
     else if(analytics) leagueAnalytics(clubPage,code)
-    else statsPage(null,clubPage)
     window.scrollTo(0,0)
     return
   }
@@ -420,15 +435,17 @@ function leaguePlayers(teams:Team[]):RatedPlayer[] {
   })
 }
 
-function statsPage(t:Team|null,root:HTMLElement,post?:{teams:Team[],source:string}) {
-  const anchor=post?(p:Player,body:string,cls='')=>externalLink(playerLink(p),body,cls):playerAnchor
-  const pool = t ? t.players.map(p=>({...p,clubs:[t]})) : leaguePlayers(post?.teams??season.teams)
+function statsPage(t:Team|null,root:HTMLElement,post=false) {
+  const anchor=(p:Player,body:string,cls='')=>playerAnchor(p,body,cls,post)
+  const teams=playerTeams(season,post)
+  const pool = t ? t.players.map(p=>({...p,clubs:[t]})) : leaguePlayers(teams)
   const teamNames = (p:RatedPlayer)=>p.clubs.map(c=>c.name).join(' · ')
-  const source = post?.source??`https://vhlru.ru/stats/players/${season.id}/${t?'all/'+t.code+'/':''}`
+  const source = playerSource(season,post,t)
   const played = post?0:t ? t.all.games : Math.max(...season.teams.map(team=>team.all.games))
   root.innerHTML=`<article class="panel box">
-    ${post?'<div class="box-title"><h2>Игроки · плей-офф</h2></div>':playerSwitch(t,'ratings')}
+    ${playerSwitch(t,'ratings',post)}
     <div class="club-controls rating-filters">
+      ${root===clubPage?playerTeamSelect('leader-team',t,post):''}
       <select aria-label="Амплуа" id="role"><option>Все полевые</option><option>Защитники</option><option>Нападающие</option><option>Вратари</option></select>
       <select aria-label="Минимум матчей" id="minimum">${[1,5,10,20].map(n=>`<option value="${n}" ${n===5&&played>=5?'selected':''}>От ${n} ${n===1?'матча':'матчей'}</option>`).join('')}</select>
       <select aria-label="Показатель" id="metric"></select>
@@ -438,10 +455,13 @@ function statsPage(t:Team|null,root:HTMLElement,post?:{teams:Team[],source:strin
       ${t?'':'<label class="search">'+icon('search')+'<input type="search" id="find-player" placeholder="Игрок или клуб" aria-label="Игрок или клуб"></label>'}
       ${externalLink(source,'Источник ВХЛ ↗')}</div>
       <small>${t?'Участники сезона с выбранным амплуа, включая покинувших клуб. Минимум матчей применяется только к рейтингу.':
-        'Учитываются матчи за все клубы сезона. После перехода среднее время на льду и число смен рассчитаны по клубным средним с учётом числа игр.'}</small>
+        'Учитываются матчи за все клубы на выбранном этапе. После перехода среднее время на льду и число смен рассчитаны по клубным средним с учётом числа игр.'}</small>
       <div class="scroll"><table aria-label="Статистика игроков"><thead></thead><tbody></tbody></table></div>
       ${t?'':'<div class="player-count"><small role="status"></small><button type="button" class="primary">Показать ещё</button></div>'}
       <details><summary>Обозначения столбцов</summary><dl></dl></details></article>`
+  if(root===clubPage)el('#leader-team').onchange=e=>{
+    location.hash=leaderHref(season,post,teams.find(c=>c.code===(e.target as HTMLSelectElement).value))
+  }
   const role=el<HTMLSelectElement>('#role'),metric=el<HTMLSelectElement>('#metric'),minimum=el<HTMLSelectElement>('#minimum')
   let key=3,ascending=false
   const isGoalie=()=>role.selectedIndex===3
@@ -495,8 +515,8 @@ function statsPage(t:Team|null,root:HTMLElement,post?:{teams:Team[],source:strin
     const results=all.map((p,i)=>({p,i})).filter(({p})=>!q || normalize(playerSearch(p)).includes(q))
     const shown=t?results:results.slice(0,limit)
     el('.all-players tbody').innerHTML=shown.map(({p,i})=>`<tr><td>${anchor(p,`<small>${t?h(p.number):i+1}</small> ${h(p.name)}`)}
-      ${post?'':externalLink(playerLink(p),`<span aria-label="Профиль ВХЛ · ${h(p.name)}">↗</span>`,'vhl-profile')}
-      ${t?'':`<div class="player-clubs">${p.clubs.map(c=>`<a href="${post?playoffHref(season,c,true):clubHref(c,'players')}">${h(c.name)}</a>`).join(' · ')}</div>`}</td>
+      ${externalLink(playerLink(p),`<span aria-label="Профиль ВХЛ · ${h(p.name)}">↗</span>`,'vhl-profile')}
+      ${t?'':`<div class="player-clubs">${p.clubs.map(c=>`<a href="${clubPlayersHref(c,post)}">${h(c.name)}</a>`).join(' · ')}</div>`}</td>
       ${headers.map(([,title],i)=>`<td title="${title}" class="${i===key?'sorted':''}">${valueOfStat(p,i)}</td>`).join('')}</tr>`).join('')
     if (!t) {
       el('.player-count small').textContent=results.length ? `Показано ${shown.length} из ${results.length}` : 'Игроки не найдены'

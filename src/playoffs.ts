@@ -26,7 +26,7 @@ type Playoffs = {
   matches:(Game & {round:number})[],upcoming:(Fixture & {round:number})[]
 }
 const roundNames=['','1/8 финала','Четвертьфинал','Полуфинал','Финал']
-const playoffHref=(s:Season,t?:Team,players=false)=>'#playoffs/'+s.id+(t?'/'+t.code:players?'/all':'')+(players?'/players':'')
+const playoffHref=(s:Season,t?:Team)=>'#playoffs/'+s.id+(t?'/'+t.code:'')
 const cupName=(s:Season)=>s.label<'2024/25'?'Кубок Петрова':'Кубок чемпиона России'
 function trophy(s:Season){
   const title=cupName(s)+' · '+s.label
@@ -46,15 +46,15 @@ function playoffRecord(s:Season,t:Team){
   const round=games[0]?.round??0
   return {games:games.length,wins,gf,ga,round,stage:champion(s,t)?'Чемпион':roundNames[round]||'—'}
 }
-function stageSwitch(s:Season,post=false){
+function stageSwitch(regular:string,playoffs:string,post=false){
   return `<div class="stage-switch" role="navigation" aria-label="Этап сезона">
-    <a href="#standings/${s.id}" ${post?'':'aria-current="page"'}>Регулярный чемпионат</a>
-    <a href="${playoffHref(s)}" ${post?'aria-current="page"':''}>Плей-офф</a>
+    <a href="${regular}" ${post?'':'aria-current="page"'}>Регулярный чемпионат</a>
+    <a href="${playoffs}" ${post?'aria-current="page"':''}>Плей-офф</a>
   </div>`
 }
-function playoffPage(root:HTMLElement,code?:string,players=false){
+function playoffPage(root:HTMLElement,code?:string){
   const s=season,po=s.playoffs
-  el('#club-title').innerHTML=`<h1>Плей-офф ВХЛ</h1>${stageSwitch(s,true)}`
+  el('#club-title').innerHTML=`<h1>Плей-офф ВХЛ</h1>${stageSwitch('#standings/'+s.id,playoffHref(s),true)}`
   el<HTMLAnchorElement>('#source').href='https://vhlru.ru/calendar/'+(po?.id??s.id)+'/0/'
   if(!po?.teams.length){
     const previous=catalog.find(c=>c.label<s.label)
@@ -63,13 +63,12 @@ function playoffPage(root:HTMLElement,code?:string,players=false){
       ${previous?`<a class="map-jump" href="#playoffs/${previous.id}">Плей-офф ${previous.label} →</a>`:''}</article>`
     return
   }
-  const teams=po.teams.map(item=>({...s.teams.find(t=>t.name===item.name)!,players:item.players}))
+  const teams=po.teams.map(item=>s.teams.find(t=>t.name===item.name)!)
   const team=(name:string)=>teams.find(t=>t.name===name)!
   const selected=teams.find(t=>t.code===code),champ=teams.find(t=>champion(s,t))
   const rows=teams.map(t=>({t,...playoffRecord(s,t)})).sort((a,b)=>b.round-a.round||b.wins-a.wins||a.t.all.rank-b.t.all.rank)
   const title=champ?'Победитель плей-офф':s.id==='872'?'Розыгрыш остановлен':'Розыгрыш продолжается'
   const note=champ?cupName(s):s.id==='872'?'Сезон завершён досрочно. Кубок не разыгран.':cupName(s)
-  const stats=(t:Team)=>po.teams.find(p=>p.name===t.name)!
   root.innerHTML=`<article class="panel box po-intro">
     <div class="po-banner ${champ?'gold':''}">
       ${champ?logo(champ):''}<div><small>${title} · ${s.label}</small>
@@ -77,24 +76,14 @@ function playoffPage(root:HTMLElement,code?:string,players=false){
       ${champ?trophy(s):''}
     </div>
     <div class="po-controls">
-      <div class="stage-switch"><a href="${playoffHref(s,selected)}" ${players?'':'aria-current="page"'}>Серии и клубы</a>
-      <a href="${playoffHref(s,selected,true)}" ${players?'aria-current="page"':''}>Игроки</a></div>
+      <a class="map-jump" href="${leaderHref(s,true,selected)}">Лидеры плей-офф →</a>
       <div class="club-controls"><select aria-label="Клуб в плей-офф" id="po-team">
       <option value="">Все клубы</option>${teams.map(t=>`<option value="${t.code}" ${selected===t?'selected':''}>${h(t.name)}</option>`).join('')}</select>
       ${selected?`<a class="map-jump" href="${clubHref(selected)}">Обзор клуба →</a>`:''}</div>
     </div>
   </article><div id="po-content"></div>`
-  el('#po-team').onchange=e=>location.hash=playoffHref(s,teams.find(t=>t.code===(e.target as HTMLSelectElement).value),players)
+  el('#po-team').onchange=e=>location.hash=playoffHref(s,teams.find(t=>t.code===(e.target as HTMLSelectElement).value))
   const content=el('#po-content')
-  if(players){
-    if(!(selected?[selected]:teams).some(t=>t.players.length)){
-      content.innerHTML='<article class="panel box">Статистика игроков пока недоступна.</article>'
-      return
-    }
-    const source='https://vhlru.ru/stats/players/'+po.id+'/'+(selected?'all/'+stats(selected).code+'/':'')
-    statsPage(selected??null,content,{teams,source})
-    return
-  }
   const series=new Map<string,Meeting[]>()
   for(const g of [...po.matches,...po.upcoming]){
     if(selected&&g.home!==selected.name&&g.away!==selected.name)continue

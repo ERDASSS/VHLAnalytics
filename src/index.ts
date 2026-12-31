@@ -244,7 +244,7 @@ function render() {
   const {teams, matches} = season
   el('#subtitle').innerHTML = `Регулярный чемпионат <em></em> ${teams.length} ${plural(teams.length,'клуб','клуба','клубов')} <em></em> ${matches.length} ${plural(matches.length,'матч','матча','матчей')}`
   el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/teams/${season.id}/`
-  el('#stage-nav').innerHTML=view==='clubs'?stageSwitch(season):''
+  el('#stage-nav').innerHTML=view==='clubs'?stageSwitch('#standings/'+season.id,playoffHref(season)):''
   el('#leaders').hidden = view !== 'clubs'
   el('#listing').hidden = compare
   el('#comparison').hidden = !compare
@@ -317,7 +317,7 @@ function navigate(page: string) {
     return
   }
   if (page === 'leaders' || page === 'analytics') {
-    location.hash = page + '/' + season.id
+    location.hash = page==='leaders'?leaderHref(season,location.hash.startsWith('#playoffs/')||!!playerRoute()?.post):page+'/'+season.id
     return
   }
   if (!el('#club').hidden) {

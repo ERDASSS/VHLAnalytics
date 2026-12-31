@@ -68,7 +68,8 @@ for(const file of (await readdir('data/archive')).sort()){
   pack+=(catalog.length?',':'')+JSON.stringify(id)+':"'
   const start=pack.length
   pack+=block+'"'
-  catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(teams.flatMap(t=>t.players.map(p=>Number(p.id))))]})
+  const rosters=[...teams,...(season.playoffs?.teams??[])]
+  catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(rosters.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
 const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','archive','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
 const clubJS=[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n')
