@@ -94,7 +94,7 @@ function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageEle
   const {targets,hit,rect,type,ring}=publication(c,design,logos,photo,true)
   const height=showForm?1000:800
   const light=theme==='ice',night=theme==='aurora',pulse=theme==='pulse'
-  const colors=clubColors(design.club,logos.get(design.club))
+  const colors=channelPalette(design,logos.get(design.club))
   const iceMint=colors.glint
   const ink=light?colors.ink:iceWhite,sub=light?colors.muted:colors.pale
   const line=light?colors.line:colors.ash+'40'
@@ -129,7 +129,8 @@ function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageEle
       rect(49,oddsY+42,split,7,home)
       ring(49+split,oddsY+45.5,8,iceWhite,3)
     }else{
-      rect(49,oddsY+39,702,10,away)
+      const paper=design.channel==='league'&&light
+      rect(49,oddsY+39,702,10,paper?colors.bright:away)
       rect(49,oddsY+39,split,10,home)
       if(chance>0&&chance<100)rect(47+split,oddsY+39,4,10,light?'white':colors.deep)
     }
@@ -184,7 +185,12 @@ async function makeCard(mode:CardMode,design:CardDesign,s:Season,scale=2){
   }
   const series=cardIsSeries(mode)
   const names=new Set(design.boxes.flatMap(b=>[b.home,b.away]))
-  names.add(design.club)
+  if(design.post){
+    for(const row of postRows(design)){
+      names.add(row.home)
+      if(row.away)names.add(row.away)
+    }
+  }else names.add(design.club)
   const logos=new Map<string,HTMLImageElement>()
   const missing:string[]=[]
   let photo:HTMLImageElement|undefined
@@ -196,6 +202,7 @@ async function makeCard(mode:CardMode,design:CardDesign,s:Season,scale=2){
     }catch{missing.push(design.words.portrait?'портрет':'фон')}
   }
   await Promise.all([
+    design.channel==='league'?loadChannelMark().then(mark=>logos.set('@league',mark)):undefined,
     document.fonts.load('100px Russo','СЕРИЯ 19:00'),
     document.fonts.load('750 100px Inter','Югра 10'),
     ...Array.from(names,async name=>{
@@ -209,12 +216,13 @@ async function makeCard(mode:CardMode,design:CardDesign,s:Season,scale=2){
   const surface=document.createElement('canvas')
   surface.width=800*scale
   const square=mode==='stats'&&!design.showForm
-  surface.height=scale*(series?seriesHeight(design.boxes.length):square?800:1000)
+  surface.height=scale*(design.post?postHeight(design):series?seriesHeight(design.boxes.length):square?800:1000)
   const c=surface.getContext('2d',{willReadFrequently:true})!
   c.scale(scale,scale)
   c.imageSmoothingQuality='high'
   let targets:CardTarget[]=[]
-  if(series)targets=drawClubSeries(c,mode,design,logos)
+  if(design.post)targets=drawLeaguePost(c,design,logos)
+  else if(series)targets=design.channel==='league'?leagueSeries(c,design,logos):drawClubSeries(c,mode,design,logos)
   else if(mode==='stats')targets=drawStats(c,design,logos,photo)
   else if(mode==='periods')targets=drawPeriods(c,design,logos)
   else if(mode==='info')targets=drawInfo(c,design,logos,photo)

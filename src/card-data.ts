@@ -1,4 +1,5 @@
-const cardModes={home:'Домашняя серия',away:'Выездная серия',stats:'Статистика',periods:'По периодам',poster:'Афиша',info:'Информация'}
+const cardModes={home:'Домашняя серия',away:'Выездная серия',stats:'Статистика',periods:'По периодам',poster:'Афиша',info:'Информация',
+  standings:'Таблица',attendance:'Посещаемость',results:'Итоги дня',fixtures:'Игры дня'}
 type CardMode=keyof typeof cardModes
 const cardThemes={ice:'Лёд',aurora:'Сияние',pulse:'Импульс'}
 type CardTheme=keyof typeof cardThemes
@@ -12,6 +13,8 @@ type CardGroup={games:Meeting[],past:boolean,id:string,label:string}
 type CardBox={id:string,home:string,away:string,time:string,date:string,weekday:string}
 type CardDesign={
   club:string
+  channel?:CardChannel
+  post?:LeaguePost
   theme:CardTheme
   info?:InfoTemplate
   period?:string

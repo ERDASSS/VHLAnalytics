@@ -77,7 +77,9 @@ for(const file of (await readdir('data/archive')).sort()){
   const rosters=[...teams,...(season.playoffs?.teams??[])]
   catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(rosters.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
-const clubScripts = await Promise.all(['dynamics','league','preview','review','attendance','opponents','forecast','schedule','seasons','players','profile','situations','archive','records','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+const clubScripts = await Promise.all(['dynamics','league','preview','review','attendance','opponents','forecast','schedule','seasons','players','profile','situations','archive','records','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','card-channels','card-posts','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+// Embed the supplied vector mark so offline canvas exports stay readable.
+clubScripts.unshift('window.leagueMark="data:image/svg+xml;base64,'+await readFile('logo/luchshaya-liga-mira.svg','base64')+'"')
 const clubJS=[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n')
 await writeFile('dist/club.js',clubJS)
 for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)

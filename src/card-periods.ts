@@ -66,7 +66,7 @@ function periodDefaults(design:CardDesign,s:Season,m:Meeting,report?:PeriodRepor
 function drawPeriods(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageElement>){
   const {words:w,boxes:[box],theme,club}=design
   const {targets,type,rect,hit,ring}=publication(c,design,logos,undefined,true)
-  const colors=clubColors(club,logos.get(club))
+  const colors=channelPalette(design,logos.get(club))
   const ice=theme==='ice',pulse=theme==='pulse',night=theme==='aurora'
   const ink=ice?colors.ink:iceWhite,accent=ice?colors.strong:colors.glint,sub=ice?colors.muted:colors.pale
   const line=ice?colors.line:colors.ash+'40'

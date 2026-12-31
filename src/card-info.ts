@@ -91,7 +91,7 @@ function drawInfo(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageElem
   const {words:w,info,theme,club}=design
   const {targets,hit,rect,type,ring}=publication(c,design,logos,photo)
   const ice=theme==='ice',night=theme==='aurora',pulse=theme==='pulse'
-  const colors=clubColors(club,logos.get(club))
+  const colors=channelPalette(design,logos.get(club))
   const ink=ice?colors.ink:iceWhite,accent=ice?colors.strong:colors.glint,sub=ice?colors.muted:colors.pale
   const line=ice?colors.line:colors.ash+'4a'
   function paragraph(x:number,y:number,width:number,height:number,left=false,cap=23){

@@ -38,9 +38,17 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   }
   const series=cardIsSeries(mode)
   const periods=mode==='periods'
+  const post=isLeaguePost(mode)?mode:undefined
+  const channelParam=location.hash.split('/').slice(5).at(-1)
+  const channel:CardChannel=channelParam==='league'||channelParam==='yugra'?channelParam:
+    read('card-channel')==='league'?'league':'yugra'
+  const league=channel==='league'
+  const themeNames=league?leagueThemes:cardThemes
+  const channelPath=league?'/league':channelParam==='yugra'?'/yugra':''
+  const zoneKey=league?'league-card-zone':'card-zone'
   const info=mode==='info'?infoKind(id):undefined
-  const groups:CardGroup[]=info?infoGroups(s,team,info):cardGroups(s,team,mode)
-  const requested=id===info?groups[0]:groups.find(g=>g.id===id||(!info&&calendarKey(team,g.games[0])===id))
+  const groups:CardGroup[]=post?postGroups(s,post):info?infoGroups(s,team,info):cardGroups(s,team,mode)
+  const requested=id===info?groups[0]:groups.find(g=>g.id===id||(!post&&!info&&calendarKey(team,g.games[0])===id))
   const started=periods&&groups.find(g=>!g.past&&periodStart(s,g.games[0])<=Date.now())
   const group=requested||(periods&&(started||groups.find(g=>g.past)))||groups[0]
   const sorted=[...s.teams].sort((a,b)=>a.name.localeCompare(b.name,'ru'))
@@ -49,8 +57,9 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     const rows=groups.filter(g=>g.past===past)
     return rows.length?`<optgroup label="${past?'Завершённые':'Ближайшие'}">${rows.map(g=>option(g.id,g.label,g===group)).join('')}</optgroup>`:''
   }
-  let offset=read('card-zone')==='0'?0:2
+  let offset=(read(zoneKey)??(league?'0':'2'))==='0'?0:2
   function otherModeId(key:string){
+    if(post)return ''
     if(key==='periods'&&!info&&!series&&group?.past)return group.id
     if(key==='info'&&(mode==='stats'||mode==='poster')&&group)return 'reschedule-'+group.id
     if(['stats','poster'].includes(key)){
@@ -59,17 +68,27 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     }
     return ''
   }
-  el('#club-title').innerHTML='<h1>Карточки</h1><p class="league-caption">Расписания, афиши, статистика и новости</p>'
+  el('#club-title').innerHTML='<h1>Карточки</h1><p class="league-caption">Матчи, таблицы и публикации ВХЛ</p>'
   el<HTMLAnchorElement>('#source').href='https://vhlru.ru/calendar/'+s.id+'/'
-  root.innerHTML=`<div class="studio">
+  root.innerHTML=`<div class="studio" data-channel="${channel}">
     <button id="card-fresh" hidden>Есть новые данные ВХЛ · Обновить карточки</button>
     <div class="panel studio-bar">
+      <div class="card-channel-switch" role="group" aria-label="Канал">
+        <strong>Канал</strong>
+        <button data-channel="yugra" aria-pressed="${!league}">Хоккейная Югра</button>
+        <button data-channel="league" aria-pressed="${league}"><img src="${window.leagueMark}" alt="">Лучшая лига мира</button>
+      </div>
       <div class="studio-modes">${Object.entries(cardModes).map(([key,title],i)=>
         `<a href="${cardsHref(team,key,otherModeId(key))}" ${key===mode?'aria-current="page"':''}>
-          ${icon(['shield','external','chart','clock','picture','info'][i])}${title}</a>`).join('')}</div>
-      <div class="studio-pickers ${info?'with-info':''} ${info==='notice'?'notice-only':''}">
-        <label>Клуб<select id="card-club">${sorted.map(t=>option(t.code,t.name,t===team)).join('')}</select></label>
-        ${info?`<label>Шаблон<select id="info-template">${Object.entries(infoTemplates).map(([k,v])=>option(k,v,k===info)).join('')}</select></label>
+          ${icon(['shield','external','chart','clock','picture','info','trophy','users','target','calendar'][i])}${title}</a>`).join('')}</div>
+      <div class="studio-pickers ${post?'post-pickers':''} ${info?'with-info':''} ${info==='notice'?'notice-only':''}">
+        ${!post?`<label>Клуб<select id="card-club">${sorted.map(t=>option(t.code,t.name,t===team)).join('')}</select></label>`:''}
+        ${post?`<label>${post==='standings'?'Зачёт':post==='attendance'?'Период':'Игровой день'}<select id="card-event" ${!group?'disabled':''}>
+          ${groups.map(g=>option(g.id,g.label,g===group)).join('')}</select></label>
+          ${isCardTable(post)?'<label>Места<select id="post-range"></select></label>':''}
+          ${post==='attendance'?'<label>Сортировка<select id="post-sort"></select></label>':''}
+          ${post==='fixtures'?`<label>Время<select id="card-zone">${option('2','ЕКБ · МСК +2',!!offset)+option('0','Москва',!offset)}</select></label>`:''}`
+        :info?`<label>Шаблон<select id="info-template">${Object.entries(infoTemplates).map(([k,v])=>option(k,v,k===info)).join('')}</select></label>
           ${info==='notice'?'':`<label>${info==='reschedule'?'Матч':'Игрок клуба'}<select id="card-event" ${!group?'disabled':''}>
             ${info==='reschedule'?groupList(false)+groupList(true):groups.map(g=>option(g.id,g.label,g===group)).join('')}
           </select></label>`}`:`
@@ -84,12 +103,16 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
         <button id="period-refresh" type="button">${icon('reset')}Обновить</button>
       </div>`:''}
     </div>
-    ${!group?'<div class="panel box">В календаре клуба нет таких игр. Выберите другой клуб или сезон.</div>':
+    ${!group?`<div class="panel box">${post?'В этом сезоне нет подходящих матчей. Выберите другой сезон.':'В календаре клуба нет таких игр. Выберите другой клуб или сезон.'}</div>`:
     `<div class="studio-grid">
       <article class="card-stage">
         <div class="card-sheet"><canvas id="card-canvas" aria-label="Предпросмотр карточки" title="Нажмите на текст или матч, чтобы изменить"></canvas></div>
-        <div class="card-caption"><span id="card-size"></span><span>${group.past?'Архив · ':''}Нажмите на карточку для правки</span></div>
+        <div class="card-caption"><span id="card-size"></span><span>${group.past&&!post?'Архив · ':''}Нажмите на карточку для правки</span></div>
         <div id="card-alert" role="status"></div>
+        ${post?`<details class="post-caption panel"><summary>Текст для поста</summary>
+          <textarea aria-label="Текст для поста" readonly rows="7"></textarea>
+          <button type="button" id="post-copy">${icon('copy')}Скопировать текст</button>
+          <small role="status"></small></details>`:''}
       </article>
       <article class="panel editor">
         <div class="editor-heading"><div><h2>Редактор</h2><small id="card-status"></small></div>
@@ -98,7 +121,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
           <button data-action="reset" title="Вернуть исходные данные">${icon('reset')}Сбросить</button>
         </div>
         ${!series?`<div class="theme-options" role="group" aria-label="Оформление карточки">
-          ${Object.entries(cardThemes).map(([key,title])=>
+          ${Object.entries(themeNames).map(([key,title])=>
             `<button data-theme="${key}" aria-label="${title}"><img alt="">${title}</button>`).join('')}
         </div>`:''}
         <div id="card-fields"></div>
@@ -106,8 +129,18 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     </div>`}
   </div>`
   const editor=el('.studio')
+  if(channelParam==='league'||channelParam==='yugra')remember('card-channel',channel)
+  editor.querySelectorAll<HTMLButtonElement>('.card-channel-switch button').forEach(button=>{
+    button.onclick=()=>{
+      const next=button.dataset.channel!
+      if(next===channel)return
+      remember('card-channel',next)
+      const period=periods&&group?'auto/'+el<HTMLSelectElement>('#card-period').value+'/':''
+      location.hash=cardsHref(team,mode,group?.id||'',s)+(group?'':'/')+'/'+period+next
+    }
+  })
   const clubChoice=el<HTMLSelectElement>('#card-club')
-  clubChoice.onchange=()=>location.hash=cardsHref(s.teams.find(t=>t.code===clubChoice.value),mode,info||'')
+  if(clubChoice)clubChoice.onchange=()=>location.hash=cardsHref(s.teams.find(t=>t.code===clubChoice.value),mode,info||'')
   const template=el<HTMLSelectElement>('#info-template')
   if(template)template.onchange=()=>{
     const keepPlayer=info&&info!=='reschedule'&&template.value!=='reschedule'&&template.value!=='notice'
@@ -118,10 +151,12 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   const picker=el<HTMLSelectElement>('#card-event')
   if(picker)picker.onchange=()=>location.hash=cardsHref(team,mode,picker.value)
   const games=cardGames(s,team)
-  const storage='card-v1-'+[s.id,team.code,mode,group.id].join('-')
+  const storage='card-v1-'+(league?'league-':'')+[s.id,post?'vhl':team.code,mode,group.id].join('-')
   const allBoxes=()=>games.map(m=>cardBox(s,team,m,offset))
   let calendar=allBoxes()
-  let base=info?infoDefaults(s,team,group,offset):cardDefaults(s,team,mode,group,offset)
+  const defaults=()=>forChannel(post?postDefaults(s,team,post,group,offset):
+    info?infoDefaults(s,team,group,offset):cardDefaults(s,team,mode,group,offset),channel)
+  let base=defaults()
   let design:CardDesign
   try{design=applyCardChanges(base,JSON.parse(read(storage)||'{}'),calendar)}
   catch{design=structuredClone(base)}
@@ -148,6 +183,17 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   const saveButton=el<HTMLButtonElement>('#card-save')
   const status=el('#card-status'),alert=el('#card-alert')
   const fields=el('#card-fields')
+  const caption=editor.querySelector<HTMLTextAreaElement>('.post-caption textarea')
+  if(caption)el('#post-copy').onclick=async()=>{
+    const feedback=el('.post-caption small')
+    try{
+      await navigator.clipboard.writeText(caption.value)
+      feedback.textContent='Скопировано'
+    }catch{
+      caption.select()
+      feedback.textContent='Текст выделен. Выберите «Копировать».'
+    }
+  }
   const undo:CardDesign[]=[],redo:CardDesign[]=[]
   let revision=0
   let thumbnailTimer=0
@@ -179,9 +225,9 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   }
   function update(save=true){
     if(periods)
-      history.replaceState(null,'',cardsHref(team,mode,group.id,s)+'/'+design.theme+'/'+design.period)
-    else if(!series&&directTheme&&save)
-      history.replaceState(null,'',cardsHref(team,mode,group.id,s)+'/'+design.theme)
+      history.replaceState(null,'',cardsHref(team,mode,group.id,s)+'/'+design.theme+'/'+design.period+channelPath)
+    else if(post||!series&&directTheme&&save)
+      history.replaceState(null,'',cardsHref(team,mode,group.id,s)+'/'+design.theme+channelPath)
     const patch=cardChanges(base,design,calendar)
     const edited=Object.keys(patch).length>0
     status.textContent=edited?'Черновик в этом браузере':info?'Шаблон · '+infoTemplates[info]:'Автозаполнение из ВХЛ'
@@ -195,6 +241,10 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     const version=++revision
     saveButton.disabled=true
     const snapshot=structuredClone(design)
+    if(caption){
+      caption.value=displayText(postCaption(snapshot))
+      el('.post-caption small').textContent=''
+    }
     if(!series)displayThemes(snapshot,version)
     void makeCard(mode,snapshot,s).then(({surface,missing,targets:regions})=>{
       if(!current()||version!==revision)return
@@ -205,7 +255,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
       el('#card-size').textContent='PNG · '+canvas.width+' × '+canvas.height
       const warnings=[]
       if(missing.length)warnings.push('Не удалось загрузить изображения ('+missing.join(', ')+').')
-      if(!info&&!periods&&snapshot.boxes.some(b=>!b.time||b.time==='—'))warnings.push('Время начала не указано. Его можно вписать вручную.')
+      if(!info&&!periods&&!post&&snapshot.boxes.some(b=>!b.time||b.time==='—'))warnings.push('Время начала не указано. Его можно вписать вручную.')
       if(id&&!requested)warnings.push(info&&info!=='reschedule'?'Игрок не найден. Открыт общий шаблон.':'Событие отсутствует в календаре. Выбрано ближайшее доступное.')
       alert.textContent=warnings.join(' ')
       saveButton.disabled=periods&&!report&&!!el<HTMLButtonElement>('#period-refresh')?.disabled
@@ -327,11 +377,37 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     return section('text',move?'Изменение расписания':'Текст карточки',content,true)+
       section('illustration',move?'Фон':'Изображение',w.portrait?portraitOptions(design):photo+crop,true)+section('signatures','Подписи',header)
   }
+  function renderPost(){
+    const {mode,rows,columns}=design.post!
+    const w=design.words,table=isCardTable(mode)
+    if(table){
+      const ranges=postRanges(rows.length)
+      const range=el<HTMLSelectElement>('#post-range')
+      range.innerHTML=ranges.map(([k,label])=>option(k,label,w.range===k)).join('')
+      range.onchange=()=>{historyStep();design.words.range=range.value;redraw()}
+      if(mode==='attendance'){
+        const order=el<HTMLSelectElement>('#post-sort')
+        order.innerHTML=crowdOrders.map((label,i)=>option(String(i),label,w.sort===String(i))).join('')
+        order.onchange=()=>{historyStep();design.words.sort=order.value;redraw()}
+      }
+    }
+    const header=pair(input('title','Заголовок'),input('date','Дата'))+input('subtitle','Подзаголовок')+
+      pair(input('brand','Канал'),input('competition','Турнир'))+input('note','Пояснение')
+    const headings=table?section('columns','Названия столбцов',
+      '<div class="edit-pair">'+columns.map((name,i)=>input('col'+i,name)).join('')+'</div>'):''
+    const lines=postRows(design).map(r=>{
+      const label=table?r.rank+'. '+r.home:r.home+' — '+r.away
+      return section('row-'+r.id,h(label),'<div class="edit-pair">'+
+        (mode==='standings'?input(r.id+'rank','Место'):'')+
+        columns.map((name,i)=>input(r.id+'c'+i,name)).join('')+'</div>')
+    }).join('')
+    return section('text','Текст карточки',header,true)+headings+lines
+  }
   function renderFields(){
     const opened=[...fields.querySelectorAll('details[open]')].map(d=>d.id)
     const initial=!fields.childElementCount
     const changedPeriod=periods&&fields.dataset.period!==design.period
-    fields.innerHTML=info?renderInfo():series?renderSeries():periods?renderPeriods():renderMatch()
+    fields.innerHTML=post?renderPost():info?renderInfo():series?renderSeries():periods?renderPeriods():renderMatch()
     if(periods)fields.dataset.period=design.period
     if(!initial&&!changedPeriod)fields.querySelectorAll('details').forEach(d=>d.open=opened.includes(d.id))
     lastField=undefined
@@ -367,9 +443,9 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   if(zone)zone.onchange=()=>{
     const patch=cardChanges(base,design,calendar)
     offset=Number(zone.value)
-    remember('card-zone',zone.value)
+    remember(zoneKey,zone.value)
     calendar=allBoxes()
-    base=cardDefaults(s,team,mode,group,offset)
+    base=defaults()
     design=applyCardChanges(base,patch,calendar)
     undo.length=redo.length=0
     redraw()
@@ -497,9 +573,12 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     if(action==='add'||action==='copy')focusKey('time')
   }
   saveButton.onclick=()=>{
-    const parts=info?[team.name,infoTemplates[info],design.words.subject||design.words.beforeDate,cardThemes[design.theme]]:
-      [team.name,periods?periodNames[design.period!]:cardModes[mode],design.boxes[0].date,series?'':cardThemes[design.theme],
+    const range=design.post&&design.words.range!=='full'?postRanges(design.post.rows.length).find(([id])=>id===design.words.range)?.[1]:''
+    const parts=post?[cardChannels[channel],cardModes[mode],group.label,post==='attendance'?crowdOrders[+design.words.sort]:'',range,themeNames[design.theme]]:
+      info?[team.name,infoTemplates[info],design.words.subject||design.words.beforeDate,themeNames[design.theme]]:
+      [team.name,periods?periodNames[design.period!]:cardModes[mode],design.boxes[0].date,series?'':themeNames[design.theme],
        series?'':design.boxes[0].away===team.name?design.boxes[0].home:design.boxes[0].away]
+    if(!post&&league)parts.unshift(cardChannels[channel])
     const name=parts
       .filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]/g,'-').slice(0,115)
     canvas.toBlob(blob=>{

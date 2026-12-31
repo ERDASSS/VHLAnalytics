@@ -1,4 +1,4 @@
-// Render the next Yugra cards in an isolated browser. No personal drafts,
+// Render club cards and league posts in an isolated browser. No personal drafts,
 // Telegram access or connection to the deployed site is needed.
 import {chromium} from '@playwright/test'
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
@@ -9,6 +9,13 @@ const team=season.teams.find(t=>t.name==='Югра')
 const output='dist/cards/'
 await mkdir(output,{recursive:true})
 const manifest={updated,season:season.id,club:team?.code,cards:[]}
+async function save(file,{png,...info}){
+  const bytes=Buffer.from(png,'base64')
+  if(bytes.toString('hex',0,8)!=='89504e470d0a1a0a')throw Error('PNG: '+file)
+  await writeFile(output+file,bytes)
+  manifest.cards.push({file,...info})
+  console.log(file,info.label)
+}
 if(team){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
   try{
@@ -38,20 +45,28 @@ if(team){
             editor+='/'+variant
           }
           const {surface,missing}=await makeCard(mode,design,season)
-          return {event:group.id,label,editor,missing,png:surface.toDataURL('image/png').split(',')[1]}
+          return {event:group.id,label,editor:editor+'/yugra',channel:'yugra',missing,png:surface.toDataURL('image/png').split(',')[1]}
         },{code:team.code,mode,variant})
         if(!record)continue
-        const {png,...info}=record
         const primary=periods?'all':variants[0]
         const file=mode+(variant!==primary?'-'+variant:'')+'.png'
-        const bytes=Buffer.from(png,'base64')
-        if(bytes.toString('hex',0,8)!=='89504e470d0a1a0a')throw Error('PNG: '+file)
-        await writeFile(output+file,bytes)
-        manifest.cards.push({file,...info})
-        console.log(file,info.label)
+        await save(file,record)
       }
+    }
+    for(const channel of ['yugra','league'])for(const mode of ['standings','attendance','results','fixtures']){
+      const record=await page.evaluate(async({code,mode,channel})=>{
+        const team=season.teams.find(t=>t.code===code)
+        const group=postGroups(season,mode)[0]
+        if(!group)return null
+        const design=forChannel(postDefaults(season,team,mode,group,channel==='league'?0:2),channel)
+        if(!design.post.rows.length)return null
+        const {surface,missing}=await makeCard(mode,design,season)
+        return {event:group.id,channel,label:design.words.title+' · '+group.label,
+          editor:cardsHref(team,mode,group.id)+'/ice/'+channel,missing,png:surface.toDataURL('image/png').split(',')[1]}
+      },{code:team.code,mode,channel})
+      if(record)await save(channel+'-'+mode+'.png',record)
     }
   }finally{await browser.close()}
 }
 await writeFile(output+'index.json',JSON.stringify(manifest,null,2))
-console.log('Карточек «Югры»:',manifest.cards.length)
+console.log('Готовых карточек:',manifest.cards.length)

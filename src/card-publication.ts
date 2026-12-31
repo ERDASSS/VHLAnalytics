@@ -2,7 +2,8 @@
 function publication(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageElement>,photo?:HTMLImageElement,stats=false){
   const {words:w,boxes,theme,club}=design
   const crest=logos.get(club)
-  const colors=clubColors(club,crest)
+  const colors=channelPalette(design,crest)
+  const league=design.channel==='league'
   const {base,deep,bright,second,glint:iceMint,ink:navy,muted:gray,strong:green}=colors
   const ice=theme==='ice',night=theme==='aurora',pulse=theme==='pulse'
   const white='#fbfeff'
@@ -29,6 +30,8 @@ function publication(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageE
   }
   function type(key:string,x:number,y:number,h:number,max:number,color=ink,weight=750,align:CanvasTextAlign='center',upper=false,spacing=0){
     const value=(key==='time'||key==='date'?boxes[0]?.[key]:w[key])||''
+    if(league&&stats&&(key.startsWith('title')||key==='subtitle'))max=Math.min(max,553)
+    if(!league&&value==='Югра'&&(key==='home'||key==='away'))color=accent
     cardText(c,upper?value.toUpperCase():value,x,y,h,max,color,weight,spacing,align)
     hit(key,x-(align==='left'?0:align==='right'?max:max/2),y-h*.75-8,max,h*1.5+16)
   }
@@ -44,7 +47,8 @@ function publication(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageE
     c.restore()
   }
 
-  if(ice){
+  if(league)leagueBackground(c,theme,height)
+  else if(ice){
     rect(0,0,800,height,'#fcfdfd')
     glow(45,0,490,colors.soft,.48)
     glow(790,156,430,colors.ash,.4)
@@ -91,6 +95,18 @@ function publication(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageE
     fillCardPhoto(c,photo,height)
     c.restore()
     rect(0,0,800,height,ice?'#ffffff66':deep+'a6')
+  }
+  if(league){
+    leagueBadge(c,logos,32,14,86)
+    if(stats){
+      leagueStripes(c,685,24,80,62,ice?navy:leagueYellow)
+      return {targets,hit,rect,type,ring}
+    }
+    type('brand',137,49,15,319,ink,840,'left',true)
+    type('competition',759,49,15,276,ink,750,'right',true)
+    leagueStripes(c,139,79,620,12,ice?'#14141440':leagueYellow)
+    if(!design.info)leaguePoster(c,design,logos,type,hit)
+    return {targets,hit,rect,type,ring}
   }
   if(stats)return {targets,hit,rect,type,ring}
   type('brand',49,49,14,395,ink,800,'left',true,1.3)
