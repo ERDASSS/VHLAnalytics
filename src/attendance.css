@@ -1,3 +1,22 @@
+.review-arena {display:block;margin:0 auto 10px;max-width:320px;line-height:1.45}
+.arena-panel {padding:16px;border:1px solid var(--line);border-radius:12px;margin:0 0 24px;font-size:13px}
+.arena-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-bottom:14px;text-align:center}
+.arena-metrics b {display:block;font-size:24px;letter-spacing:-.7px;margin:4px 0}
+.arena-metrics>div:first-child b,.arena-row strong,.attendance td.index {color:var(--green);font-weight:750}
+.arena-metrics small,.arena-row small {display:block;font-size:12px}
+.arena-row {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);line-height:1.55}
+.arena-row strong {font-size:16px}
+.arena-panel summary {cursor:pointer;color:var(--green);font-weight:620}
+.arena-panel p {color:var(--sub);line-height:1.6}
+.arena-panel a,dialog dd a {color:var(--green);text-decoration:underline}
+@media(max-width:550px){
+  .arena-panel {padding:10px}
+  .arena-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .arena-metrics>div:first-child {grid-column:1/-1;background:var(--soft);border-radius:8px;padding:8px}
+  .arena-metrics b {font-size:21px}
+  .arena-metrics small {font-size:11px}
+  .review-arena {font-size:11px}
+}
 .review-crowd {display:inline-flex;align-items:center;gap:7px;color:var(--green);font-weight:650;margin-bottom:12px}
 .review-crowd:hover,.crowd-fixtures a:hover span {text-decoration:underline}
 .review-score:has(.review-crowd)>b {margin-bottom:4px}

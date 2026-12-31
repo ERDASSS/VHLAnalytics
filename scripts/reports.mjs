@@ -1,4 +1,5 @@
 import {audience,readAttendance,applyAttendance} from './attendance.mjs'
+import {assignArena,collectArena} from './arenas.mjs'
 import { load } from 'cheerio'
 import { readFile,writeFile,rename,mkdir } from 'node:fs/promises'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -87,9 +88,10 @@ export async function collectReports(seasons,backfill=false,archiveCache) {
     for(const m of [...(s.playoffs?.matches??[]),...s.matches]){
       if(!m.game||m.technical)continue
       if(recent.starts?.[m.game])m.time=recent.starts[m.game]
+      const needArena=!archiveCache&&s===seasons[0]&&!assignArena(m,recent.arenas)
       const needCount=!archiveCache&&s===seasons[0]&&m.attendance==null
       const needGoals=!m.round&&![m.goals,saved[m.game],recent[m.game]].some(goals=>validGoals(m,goals))
-      if(needCount||needGoals)queue.push([m.round?s.playoffs.id:s.id,m,needGoals])
+      if(needCount||needGoals||needArena)queue.push([m.round?s.playoffs.id:s.id,m,needGoals,needCount,needArena])
     }
   }
   // Keep the scheduled standings refresh usable even if a cache is lost.
@@ -103,19 +105,23 @@ export async function collectReports(seasons,backfill=false,archiveCache) {
   console.log('Протоколов к загрузке:',total)
   async function worker() {
     while(queue.length) {
-      const [id,m,needGoals]=queue.shift()
+      const [id,m,needGoals,needCount,needArena]=queue.shift()
+      if(needArena)try{await collectArena(m,recent.arenas??={})}
+      catch(e){console.warn('Арена',m.game,e.message)}
       try {
-        const response=await fetch(`https://vhlru.ru/report/${id}/?idgame=${m.game}`,{signal:AbortSignal.timeout(15000),redirect:'error'})
-        if(!response.ok) {
-          if(response.status===429||response.status===403) queue.length=0
-          throw Error('HTTP '+response.status)
-        }
-        const goals=parseReport(await response.text(),m)
-        if(m.attendance!=null&&!archiveCache)(recent.attendance??={})[m.game]=m.attendance
-        if(m.time) (recent.starts??={})[m.game]=m.time
-        if(needGoals){
-          if(!goals) throw Error('неполный протокол')
-          recent[m.game]=goals
+        if(needCount||needGoals){
+          const response=await fetch(`https://vhlru.ru/report/${id}/?idgame=${m.game}`,{signal:AbortSignal.timeout(15000),redirect:'error'})
+          if(!response.ok) {
+            if(response.status===429||response.status===403) queue.length=0
+            throw Error('HTTP '+response.status)
+          }
+          const goals=parseReport(await response.text(),m)
+          if(m.attendance!=null&&!archiveCache)(recent.attendance??={})[m.game]=m.attendance
+          if(m.time) (recent.starts??={})[m.game]=m.time
+          if(needGoals){
+            if(!goals) throw Error('неполный протокол')
+            recent[m.game]=goals
+          }
         }
       } catch(e) {
         console.warn(m.game,e.message)

@@ -178,13 +178,15 @@ function historyPage(){
   const second=rival&&rival!==key?rival:key!=='Рубин'&&byName.has('Рубин')?'Рубин':names.find(n=>n!==key)!
   const entry=(n:string)=>byName.get(n)![0]
   const table='#history',club=historyHref(first.s,first.t),series=seriesHref(first,entry(second))
-  const active=otherId?series:id?club:table
+  const records='#history/records'
+  const active=id==='records'?records:otherId?series:id?club:table
   const nav=sectionSwitch('Архив ВХЛ',active,[
     {label:'Сводная таблица',short:'Таблица',icon:'trophy',href:table},
     {label:'История и рекорды',short:'Клуб',icon:'trend',href:club},
-    {label:'Личные встречи',short:'Встречи',icon:'compare',href:series}
+    {label:'Личные встречи',short:'Встречи',icon:'compare',href:series},
+    {label:'Рекорды лиги',short:'Рекорды',icon:'star',href:records}
   ])
-  const title=active===table?'История ВХЛ':active===club?key:key+' — '+second
+  const title=active===records?'Рекорды лиги':active===table?'История ВХЛ':active===club?key:key+' — '+second
   document.title=displayText(title)+(active===table?' · Хоккейная Югра':' · История ВХЛ')
   el('#club-title').innerHTML=`<a href="#standings/${season.id}" class="back">← К таблице сезона</a><h1>${h(title)}</h1>
     <p class="league-caption">Регулярные чемпионаты и плей-офф · ${seasons.at(-1)!.label} — ${seasons[0].label}</p>`
@@ -193,7 +195,8 @@ function historyPage(){
   const controls=`<div class="club-controls">
     <select aria-label="Клуб в архиве" id="archive-club">${options(key)}</select>
     ${active===series?`<select aria-label="Соперник в архиве" id="archive-opponent">${options(second,key)}</select>`:''}</div>`
-  if(active===table)historyStandings(nav,byName)
+  if(active===records)leagueRecords(nav,code==='playoffs')
+  else if(active===table)historyStandings(nav,byName)
   else{
     if(active===club)clubHistory(nav,controls,entries)
     else meetingHistory(nav,controls,first.t,entry(second).t)

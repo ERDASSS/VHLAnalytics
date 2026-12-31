@@ -2,6 +2,7 @@ import { readFile, writeFile, copyFile, cp, readdir, mkdir } from 'node:fs/promi
 import { gzipSync } from 'node:zlib'
 import { compileFunction } from 'node:vm'
 import { readAttendance,applyAttendance } from './attendance.mjs'
+import { assignArena } from './arenas.mjs'
 import { attachReports } from './reports.mjs'
 import { attachPeriods } from './periods.mjs'
 const font = 'node_modules/@fontsource-variable/inter/'
@@ -21,6 +22,7 @@ async function attachSeasonData(s){
     catch(e){if(e.code!=='ENOENT')throw e}
   }
   applyAttendance(s,attendance)
+  for(const game of [...s.matches,...s.playoffs?.matches??[]])assignArena(game)
 }
 await attachReports(data.seasons)
 const portraits = JSON.parse(await readFile('data/portraits.json','utf8'))
@@ -75,11 +77,11 @@ for(const file of (await readdir('data/archive')).sort()){
   const rosters=[...teams,...(season.playoffs?.teams??[])]
   catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(rosters.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
-const clubScripts = await Promise.all(['dynamics','league','preview','review','attendance','opponents','forecast','schedule','seasons','players','profile','situations','archive','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+const clubScripts = await Promise.all(['dynamics','league','preview','review','attendance','opponents','forecast','schedule','seasons','players','profile','situations','archive','records','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
 const clubJS=[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n')
 await writeFile('dist/club.js',clubJS)
 for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
-const clubStyles = await Promise.all(['club','league','preview','review','attendance','forecast','schedule','players','situations','archive','playoffs','cards'].map(file=>readFile(`src/${file}.css`,'utf8')))
+const clubStyles = await Promise.all(['club','league','preview','review','attendance','forecast','schedule','players','situations','archive','records','playoffs','cards'].map(file=>readFile(`src/${file}.css`,'utf8')))
 for(const cup of ['petrov','russia']){
   const src=await readFile('src/'+cup+'.svg','base64')
   clubStyles.push('.cup-'+cup+'{background-image:url(data:image/svg+xml;base64,'+src+')}')

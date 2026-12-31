@@ -53,6 +53,47 @@ function monthPicker(ctx:CrowdContext){
 function compareMonths(ctx:CrowdContext){
   return ctx.current?monthName(ctx.current)+' и '+monthName(ctx.previous).toLowerCase():'Нет домашних матчей'
 }
+type ArenaGame=CountedGame & {arena:NonNullable<Game['arena']>}
+const arenaGames=(games:CountedGame[])=>games.filter((g):g is ArenaGame=>!!g.arena)
+const arenaPercent=(n:number)=>Number.isFinite(n)?decimal(n)+'%':'—'
+function arenaStats(games:ArenaGame[]){
+  const mean=(fn:(g:ArenaGame)=>number)=>games.reduce((sum,g)=>sum+fn(g),0)/games.length
+  return {sample:games.length,fill:mean(g=>100*g.attendance/g.arena.seats),
+    reach:mean(g=>1000*g.attendance/g.arena.population),
+    seats:mean(g=>g.arena.seats),population:mean(g=>g.arena.population)}
+}
+function arenaIndex(club:ReturnType<typeof arenaStats>,base:ReturnType<typeof arenaStats>){
+  return base.fill>0&&base.reach>0?100*Math.sqrt((club.fill/base.fill)*(club.reach/base.reach)):NaN
+}
+function arenaBaseline(ctx:CrowdContext){
+  return arenaStats(arenaGames(crowdRow(ctx).known))
+}
+const arenaMethod=()=>`<p>Индекс 100 соответствует средним показателям ВХЛ за выбранный период и этап. Индекс выше 100 означает, что сочетание заполняемости и посещаемости на 1 000 жителей выше уровня лиги.</p>
+  <p>Для каждого матча делим число зрителей на вместимость арены и на население города игры. Вторую величину умножаем на 1 000. Затем усредняем каждый показатель по матчам клуба и отдельно по всем матчам лиги с известной ареной.</p>
+  <p>Индекс = 100 × √((заполняемость клуба / заполняемость лиги) × (зрители на 1 000 у клуба / зрители на 1 000 в лиге)). Веса равны. Это расчёт сайта. Зрители могут приезжать из других городов.</p>
+  <p>Население городов по ${externalLink('https://rosstat.gov.ru/vpn/2020/Tom1_Chislennost_i_razmeshchenie_naseleniya','переписи 2021 года ↗')}. Площадки с сезона 2021/22 по трансляциям ВХЛ. Справочная вместимость по данным ${externalLink('https://vhlru.ru/teams/','ВХЛ ↗')} и ${externalLink('https://www.championat.ru/hockey/_highleague/tournament/6704/stadiums/','«Чемпионата» ↗')}. Она может отличаться от числа доступных мест в день игры. Значения выше 100% сохраняем.</p>`
+function clubArenaPanel(ctx:CrowdContext,known:CountedGame[]){
+  const games=arenaGames(known)
+  if(!games.length)return '<p class="analysis-note">Нет подтверждённых площадок для расчёта индекса за этот период.</p>'
+  const row=arenaStats(games),base=arenaBaseline(ctx)
+  const venues=new Map<string,ArenaGame[]>()
+  for(const g of games){
+    const name=g.arena.name
+    if(!venues.has(name))venues.set(name,[])
+    venues.get(name)!.push(g)
+  }
+  return `<section class="arena-panel">
+    <div class="arena-metrics">
+      <div><small>Индекс посещаемости</small><b>${crowdNumber(arenaIndex(row,base))}</b><small>Ориентир ВХЛ · 100</small></div>
+      <div><small>Заполняемость</small><b>${arenaPercent(row.fill)}</b><small>ВХЛ · ${arenaPercent(base.fill)}</small></div>
+      <div><small>На 1 000 жителей</small><b>${decimal(row.reach,2)}</b><small>ВХЛ · ${decimal(base.reach,2)}</small></div>
+    </div>
+    ${[...venues].map(([name,list])=>`<div class="arena-row"><div><b>${h(name)}</b>
+      <small>${crowdNumber(list[0].arena.seats)} мест · ${crowdNumber(list[0].arena.population)} жителей · ${gameCount(list.length)}</small></div>
+      <strong>${arenaPercent(arenaStats(list).fill)}</strong></div>`).join('')}
+    <details><summary>Как считаем индекс · ${games.length} из ${known.length} игр</summary>${arenaMethod()}</details>
+  </section>`
+}
 function attendanceOverview(t:Team){
   const stats=crowdStats(matches(t,'home').filter(g=>!g.technical))
   if(!stats.count)return ''
@@ -74,6 +115,7 @@ function attendanceClub(t:Team,root:HTMLElement){
     <div class="crowd-compare"><span>${monthName(ctx.current)} <b>${crowdNumber(info.current)}</b></span>
       <span>${monthName(ctx.previous)} <b>${crowdNumber(info.previous)}</b></span>
       <span>Изменение среднего <b class="${scoreColor(info.change)}">${crowdChange(info.change)}${Number.isFinite(info.percent)?' ('+crowdPercent(info.percent)+')':''}</b></span></div>
+    ${clubArenaPanel(ctx,info.known)}
     <div id="crowd-trend"></div>
     <small>Зрителей на домашних матчах · Данные для ${info.count} из ${info.played} игр. Прочерк означает, что данных нет.</small>`:
     '<p>Нет данных о посещаемости домашних матчей за этот период.</p>'
@@ -102,15 +144,24 @@ function attendanceClub(t:Team,root:HTMLElement){
   })
 }
 
-type CrowdKey='name'|'avg'|'min'|'max'|'total'|'count'|'previous'|'current'|'change'|'percent'
+type CrowdKey='index'|'reach'|'fill'|'seats'|'population'|'sample'|'name'|'avg'|'min'|'max'|'total'|'count'|'previous'|'current'|'change'|'percent'
 let crowdSort:CrowdKey='avg',crowdAsc=false
 function attendanceData(){
   const ctx=crowdContext()
-  const labels:Record<CrowdKey,string>={name:'Клуб',avg:'Средняя',min:'Мин.',max:'Макс.',total:'Всего',count:'Матчи',
+  const base=arenaBaseline(ctx)
+  const labels:Record<CrowdKey,string>={index:'Индекс',reach:'На 1 000',fill:'Заполнение',seats:'Мест',population:'Население',sample:'Игр в индексе',name:'Клуб',avg:'Средняя',min:'Мин.',max:'Макс.',total:'Всего',count:'Матчи',
     previous:ctx.previous?monthName(ctx.previous):'Прошлый',current:ctx.current?monthName(ctx.current):'Текущий',change:'Δ зрителей',percent:'Δ %'}
   const keys:CrowdKey[]=['name','avg','change','percent','previous','current','min','max','total','count']
+  if(base.sample){
+    keys.splice(2,0,'index','fill','reach')
+    keys.push('seats','population','sample')
+  }else if(!keys.includes(crowdSort)){crowdSort='avg';crowdAsc=false}
   const rows=season.teams.filter(t=>!ctx.post||season.playoffs?.teams.some(p=>p.name===t.name))
-    .map(team=>({team,...crowdRow(ctx,team)}))
+    .map(team=>{
+      const row=crowdRow(ctx,team)
+      const arena=arenaStats(arenaGames(row.known))
+      return {team,...row,...arena,index:arenaIndex(arena,base)}
+    })
   const key=crowdSort
   rows.sort((a,b)=>{
     if(key!=='name'){
@@ -127,6 +178,8 @@ function attendanceData(){
 type CrowdRow=ReturnType<typeof attendanceData>['rows'][number]
 function crowdValue(row:CrowdRow,k:CrowdKey){
   if(k==='name')return displayText(row.team.name)
+  if(k==='fill')return arenaPercent(row.fill)
+  if(k==='reach')return Number.isFinite(row.reach)?decimal(row.reach,2):'—'
   if(k==='change')return crowdChange(row.change)
   if(k==='percent')return crowdPercent(row.percent)
   if(k==='count')return row.count+' / '+row.played
@@ -186,22 +239,26 @@ function attendanceTable(){
   el('#empty').hidden=!!visible.length
   el('#empty').textContent=rows.length?'Клуб не найден.':'Нет сыгранных матчей на этом этапе.'
   el<HTMLButtonElement>('#csv').disabled=!visible.length
-  el('.hint').textContent=`${compareMonths(ctx)}. Δ — разница средней посещаемости за эти месяцы. В столбце «Матчи» указаны игры с данными и все домашние игры. Прочерк — нет данных.`
+  el('.hint').textContent=(keys.includes('index')?'Индекс 100 — уровень ВХЛ по заполняемости и зрителям на 1 000 жителей. ':'Нет данных об аренах для расчёта индекса. ')+`${compareMonths(ctx)}. Δ — разница средней посещаемости за эти месяцы. В столбце «Матчи» указаны игры с данными и все домашние игры. Прочерк — нет данных.`
 }
 function attendanceCsv(){
   const {keys,labels,visible,ctx}=attendanceData()
-  const lines=visible.map(r=>keys.map(k=>{
+  const columns=keys.filter(k=>!['index','fill','reach'].includes(k))
+  if(keys.includes('index'))columns.push('index','fill','reach')
+  const lines=visible.map(r=>columns.map(k=>{
     if(k==='name')return (/^[=+@-]/.test(r.team.name)?"'":'')+displayText(r.team.name)
     if(k==='count')return String(r.count)
-    return Number.isFinite(r[k])?decimal(r[k],k==='percent'?1:0):''
+    return Number.isFinite(r[k])?decimal(r[k],k==='reach'?2:k==='percent'||k==='fill'?1:0):''
   }).concat(String(r.played)))
-  downloadRows([keys.map(k=>labels[k]).concat('Всего домашних матчей'),...lines],
+  downloadRows([columns.map(k=>k==='fill'?'Заполнение, %':labels[k]).concat('Всего домашних матчей'),...lines],
     'Посещаемость-'+(ctx.post?'Плей-офф':'Регулярный чемпионат')+'-'+(ctx.month||'Сезон'))
 }
 function attendanceHelp(){
   show(`<h2 id="modal-title">Посещаемость</h2><dl>
     <dt>Средняя</dt><dd>Число зрителей за домашнюю игру в выбранном месяце или за весь этап. Полоса показывает долю от лучшего среднего в лиге.</dd>
     <dt>Δ</dt><dd>Среднее за выбранный месяц минус среднее за предыдущий календарный месяц. Для всего сезона берётся последний месяц с играми. Изменение в процентах считается до округления. Если база равна нулю, процент не рассчитывается.</dd>
+    <dt>Индекс посещаемости</dt><dd>${arenaMethod()}</dd>
+    <dt>Мест и население</dt><dd>При смене площадок показываем среднее по играм с известными данными. Число таких игр указано в столбце «Игр в индексе».</dd>
     <dt>Мин. и макс.</dt><dd>Наименьшее и наибольшее число зрителей на домашнем матче.</dd>
     <dt>Всего</dt><dd>Сумма посещений, включая повторные визиты.</dd>
     <dt>Матчи</dt><dd>Число протоколов с данными и количество домашних игр. Технические результаты исключены. Неполные месяцы учитываются по сыгранным матчам.</dd></dl>`)
