@@ -10,6 +10,8 @@ const verifyPublic = process.argv.includes('--verify-public')
 const dry = process.argv.includes('--dry-run')
 const dataOnly = process.argv.includes('--data-only')
 const cards = process.argv.includes('--cards')
+const bundled = process.argv.includes('--bundled')
+const sourceFile=key=>(bundled && ['club.js','club.css','snapshot.js'].includes(key)?'dist/web/':'dist/')+key
 if (!BUCKET || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(BUCKET)) {
   throw Error('Укажите BUCKET — имя отдельного бакета сайта без s3://')
 }
@@ -30,20 +32,23 @@ if(cards){
   cardFiles.push(['cards/index.json','application/json; charset=utf-8'])
 }
 const skipFile=file=>dataOnly && file!=='league.json' && !file.startsWith('cards/')
-const files = [
-  ...logos.map(name=>['logos/'+name, 'image/png']),
+const standalone=bundled||dataOnly?[]:[
   ...(await readdir('dist')).filter(name=>/^faces-\d+\.js$/.test(name)).map(name=>[name,'text/javascript; charset=utf-8']),
-  ['latin.woff2','font/woff2'], ['cyrillic.woff2','font/woff2'],
-  ['Inter-LICENSE.txt','text/plain; charset=utf-8'],
   ['russo-latin.woff2','font/woff2'], ['russo-cyrillic.woff2','font/woff2'],
   ['Russo-LICENSE.txt','text/plain; charset=utf-8'], ['arena.png','image/png'],
+  ['cards.html','text/html; charset=utf-8']
+]
+const files = [
+  ...logos.map(name=>['logos/'+name, 'image/png']),
+  ...standalone,
+  ['latin.woff2','font/woff2'], ['cyrillic.woff2','font/woff2'],
+  ['Inter-LICENSE.txt','text/plain; charset=utf-8'],
   ['yugra-ornament.svg','image/svg+xml'], ['weave.svg','image/svg+xml'],
   ['style.css','text/css; charset=utf-8'], ['index.js','text/javascript; charset=utf-8'],
-  ['club.css','text/css; charset=utf-8'], ['club.js','text/javascript; charset=utf-8'],
   ['snapshot.js','text/javascript; charset=utf-8'],
+  ['club.css','text/css; charset=utf-8'], ['club.js','text/javascript; charset=utf-8'],
   ...cardFiles,
   ['league.json','application/json; charset=utf-8'],
-  ['cards.html','text/html; charset=utf-8'],
   ['index.html','text/html; charset=utf-8']
 ]
 // Exchange GitHub's short-lived OIDC token for a Yandex Cloud IAM token.
@@ -79,9 +84,10 @@ async function iamToken() {
 
 // Only retry temporary failures. Never send the IAM token to the public website.
 async function request(url, options) {
+  const timeout=bundled && new URL(url).pathname.endsWith('/snapshot.js')?90000:30000
   for (let attempt=1; ; attempt++) {
     try {
-      const response = await fetch(url, {...options, redirect:'error', signal:AbortSignal.timeout(30000)})
+      const response = await fetch(url, {...options, redirect:'error', signal:AbortSignal.timeout(timeout)})
       if (response.ok) return response
       await response.body?.cancel()
       if (![408,429].includes(response.status) && response.status<500) return response
@@ -102,7 +108,7 @@ async function publishSite() {
   const release = []
   for (const [key,type] of files) {
     if (skipFile(key)) continue
-    const body = await readFile('dist/' + key)
+    const body = await readFile(sourceFile(key))
     if (!body.length) throw Error('Пустой файл ' + key)
     release.push({key,type,body})
   }
@@ -134,9 +140,9 @@ if (oidc) await publishSite()
 // Publish the entry page only after all assets are available.
 else for (const [file, type] of files) {
   if (skipFile(file)) continue
-  await access('dist/' + file)
+  await access(sourceFile(file))
   const cache = file.startsWith('logos/') ? 'public,max-age=86400' : 'no-cache'
-  const args = [...prefix, 's3','cp','dist/' + file, `s3://${BUCKET}/${file}`,
+  const args = [...prefix, 's3','cp',sourceFile(file), `s3://${BUCKET}/${file}`,
     '--no-follow-symlinks', '--content-type', type, '--cache-control', cache]
   if (dry) {
     console.log(client, ...args)

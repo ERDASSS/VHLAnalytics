@@ -1,4 +1,4 @@
-import { readFile, writeFile, copyFile, cp, readdir } from 'node:fs/promises'
+import { readFile, writeFile, copyFile, cp, readdir, mkdir } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { compileFunction } from 'node:vm'
 import { attachReports } from './reports.mjs'
@@ -32,6 +32,7 @@ await cp('data/logos', 'dist/logos', { recursive: true })
 // Load the selected player's club only, including from file://. Put only
 // validated image data in the bundles so exported canvases remain readable.
 const faceIndex={}
+const cardArt={}
 for(const name of await readdir('data/player-faces')){
   if(!/^\d+\.json$/.test(name))continue
   const {images}=JSON.parse(await readFile('data/player-faces/'+name,'utf8'))
@@ -39,6 +40,7 @@ for(const name of await readdir('data/player-faces')){
   for(const [id,item] of Object.entries(images)){
     if(!/^\d+$/.test(id)||!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(item.src))continue
     photos[id]=item.src
+    cardArt[code+'/'+id]=item.src
     ;(faceIndex[id]??=[]).push(code)
   }
   await writeFile('dist/faces-'+code+'.js','window.clubPortraits['+JSON.stringify(code)+']='+JSON.stringify(photos))
@@ -60,7 +62,8 @@ for(const file of (await readdir('data/archive')).sort()){
   catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(teams.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
 const clubScripts = await Promise.all(['dynamics','league','preview','opponents','forecast','schedule','seasons','players','profile','situations','archive','card-data','card-draw','card-series','card-portrait','card-publication','card-info','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
-await writeFile('dist/club.js',[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n'))
+const clubJS=[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n')
+await writeFile('dist/club.js',clubJS)
 for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
 const clubStyles = await Promise.all(['club','league','preview','forecast','schedule','players','situations','archive','cards'].map(file=>readFile(`src/${file}.css`,'utf8')))
 await writeFile('dist/club.css',clubStyles.join('\n'))
@@ -82,7 +85,34 @@ await copyFile(font + 'LICENSE', 'dist/Inter-LICENSE.txt')
 const json = JSON.stringify(data, (key, val) => key === 'image' ? undefined : val)
 await writeFile('dist/league.json', json)
 // Local file:// previews cannot fetch JSON. Only load this copy offline or on an HTTP error.
-await writeFile('dist/snapshot.js', pack+'};\nwindow.leagueSnapshot = ' + json + ';\n')
+const archive=pack+'};\n'
+await writeFile('dist/snapshot.js', archive+'window.leagueSnapshot = ' + json + ';\n')
+
+// The public bucket serves the original set of site files only. Like seasons,
+// each image has its own byte range, so no gallery is fetched at startup.
+await mkdir('dist/web',{recursive:true})
+cardArt['arena.png']=embedded['arena.png']
+const artIndex={}
+const artHeader=archive+'window.cardArt={'
+let web=artHeader
+for(const [key,src] of Object.entries(cardArt)){
+  web+=(web.length===artHeader.length?'':',')+JSON.stringify(key)+':"'
+  const start=web.length
+  web+=src+'"'
+  artIndex[key]=[start,start+src.length-1]
+}
+web+='};\nwindow.leagueSnapshot = '
+const leagueRange=[web.length,web.length+Buffer.byteLength(json)-1]
+await writeFile('dist/web/snapshot.js',web+json+';\n')
+await writeFile('dist/web/club.js','"use strict";\nwindow.cardArtIndex='+JSON.stringify(artIndex)+
+  ';\nwindow.leagueRange='+JSON.stringify(leagueRange)+';\n'+clubJS)
+let css=clubStyles.join('\n')
+for(const lang of ['latin','cyrillic']){
+  const file='russo-'+lang+'.woff2'
+  css=css.replace('url('+file+')','url(data:font/woff2;base64,'+await readFile('dist/'+file,'base64')+')')
+}
+const license=await readFile('dist/Russo-LICENSE.txt','utf8')
+await writeFile('dist/web/club.css',css+'\n/*! '+license.replaceAll('*/','* /')+' */\n')
 await copyFile('src/index.html','dist/index.html')
 await writeFile('dist/cards.html','<!doctype html><html lang="ru"><meta charset="utf-8"><title>Карточки</title><meta http-equiv="refresh" content="0;url=index.html#cards"><a href="index.html#cards">Открыть редактор</a></html>')
 console.log('Готово: dist/index.html')

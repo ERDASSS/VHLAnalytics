@@ -11,6 +11,7 @@ function portraitCode(id:string,club?:string){
 async function cardPortrait(id:string,club?:string){
   const code=portraitCode(id,club)
   if(!code||!/^\d+$/.test(code))return
+  if(window.cardArtIndex)return cardPicture(code+'/'+id)
   if(!portraitLoads.has(code)){
     portraitLoads.set(code,new Promise<void>((resolve,reject)=>{
       const script=document.createElement('script')

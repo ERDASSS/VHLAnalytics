@@ -76,6 +76,52 @@ test('Архив запрашивает только нужный диапазо
   expect(ranges).toHaveLength(3)
 })
 
+test('Публичный редактор получает только выбранное фото, фон и резервные данные',async({page})=>{
+  const {seasons:[season]}=JSON.parse(await readFile('dist/league.json','utf8'))
+  const club=season.teams.find(t=>t.name==='Югра')
+  test.skip(!club?.players.some(p=>p.id==='23300'),'Другой состав')
+  const snapshot=await readFile('dist/web/snapshot.js')
+  const ranges=[],missing=[]
+  let fallback=false
+  await page.route('https://vhl.test/**',async route=>{
+    const file=new URL(route.request().url()).pathname.slice(1)
+    if(file==='league.json'&&fallback)return route.fulfill({status:503})
+    if(file==='snapshot.js'){
+      const [,start,end]=route.request().headers().range.match(/^bytes=(\d+)-(\d+)$/).map(Number)
+      ranges.push([start,end])
+      return route.fulfill({status:206,body:snapshot.subarray(start,end+1),
+        headers:{'Content-Range':'bytes '+start+'-'+end+'/'+snapshot.length}})
+    }
+    if(/^(?:faces-|russo-|arena\.png|cards-local)/.test(file)){
+      missing.push(file)
+      return route.fulfill({status:404})
+    }
+    return route.fulfill({path:(['club.css','club.js'].includes(file)?'dist/web/':'dist/')+file})
+  })
+  await page.goto('https://vhl.test/index.html#cards/'+season.id+'/'+club.code+'/poster')
+  const ready=async()=>{
+    await expect(page.locator('#card-save')).toBeEnabled()
+    await expect(page.locator('#card-alert')).toBeEmpty()
+  }
+  await ready()
+  expect(ranges).toEqual([])
+  await page.locator('[data-action=arena]').click()
+  await ready()
+  expect(await page.evaluate(()=>document.fonts.check('100px Russo','ЮГРА'))).toBe(true)
+  await page.goto('https://vhl.test/index.html#cards/'+season.id+'/'+club.code+'/info/birthday-23300/ice')
+  await expect(page.locator('.player-crop')).toBeVisible()
+  await ready()
+  expect(await page.locator('#card-canvas').evaluate(c=>c.toDataURL().startsWith('data:image/png'))).toBe(true)
+  expect(ranges).toEqual(await page.evaluate(()=>[window.cardArtIndex['arena.png'],window.cardArtIndex['15540/23300']]))
+  expect(missing).toEqual([])
+  fallback=true
+  await page.goto('https://vhl.test/index.html')
+  await page.reload()
+  await expect(page.locator('#load-status')).toContainText('резервная копия')
+  await expect(page.locator('#listing tbody tr').first()).toBeVisible()
+  expect(ranges.at(-1)).toEqual(await page.evaluate(()=>window.leagueRange))
+})
+
 test('Ручной режим --data-only без --cards выгружает только JSON',()=>{
   const output=execFileSync(process.execPath,['scripts/deploy.mjs','--aws','--data-only','--dry-run'],{
     env:{...process.env,BUCKET:'yugra-dry-run'}, encoding:'utf8'
@@ -91,6 +137,10 @@ test('GitHub OIDC отправляет только файлы сайта, гл�
   ],{env:{...process.env,BUCKET:'yugra-dry-run'}, encoding:'utf8'}).trim().split(/\r?\n/)
   const prefix='PUT https://storage.yandexcloud.net/yugra-dry-run/'
   expect(plan('--data-only')).toEqual([prefix+'league.json'])
+  expect(plan('--bundled','--data-only')).toEqual([prefix+'league.json'])
+  const site=plan('--bundled').map(line=>line.slice(prefix.length)).filter(key=>!key.startsWith('logos/'))
+  expect(site.sort()).toEqual(['latin.woff2','cyrillic.woff2','Inter-LICENSE.txt','yugra-ornament.svg',
+    'weave.svg','style.css','index.js','club.css','club.js','snapshot.js','league.json','index.html'].sort())
   const full=plan()
   expect(full.at(-1)).toBe(prefix+'index.html')
   expect(full).toContain(prefix+'league.json')

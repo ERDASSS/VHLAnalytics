@@ -47,7 +47,7 @@ const paths: Record<string,string> = {
 const icon = (key: string) => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`
 each('[data-icon]', node => node.outerHTML = icon(node.dataset.icon!))
 type League = { updated:string, seasons: Season[], articles: Record<string,{title:string,date:string,id:string}[]> }
-interface Window { leagueSnapshot?: League }
+interface Window { leagueSnapshot?: League, leagueRange?:[number,number] }
 let data: League
 const select = el<HTMLSelectElement>('#season')
 const query = el<HTMLInputElement>('#query')
@@ -381,6 +381,16 @@ function checkedLeague(snapshot:League | undefined): League {
   return snapshot
 }
 
+async function snapshotRange(start:number,end:number){
+  const response=await fetch('./snapshot.js',{headers:{Range:'bytes='+start+'-'+end},signal:AbortSignal.timeout(30000)})
+  if(!response.ok)throw Error('HTTP '+response.status)
+  // Preview servers may send the whole file. Slice bytes before decoding Cyrillic.
+  const bytes=new Uint8Array(await response.arrayBuffer())
+  const block=response.status===206?bytes:bytes.subarray(start,end+1)
+  if(block.length!==end-start+1)throw Error('Неполный блок снимка')
+  return new TextDecoder().decode(block)
+}
+
 async function loadLeague() {
   const status = el('#load-status')
   const local = location.protocol === 'file:'
@@ -399,14 +409,18 @@ async function loadLeague() {
   status.hidden = local || !!snapshot
   if (!snapshot) {
     try {
-      await new Promise<void>((resolve,reject) => {
-        const script = document.createElement('script')
-        script.src = './snapshot.js'
-        script.onload = () => resolve()
-        script.onerror = reject
-        document.head.append(script)
-      })
-      snapshot = checkedLeague(window.leagueSnapshot)
+      if(!local && window.leagueRange){
+        snapshot = checkedLeague(JSON.parse(await snapshotRange(...window.leagueRange)))
+      }else{
+        await new Promise<void>((resolve,reject) => {
+          const script = document.createElement('script')
+          script.src = './snapshot.js'
+          script.onload = () => resolve()
+          script.onerror = reject
+          document.head.append(script)
+        })
+        snapshot = checkedLeague(window.leagueSnapshot)
+      }
       status.textContent = 'Не удалось загрузить актуальные данные. Показана резервная копия на дату, указанную в шапке.'
     } catch {
       status.hidden = false

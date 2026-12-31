@@ -38,12 +38,8 @@ async function readArchive(entries:ArchiveEntry[]){
     return Promise.all(entries.map(e=>unpackSeason(e.id,pack[e.id])))
   }
   const start=entries[0].start,end=entries.at(-1)!.end
-  const response=await fetch('./snapshot.js',{headers:{Range:'bytes='+start+'-'+end},signal:AbortSignal.timeout(30000)})
-  if(!response.ok)throw Error('HTTP '+response.status)
-  // Static preview servers can ignore Range and send the entire file.
-  const offset=response.status===206?start:0
-  const text=await response.text()
-  return Promise.all(entries.map(e=>unpackSeason(e.id,text.slice(e.start-offset,e.end-offset+1))))
+  const text=await snapshotRange(start,end)
+  return Promise.all(entries.map(e=>unpackSeason(e.id,text.slice(e.start-start,e.end-start+1))))
 }
 async function loadSeasons(items:SeasonInfo[]){
   const ids=new Set(items.map(item=>item.id))

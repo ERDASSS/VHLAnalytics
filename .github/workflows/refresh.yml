@@ -46,7 +46,14 @@ jobs:
           path: tmp/reports.json
           key: vhl-reports-v1-${{ hashFiles('tmp/reports.json') }}
       - name: Загрузить проверенную сборку и сверить опубликованные файлы
-        run: node scripts/deploy.mjs --oidc --verify-public --cards ${{ (github.event_name == 'schedule' || inputs.data_only == true) && '--data-only' || '' }}
+        run: node scripts/deploy.mjs --oidc --verify-public --bundled ${{ (github.event_name == 'schedule' || inputs.data_only == true) && '--data-only' || '' }}
         env:
           BUCKET: ${{ vars.VHL_BUCKET }}
           YC_SERVICE_ACCOUNT_ID: ${{ vars.YC_SERVICE_ACCOUNT_ID }}
+      - name: Сохранить готовые PNG и ссылки на редактор
+        uses: actions/upload-artifact@v4
+        with:
+          name: yugra-cards
+          path: dist/cards/
+          retention-days: 1
+          compression-level: 0

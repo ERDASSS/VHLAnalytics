@@ -1,4 +1,7 @@
-interface Window {localCardArt?:Record<string,string>}
+interface Window {
+  localCardArt?:Record<string,string>
+  cardArtIndex?:Record<string,[number,number]>
+}
 const cardPictures=new Map<string,Promise<HTMLImageElement>>()
 let offlineArt:Promise<void>|undefined
 function prepareCardArt(){
@@ -12,13 +15,20 @@ function prepareCardArt(){
   })
 }
 let lastCardPhoto:string|undefined
+async function decodeCardPicture(path:string){
+  const range=window.cardArtIndex?.[path]
+  const src=range?await snapshotRange(...range):window.localCardArt?.[path]??path
+  if(range&&!/^data:image\/(?:png|webp);base64,[A-Za-z0-9+/=]+$/.test(src))throw Error('Повреждённое фото')
+  const image=new Image()
+  image.src=src
+  await image.decode()
+  return image
+}
 async function cardPicture(path:string){
   const cached=cardPictures.get(path)
   if(cached)return cached
-  const image=new Image()
-  image.src=window.localCardArt?.[path]??path
-  const task=image.decode().then(()=>image)
-  if(!path.startsWith('data:'))cardPictures.set(path,task)
+  const task=decodeCardPicture(path)
+  if(!path.startsWith('data:')&&!window.cardArtIndex?.[path])cardPictures.set(path,task)
   else{
     // One decoding shared by the preview and all design thumbnails.
     if(lastCardPhoto)cardPictures.delete(lastCardPhoto)
