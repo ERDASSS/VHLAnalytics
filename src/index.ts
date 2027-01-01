@@ -17,6 +17,7 @@ const el = <T extends HTMLElement = HTMLElement>(q: string) => document.querySel
 const each = (q: string, fn: (item: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(q).forEach(fn)
 const escapeHtml = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paths: Record<string,string> = {
+  list:'M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11',
   play:'M7 4v16l13-8z',
   picture:'M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1Zm-1 14 5-5 4 4 4-5 5 5M9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
   undo:'M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12',

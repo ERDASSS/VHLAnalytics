@@ -38,6 +38,11 @@ function changeClubSeason(next:Season) {
     location.hash=players.href(next)
     return
   }
+  if(route==='#calendar'){
+    const list=new URLSearchParams(id?.split('?')[1]).get('view')==='list'
+    location.hash='#calendar/'+next.id+(list?'/?view=list':'')
+    return
+  }
   if(route==='#playoffs'){
     const old=season.teams.find(t=>t.code===id)
     const t=relativeClub(next,old?.name)

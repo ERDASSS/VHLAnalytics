@@ -142,7 +142,6 @@
   .lc-filters {display:grid;grid-template-columns:1fr 1fr;gap:7px}
   .lc-filters select {width:100%;padding-inline:6px}
   .lc-filters .map-jump {margin:0;font-size:12px;padding:0 4px}
-  .lc-filters button:nth-child(3) {grid-column:1/-1}
   .lc-month.box,.lc-heading {padding:12px}
   .lc-month .cal-week {margin-top:10px}
   .lc-month .cal-week span {padding:5px 0}
@@ -159,4 +158,55 @@
   .lc-filters .map-jump {font-size:11px;gap:4px}
   .lc-heading h2 {font-size:15px}
   .lc-heading button {width:32px;flex:none}
+}
+
+/* Calendar and list switch for the league schedule */
+.lc-view {display:flex;align-items:stretch;border:1px solid var(--input);background:var(--surface);padding:3px;border-radius:10px}
+.lc-view button {gap:6px;min-height:30px;padding:0 12px;color:var(--sub);font-size:13px;font-weight:650;border-radius:7px}
+.lc-view svg {width:16px;height:16px}
+.lc-view button:hover {background:var(--soft);color:var(--green)}
+.lc-view button[aria-pressed=true] {background:var(--action);color:white}
+.lc-list .lc-filters {position:sticky;z-index:3;top:0;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow)}
+.lc-list .lc-filters .cal-nav {margin-left:auto}
+.lc-list .lc-filters .map-jump {margin-left:0}
+.lc-list .lc-day {grid-column:1/-1;background:none;border:0;box-shadow:none;overflow:visible}
+.lc-list .lc-games {display:grid;gap:12px}
+.lc-group {display:grid;grid-template-columns:clamp(210px,23%,270px) minmax(0,1fr)}
+.lc-group .lc-heading {background:var(--soft);border-right:1px solid var(--line);padding:20px;text-align:left}
+.lc-group .lc-heading h2 {text-align:inherit;font-size:16px;letter-spacing:-.3px;margin-bottom:4px}
+.lc-group[data-selected] .lc-heading {box-shadow:inset 4px 0 var(--green)}
+.lc-group .lc-game {padding-block:11px}
+.lc-group .lc-game:first-child {border-top:0}
+.lc-group .lc-side small {display:block;margin-top:3px;color:var(--sub);font-size:12px;font-weight:450}
+@media(min-width:761px) and (max-width:1270px){
+  .lc-list .lc-filters {display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px}
+  .lc-list .lc-filters .cal-nav {grid-column:2/4;grid-row:1;margin:auto}
+  .lc-list .lc-filters .map-jump {grid-column:4;grid-row:1}
+  .lc-list .lc-filters select:not(#lc-month) {grid-row:2;min-width:0;width:100%}
+}
+@media(max-width:980px){
+  .lc-filters {gap:6px}
+  .lc-view button {padding:0 8px;font-size:12px}
+  .lc-group {grid-template-columns:190px minmax(0,1fr)}
+  .lc-group .lc-heading {padding:14px}
+  .lc-group .lc-heading h2 {font-size:15px}
+}
+@media(max-width:760px){
+  .lc-view {grid-column:1/-1}
+  .lc-view button {flex:1}
+  .lc-filters:not(:has(#lc-stage)) .map-jump {grid-column:1/-1}
+  .lc-list .lc-filters {gap:6px;padding:8px}
+  .lc-list .lc-filters .cal-nav {grid-column:1/-1;grid-row:2}
+  .lc-group {display:block}
+  .lc-group .lc-heading {display:flex;align-items:baseline;justify-content:space-between;gap:3px 8px;flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);padding:10px 12px}
+  .lc-group .lc-heading h2 {margin:0;font-size:14px}
+  .lc-group .lc-heading small {font-size:11px}
+  .lc-group .lc-side small {font-size:11px}
+}
+@media(max-width:480px){
+  .lc-group .lc-side,.lc-group .lc-side:last-of-type {gap:4px}
+  .lc-group .lc-side small {display:none}
+}
+@media(max-height:500px){
+  .lc-list .lc-filters {position:static}
 }

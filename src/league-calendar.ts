@@ -1,13 +1,13 @@
 let calendarMatchReturn:{match:string,href:string}|undefined
 
-function leagueFixture(m:Meeting){
+function leagueFixture(m:Meeting,showCity=false){
   const [home,away]=[m.home,m.away].map(name=>season.teams.find(t=>t.name===name)!)
   const played='a' in m
   const score=played?finalScore(m):m.time||'—'
   const note=played?(m.technical?'Тех.':m.extra):m.time?'МСК':'Время уточняется'
   const action=played?'Разбор матча':m.round?(m.game?'Онлайн ВХЛ':'Серия'):'Превью матча'
   const label=[m.home,score,note,m.away,stageLabel(m),action].filter(Boolean).join(' · ')
-  const team=(t:Team)=>`<span class="lc-side ${played&&won(t,m)?'lc-winner':''}"><span>${h(t.name)}</span>${logo(t)}</span>`
+  const team=(t:Team)=>`<span class="lc-side ${played&&won(t,m)?'lc-winner':''}"><span>${h(t.name)}${showCity&&t.city?`<small>${h(t.city)}</small>`:''}</span>${logo(t)}</span>`
   return `<a class="lc-game ${played?'review-link':m.round?'':'preview-link'}" ${calendarTarget(home,m)}
     title="${h(label)}" aria-label="${h(label)}">
     ${team(home)}<span class="lc-score"><b>${h(score)}</b>${note?`<small>${h(note)}</small>`:''}</span>${team(away)}
@@ -18,12 +18,17 @@ function leagueFixture(m:Meeting){
 function leagueCalendar(root:HTMLElement,route=''){
   const [date,queryString]=route.split('?')
   const params=new URLSearchParams(queryString)
+  let listMode=false
   const today=moscowDay()
   const dateKey=(day:number)=>new Date(day*dayMs).toISOString().slice(0,10)
   const games:Meeting[]=[...allGames(season),...season.upcoming,...season.playoffs?.upcoming??[]]
   const teams=season.teams.slice().sort((a,b)=>displayText(a.name).localeCompare(displayText(b.name),'ru'))
   root.innerHTML=`<div class="league-calendar">
     <div class="club-controls lc-filters">
+      <div class="lc-view" role="group" aria-label="Вид расписания">
+        <button id="lc-calendar-view">${icon('calendar')}Календарь</button>
+        <button id="lc-list-view">${icon('list')}Список</button>
+      </div>
       <select id="lc-team" aria-label="Клуб"><option value="">Все клубы</option>
         ${teams.map(t=>`<option value="${t.code}">${h(t.name)}</option>`).join('')}</select>
       ${season.playoffs?`<select id="lc-stage" aria-label="Этап турнира">${stageOptions}</select>`:''}
@@ -57,15 +62,50 @@ function leagueCalendar(root:HTMLElement,route=''){
   const before=el<HTMLButtonElement>('#lc-before'),after=el<HTMLButtonElement>('#lc-after')
   const jump=el<HTMLButtonElement>('#lc-jump')
   const grid=el('.lc-month .cal-grid'),list=el('.lc-games')
+  const container=el('.league-calendar'),controls=el('.lc-filters'),monthPanel=el('.lc-month')
+  const monthNav=el('.lc-month .cal-nav')
+  const calendarButton=el('#lc-calendar-view'),listButton=el('#lc-list-view')
   const filters=stage?[team,status,stage]:[team,status]
   const byDay=new Map<number,Meeting[]>()
   let days:number[]=[],selected=today,nearest=today
-  function selectDay(day:number){
-    selected=day
+  function calendarUrl(day:number){
     const search=new URLSearchParams()
+    if(listMode)search.set('view','list')
     for(const filter of filters)if(filter.value)search.set(filter.id.slice(3),filter.value)
     const suffix=search.size?'?'+search:''
-    history.replaceState(null,'','#calendar/'+season.id+'/'+dateKey(day)+suffix)
+    return '#calendar/'+season.id+'/'+dateKey(day)+suffix
+  }
+  function dayHeading(day:number,rows:Meeting[]){
+    const when=new Date(day*dayMs)
+    const heading=when.toLocaleString('ru-RU',{day:'numeric',month:'long',weekday:'long',timeZone:'UTC'})
+    const rounds=[...new Set(rows.map(stageLabel))]
+    return `<h2><time datetime="${dateKey(day)}">${heading[0].toUpperCase()+heading.slice(1)}</time></h2>
+      <small>${gameCount(rows.length)} · ${rounds.join(' / ')}</small>`
+  }
+  function showList(key:string){
+    const inMonth=days.filter(d=>dateKey(d).startsWith(key))
+    list.innerHTML=inMonth.map(d=>{
+      const rows=byDay.get(d)!
+      return `<section class="panel lc-group" data-date="${dateKey(d)}" ${d===selected?'data-selected':''} ${d===today?'aria-current="date"':''}>
+        <div class="lc-heading">${dayHeading(d,rows)}</div>
+        <div>${rows.map(m=>leagueFixture(m,true)).join('')}</div>
+      </section>`
+    }).join('')
+    // The main router scrolls to the top after rendering a new page.
+    requestAnimationFrame(()=>{
+      if(!listMode||!list.isConnected)return
+      const group=list.querySelector<HTMLElement>('[data-selected]')
+      if(!group)return
+      if(group===list.firstElementChild)window.scrollTo(0,0)
+      else {
+        const offset=getComputedStyle(controls).position==='sticky'?controls.offsetHeight:0
+        window.scrollBy(0,group.getBoundingClientRect().top-offset-12)
+      }
+    })
+  }
+  function selectDay(day:number){
+    selected=day
+    history.replaceState(null,'',calendarUrl(day))
     const rows=byDay.get(day)
     if(!rows){
       grid.replaceChildren()
@@ -76,6 +116,7 @@ function leagueCalendar(root:HTMLElement,route=''){
     month.value=key
     prev.disabled=month.selectedIndex<=0
     next.disabled=month.selectedIndex>=month.options.length-1
+    if(listMode)return showList(key)
     before.disabled=day===days[0]
     after.disabled=day===days.at(-1)
     let played=0,future=0
@@ -92,12 +133,8 @@ function leagueCalendar(root:HTMLElement,route=''){
         <time datetime="${iso}">${number}</time><b>${matches.length}</b></button>`
     })
     el('.lc-legend').innerHTML=`<strong>${gameCount(played+future)}</strong><span>Сыграно · ${played}</span><span>Предстоит · ${future}</span>`
-    const when=new Date(day*dayMs)
-    const heading=when.toLocaleString('ru-RU',{day:'numeric',month:'long',weekday:'long',timeZone:'UTC'})
-    const rounds=[...new Set(rows.map(m=>m.round?stageLabel(m):'Регулярный чемпионат'))]
-    el('.lc-heading div').innerHTML=`<h2>${heading[0].toUpperCase()+heading.slice(1)}</h2>
-      <small>${gameCount(rows.length)} · ${rounds.join(' / ')}</small>`
-    list.innerHTML=rows.map(leagueFixture).join('')
+    el('.lc-heading div').innerHTML=dayHeading(day,rows)
+    list.innerHTML=rows.map(m=>leagueFixture(m)).join('')
   }
   function refresh(preferred:number){
     const club=teams.find(t=>t.code===team.value)
@@ -116,10 +153,13 @@ function leagueCalendar(root:HTMLElement,route=''){
     const months=[...new Set(days.map(d=>dateKey(d).slice(0,7)))]
     month.innerHTML=months.map(k=>`<option value="${k}">${monthName(k)} ${k.slice(0,4)}</option>`).join('')
     el('.lc-empty').hidden=!!days.length
-    el('.lc-month').hidden=el('.lc-day').hidden=jump.hidden=!days.length
+    el('.lc-day').hidden=jump.hidden=monthNav.hidden=!days.length
+    monthPanel.hidden=listMode||!days.length
     nearest=days.find(d=>d>=today)??days.at(-1)??today
     jump.innerHTML=icon('calendar')+(nearest===today?'Сегодня':nearest>today?'Ближайшие игры':'Последние игры')
-    selectDay(byDay.has(preferred)?preferred:nearest)
+    const key=listMode&&Number.isFinite(preferred)?dateKey(preferred).slice(0,7):''
+    const sameMonth=key?days.find(d=>dateKey(d).startsWith(key)):undefined
+    selectDay(byDay.has(preferred)?preferred:sameMonth??nearest)
   }
   for(const filter of filters){
     filter.value=params.get(filter.id.slice(3))??''
@@ -137,7 +177,7 @@ function leagueCalendar(root:HTMLElement,route=''){
   before.onclick=()=>selectDay(days[days.indexOf(selected)-1])
   after.onclick=()=>selectDay(days[days.indexOf(selected)+1])
   function revealGames(){
-    if(matchMedia('(max-width:760px)').matches)list.firstElementChild?.scrollIntoView({block:'nearest'})
+    if(!listMode&&matchMedia('(max-width:760px)').matches)list.firstElementChild?.scrollIntoView({block:'nearest'})
   }
   jump.onclick=()=>{selectDay(nearest);revealGames()}
   grid.onclick=e=>{
@@ -149,7 +189,33 @@ function leagueCalendar(root:HTMLElement,route=''){
   }
   list.onclick=e=>{
     const link=(e.target as Element).closest<HTMLAnchorElement>('a[href^="#club/"]')
-    if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey)calendarMatchReturn={match:link.hash,href:location.hash}
+    if(!link||e.ctrlKey||e.metaKey||e.shiftKey)return
+    const date=link.closest<HTMLElement>('.lc-group')?.dataset.date
+    if(date)history.replaceState(null,'',calendarUrl(Date.parse(date)/dayMs))
+    calendarMatchReturn={match:link.hash,href:location.hash}
   }
-  refresh(Date.parse(date)/dayMs)
+  function setView(asList:boolean,day:number){
+    listMode=asList
+    container.classList.toggle('lc-list',listMode)
+    calendarButton.setAttribute('aria-pressed',String(!listMode))
+    listButton.setAttribute('aria-pressed',String(listMode))
+    el('.lc-day > .lc-heading').hidden=listMode
+    if(listMode)controls.insertBefore(monthNav,jump)
+    else monthPanel.prepend(monthNav)
+    refresh(day)
+  }
+  calendarButton.onclick=()=>{
+    if(!listMode)return
+    const top=controls.getBoundingClientRect().bottom
+    const visible=(g:HTMLElement)=>{
+      const rect=g.getBoundingClientRect()
+      return rect.bottom>top+12&&rect.top<innerHeight
+    }
+    const current=list.querySelector<HTMLElement>('[data-selected]')
+    const group=current&&visible(current)?current:Array.from(list.querySelectorAll<HTMLElement>('.lc-group')).find(visible)
+    setView(false,group?Date.parse(group.dataset.date!)/dayMs:selected)
+    window.scrollTo(0,0)
+  }
+  listButton.onclick=()=>{if(!listMode)setView(true,selected)}
+  setView(params.get('view')==='list',Date.parse(date)/dayMs)
 }
