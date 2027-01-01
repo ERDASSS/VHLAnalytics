@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {readFile} from 'node:fs/promises'
-const [s]=JSON.parse(await readFile('dist/league.json','utf8')).seasons
+const seasons=JSON.parse(await readFile('dist/league.json','utf8')).seasons
+const [s]=seasons
 const yugra=s.teams.find(t=>t.name==='Югра')
 const url=mode=>new URL('../dist/index.html#cards/'+s.id+'/'+yugra?.code+'/'+mode,import.meta.url).href
 const field=(p,k)=>p.locator('[data-key="'+k+'"]')
@@ -14,12 +15,22 @@ const channel=async(p,id)=>{
   await ready(p)
 }
 const pixels=p=>p.locator('#card-canvas').evaluate(canvas=>canvas.toDataURL().length)
+const colorCount=(p,x,y,w,h)=>p.locator('#card-canvas').evaluate((canvas,[x,y,w,h])=>{
+  const data=canvas.getContext('2d').getImageData(x*2,y*2,w*2,h*2).data
+  let count=0
+  for(let i=0;i<data.length;i+=4){
+    if(Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2])>20)count++
+  }
+  return count
+},[x,y,w,h])
+const neutralHeader=async page=>expect(await colorCount(page,0,0,800,104)).toBe(0)
 const rows=p=>p.locator('details[id^=edit-row-]')
 
 test('Каналы сохраняют свои тексты и стили, логотип попадает в PNG, ссылки открывают нужный канал',async({page})=>{
   await page.goto(url('standings/all/ice/yugra'))
   await ready(page)
   await expect(field(page,'brand')).toHaveValue('Хоккейная Югра')
+  expect(await colorCount(page,0,0,800,104)).toBeGreaterThan(10000)
   await expect(rows(page)).toHaveCount(s.teams.length)
   const rank=yugra.all.rank
   await expect(field(page,'r'+yugra.code+'rank')).toHaveValue(String(rank))
@@ -31,20 +42,19 @@ test('Каналы сохраняют свои тексты и стили, ло�
   await expect(field(page,'brand')).toHaveValue('Лучшая лига мира')
   await expect(field(page,'title')).toHaveValue('Турнирная таблица')
   await expect(rows(page)).toHaveCount(s.teams.length)
-  await expect(page.locator('.card-channel-switch img')).toHaveCSS('background-color','rgb(16, 17, 20)')
+  await expect(page.locator('.card-channel-switch img')).toHaveCSS('background-color','rgba(0, 0, 0, 0)')
+  await neutralHeader(page)
   const mark=await page.locator('#card-canvas').evaluate(c=>{
-    const px=c.getContext('2d').getImageData(44,24,270,270).data
-    let dark=0,white=0,yellow=0
+    const px=c.getContext('2d').getImageData(38,16,194,194).data
+    let dark=0,white=0
     for(let i=0;i<px.length;i+=4){
-      if(px[i]<24&&px[i+1]<24&&px[i+2]<24)dark++
-      if(px[i]>245&&px[i+1]>245&&px[i+2]>245)white++
-      if(px[i]>245&&px[i+1]>210&&px[i+2]<50)yellow++
+      if(px[i]<24)dark++
+      if(px[i]>245)white++
     }
-    return {dark,white,yellow}
+    return {dark,white}
   })
-  expect(mark.dark).toBeGreaterThan(30000)
+  expect(mark.dark).toBeGreaterThan(25000)
   expect(mark.white).toBeGreaterThan(2000)
-  expect(mark.yellow).toBe(0)
   await page.locator('#post-range').selectOption('15')
   await expect(rows(page)).toHaveCount(s.teams.length-15)
   await page.locator('[data-theme=aurora]').click()
@@ -57,6 +67,7 @@ test('Каналы сохраняют свои тексты и стили, ло�
   expect(file.suggestedFilename()).toContain('16–')
   const png=await readFile(await file.path())
   expect(png.readUInt32BE(16)).toBe(1600)
+  expect(png.readUInt32BE(20)).toBeGreaterThan(1600)
   await channel(page,'yugra')
   await expect(field(page,'title')).toHaveValue('Наша таблица')
   await expect(page.locator('#post-range')).toHaveValue('top')
@@ -68,12 +79,60 @@ test('Каналы сохраняют свои тексты и стили, ло�
   await expect(page.locator('[data-theme=aurora]')).toHaveAttribute('aria-pressed','true')
   await page.locator('#card-event').selectOption('away')
   await expect(field(page,'r'+yugra.code+'c5')).toHaveValue(String(yugra.away.points))
+  await expect(field(page,'playoff')).toHaveValue('Места 1–16')
   await expect(field(page,'brand')).toHaveValue('Лучшая лига мира')
+})
+
+test('Лига — две колонки с границей после 16-го места, правки и подробная таблица',async({page})=>{
+  for(const season of seasons){
+    const team=season.teams.find(t=>t.name==='Югра')
+    const order=season.teams.slice().sort((a,b)=>a.all.rank-b.all.rank)
+    await page.goto(new URL('../dist/index.html#cards/'+season.id+'/'+team.code+'/standings/all/ice/league',import.meta.url).href)
+    await ready(page)
+    const canvas=page.locator('#card-canvas')
+    await expect(canvas).toHaveAttribute('width','1600')
+    await expect(canvas).toHaveAttribute('height','1600')
+    await expect(rows(page)).toHaveCount(order.length)
+    await expect(field(page,'col2')).toHaveCount(0)
+    const {width}=await canvas.boundingBox()
+    const position=(x,y)=>({x:x*width/800,y:y*width/800})
+    for(const [index,x,y] of [[15,363,720],[16,749,169],[order.length-1,749,169+(order.length-17)*36.69]]){
+      await canvas.click({position:position(x,y)})
+      const points=field(page,'r'+order[index].code+'c5')
+      await expect(points).toBeFocused()
+      await expect(points).toHaveValue(String(order[index].all.points))
+    }
+    const key='r'+order.at(-1).code+'c5'
+    await field(page,key).fill('123')
+    await ready(page)
+    await expect(page.locator('.post-caption textarea')).toHaveValue(/123 очка/)
+    await page.locator('#post-range').selectOption('detail')
+    await ready(page)
+    expect(Number(await canvas.getAttribute('height'))).toBeGreaterThan(1600)
+    await expect(rows(page)).toHaveCount(order.length)
+    await expect(field(page,'col2')).toHaveValue('В')
+    await expect(field(page,key)).toHaveValue('123')
+    await page.locator('#post-range').selectOption('full')
+    await ready(page)
+    await expect(canvas).toHaveAttribute('height','1600')
+    await expect(field(page,key)).toHaveValue('123')
+    for(const theme of ['aurora','pulse','ice']){
+      await page.locator('[data-theme='+theme+']').click()
+      await ready(page)
+      await neutralHeader(page)
+      // Colour stays in the club crests. Both points columns are neutral.
+      expect(await colorCount(page,63,151,32,587)).toBeGreaterThan(500)
+      expect(await colorCount(page,449,151,32,587)).toBeGreaterThan(500)
+      expect(await colorCount(page,288,151,102,587)).toBe(0)
+      expect(await colorCount(page,674,151,102,587)).toBe(0)
+    }
+  }
 })
 
 test('Посещаемость из протоколов, выбор месяца, места, сортировка и мобильный экран',async({page})=>{
   await page.goto(url('attendance/season/ice/league'))
   await ready(page)
+  await neutralHeader(page)
   const games=s.matches.filter(g=>g.home===yugra.name&&!g.technical&&Number.isInteger(g.attendance))
   const total=games.reduce((sum,g)=>sum+g.attendance,0)
   const id='r'+yugra.code+'c'
@@ -116,6 +175,7 @@ test('Итоги дня и календарь всей лиги, редакти�
   await expect(page.locator('#card-zone')).toHaveValue('2')
   await channel(page,'league')
   await expect(page.locator('#card-zone')).toHaveValue('0')
+  await neutralHeader(page)
   await expect(field(page,'note')).toHaveValue('Время московское')
   await page.locator('#card-zone').selectOption('2')
   await expect(field(page,'note')).toHaveValue('Время Екатеринбурга')
@@ -130,12 +190,14 @@ test('Оба канала работают с сериями, афишей, ст
     const before=await pixels(page)
     await channel(page,'league')
     expect(await pixels(page)).not.toBe(before)
+    await neutralHeader(page)
     await expect(field(page,'brand')).toHaveValue('Лучшая лига мира')
     if(!['home','away'].includes(mode)){
       for(const theme of ['pulse','aurora','ice']){
         await page.locator('[data-theme='+theme+']').click()
         await ready(page)
         expect(await pixels(page)).toBeGreaterThan(50000)
+        await neutralHeader(page)
       }
     }
   }

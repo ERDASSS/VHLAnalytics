@@ -378,10 +378,12 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
       section('illustration',move?'Фон':'Изображение',w.portrait?portraitOptions(design):photo+crop,true)+section('signatures','Подписи',header)
   }
   function renderPost(){
-    const {mode,rows,columns}=design.post!
+    const {mode,columns}=design.post!
     const w=design.words,table=isCardTable(mode)
+    const split=splitStandings(design)
+    const visible=split?[0,1,5]:columns.map((_,i)=>i)
     if(table){
-      const ranges=postRanges(rows.length)
+      const ranges=postRanges(design)
       const range=el<HTMLSelectElement>('#post-range')
       range.innerHTML=ranges.map(([k,label])=>option(k,label,w.range===k)).join('')
       range.onchange=()=>{historyStep();design.words.range=range.value;redraw()}
@@ -392,14 +394,15 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
       }
     }
     const header=pair(input('title','Заголовок'),input('date','Дата'))+input('subtitle','Подзаголовок')+
-      pair(input('brand','Канал'),input('competition','Турнир'))+input('note','Пояснение')
+      pair(input('brand','Канал'),input('competition','Турнир'))+
+      (split?pair(input('playoff','Места 1–16'),input('outside','С 17-го места'))+input('shortNote','Пояснение'):input('note','Пояснение'))
     const headings=table?section('columns','Названия столбцов',
-      '<div class="edit-pair">'+columns.map((name,i)=>input('col'+i,name)).join('')+'</div>'):''
+      '<div class="edit-pair">'+visible.map(i=>input('col'+i,columns[i])).join('')+'</div>'):''
     const lines=postRows(design).map(r=>{
       const label=table?r.rank+'. '+r.home:r.home+' — '+r.away
       return section('row-'+r.id,h(label),'<div class="edit-pair">'+
         (mode==='standings'?input(r.id+'rank','Место'):'')+
-        columns.map((name,i)=>input(r.id+'c'+i,name)).join('')+'</div>')
+        visible.map(i=>input(r.id+'c'+i,columns[i])).join('')+'</div>')
     }).join('')
     return section('text','Текст карточки',header,true)+headings+lines
   }
@@ -573,7 +576,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     if(action==='add'||action==='copy')focusKey('time')
   }
   saveButton.onclick=()=>{
-    const range=design.post&&design.words.range!=='full'?postRanges(design.post.rows.length).find(([id])=>id===design.words.range)?.[1]:''
+    const range=design.post&&design.words.range!=='full'?postRanges(design).find(([id])=>id===design.words.range)?.[1]:''
     const parts=post?[cardChannels[channel],cardModes[mode],group.label,post==='attendance'?crowdOrders[+design.words.sort]:'',range,themeNames[design.theme]]:
       info?[team.name,infoTemplates[info],design.words.subject||design.words.beforeDate,themeNames[design.theme]]:
       [team.name,periods?periodNames[design.period!]:cardModes[mode],design.boxes[0].date,series?'':themeNames[design.theme],

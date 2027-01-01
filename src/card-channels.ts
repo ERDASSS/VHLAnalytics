@@ -2,8 +2,8 @@ interface Window {leagueMark:string}
 const cardChannels={yugra:'Хоккейная Югра',league:'Лучшая лига мира'}
 type CardChannel=keyof typeof cardChannels
 const leagueThemes:typeof cardThemes={ice:'Бумага',aurora:'Графит',pulse:'Энергия'}
-const leagueYellow='#ffdf25'
-const leagueBlack='#101114'
+const leagueBlack='#101010'
+const leagueWhite='#ffffff'
 function forChannel(design:CardDesign,channel:CardChannel){
   design.channel=channel
   design.words.brand=cardChannels[channel]
@@ -11,9 +11,9 @@ function forChannel(design:CardDesign,channel:CardChannel){
 }
 function channelPalette(design:CardDesign,crest?:HTMLImageElement):CardPalette{
   if(design.channel!=='league')return clubColors(design.club,crest)
-  return {ink:leagueBlack,base:'#26272a',deep:leagueBlack,jersey:'#111214',bright:leagueYellow,
-    second:'#ffca17',strong:'#161619',glint:leagueYellow,soft:'#fff3ae',pale:'#e9e9ee',muted:'#52545b',
-    line:'#d1d1cb',chip:leagueYellow,ash:'#c2c2bf',contrast:'#393a3d'}
+  return {ink:leagueBlack,base:'#262626',deep:leagueBlack,jersey:'#111111',bright:'#cccccc',
+    second:'#777777',strong:'#080808',glint:leagueWhite,soft:'#eeeeee',pale:'#dddddd',muted:'#515151',
+    line:'#cccccc',chip:'#d5d5d5',ash:'#999999',contrast:'#454545'}
 }
 let channelMark:Promise<HTMLImageElement>|undefined
 function loadChannelMark(){
@@ -35,18 +35,39 @@ function leagueStripes(c:CardSurface,x:number,y:number,width:number,h:number,col
   }
   c.restore()
 }
-function leagueBadge(c:CardSurface,logos:Map<string,HTMLImageElement>,x:number,y:number,size:number){
-  c.fillStyle=leagueBlack
-  c.fillRect(x,y,size,size)
+function leagueHeader(c:CardSurface,logos:Map<string,HTMLImageElement>,theme:CardTheme,
+  x:number,y:number,size:number,height:number){
+  const light=theme==='ice'
+  if(light){
+    c.fillStyle=leagueWhite
+    c.fillRect(0,0,800,height)
+    c.fillStyle='#dedede'
+    c.fillRect(0,height-1,800,1)
+    // Let the white mark sit directly on the angled edge of the masthead.
+    const edge=x+size+14
+    for(const [offset,fill] of [[13,'#c9c9c9'],[5,leagueWhite],[0,leagueBlack]] as const){
+      c.fillStyle=fill
+      c.beginPath()
+      c.moveTo(0,0)
+      c.lineTo(edge+offset,0)
+      c.lineTo(edge+offset-height*.28,height)
+      c.lineTo(0,height)
+      c.closePath()
+      c.fill()
+    }
+  }else if(theme==='pulse'){
+    leagueStripes(c,0,0,800,height,'#ffffff0d')
+  }
   const mark=logos.get('@league')
   if(mark)c.drawImage(mark,x,y,size,size)
+  return {title:light?leagueBlack:leagueWhite,sub:light?'#555555':'#d7d7d7'}
 }
 function leagueBackground(c:CardSurface,theme:CardTheme,height:number){
   const light=theme==='ice',bold=theme==='pulse'
-  c.fillStyle=light?'#f7f6f0':bold?'#1e1f23':leagueBlack
+  c.fillStyle=light?'#fafafa':bold?'#303030':'#222222'
   c.fillRect(0,0,800,height)
   c.save()
-  c.strokeStyle=light?'#1313150b':'#ffffff09'
+  c.strokeStyle=light?'#1313130b':'#ffffff09'
   c.lineWidth=1
   for(let x=0;x<800+height;x+=38){
     c.beginPath()
@@ -56,11 +77,11 @@ function leagueBackground(c:CardSurface,theme:CardTheme,height:number){
   }
   c.restore()
   if(bold){
-    c.fillStyle='#111216'
-    c.fillRect(0,0,800,320)
-    leagueStripes(c,0,103,800,217,'#ffdf2514')
+    c.fillStyle='#161616'
+    c.fill(new Path2D('M0 0 H800 V250 L0 390 Z'))
+    leagueStripes(c,0,110,800,209,'#ffffff0e')
   }
-  c.fillStyle=leagueYellow
+  c.fillStyle=light?leagueBlack:leagueWhite
   c.fillRect(0,height-8,800,8)
 }
 
@@ -68,8 +89,9 @@ function leagueBackground(c:CardSurface,theme:CardTheme,height:number){
 function leaguePoster(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageElement>,
   type:(key:string,x:number,y:number,h:number,max:number,color:string,weight:number,align?:CanvasTextAlign,upper?:boolean)=>void,
   hit:(key:string,x:number,y:number,width:number,height:number)=>void){
-  const light=d.theme==='ice',bold=d.theme==='pulse'
-  const ink=light?leagueBlack:iceWhite
+  const light=d.theme==='ice'
+  const ink=light?leagueBlack:leagueWhite
+  const reverse=light?leagueWhite:leagueBlack
   const block=(x:number,y:number,width:number,h:number,color:string)=>{
     c.fillStyle=color
     c.fillRect(x,y,width,h)
@@ -78,20 +100,18 @@ function leaguePoster(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEleme
   block(40,262,720,3,ink)
   for(const [side,y] of [['home',377],['away',628]] as const){
     const x=side==='home'?154:646
-    if(!light)block(x-95,y-95,190,190,'#fafaf5')
-    cardCrest(c,logos,d.boxes[0][side],x,y,170,false)
+    cardCrest(c,logos,d.boxes[0][side],x,y,170,!light)
     hit(side,x-95,y-95,190,190)
     type(side,x===154?286:514,y,51,458,ink,0,x===154?'left':'right',true)
   }
   leagueStripes(c,40,492,720,21,light?'#14141444':'#ffffff44')
-  block(350,472,100,61,leagueYellow)
-  type('versus',400,502,26,86,leagueBlack,0)
-  block(0,755,800,151,light?leagueBlack:leagueYellow)
-  const footer=light?iceWhite:leagueBlack
-  type('date',43,830,39,360,footer,0,'left',true)
-  type('time',655,830,58,214,footer,0,'right')
-  type('zone',758,840,21,83,footer,790,'right')
-  type('place',400,950,19,710,bold?leagueYellow:ink,740,'center',true)
+  block(350,472,100,61,ink)
+  type('versus',400,502,26,86,reverse,0)
+  block(0,755,800,151,ink)
+  type('date',43,830,39,360,reverse,0,'left',true)
+  type('time',655,830,58,214,reverse,0,'right')
+  type('zone',758,840,21,83,reverse,790,'right')
+  type('place',400,950,19,710,ink,740,'center',true)
 }
 
 function leagueSeries(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageElement>){
@@ -102,31 +122,31 @@ function leagueSeries(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEleme
     cardText(c,text.toUpperCase(),x,y,size,width,color,size>=24?0:780,0,align)
     targets.push({key,index,x:x-(align==='left'?0:align==='right'?width:width/2),y:y-size,width,height:2*size})
   }
-  leagueBackground(c,'aurora',height)
-  leagueBadge(c,logos,36,22,92)
-  type('brand',151,54,16,344,iceWhite,'left')
-  type('competition',760,54,15,222,leagueYellow,'right')
-  leagueStripes(c,152,83,608,15,'#505158')
-  type('title',38,170,48,442,iceWhite,'left')
-  type('accent',757,170,48,255,leagueYellow,'right')
+  leagueBackground(c,'ice',height)
+  const header=leagueHeader(c,logos,'ice',24,10,92,112)
+  type('brand',152,50,16,344,header.title,'left')
+  type('competition',760,50,15,222,header.sub,'right')
+  leagueStripes(c,152,78,608,12,'#cccccc')
+  type('title',38,170,48,442,leagueBlack,'left')
+  type('accent',757,170,48,255,'#626262','right')
   const step=Math.min(175,(height-291)/boxes.length)
   const top=225+(height-291-step*boxes.length)/2
   boxes.forEach((b,i)=>{
     const y=top+step*(i+.5)
-    c.fillStyle='#f8f7ef'
+    c.fillStyle='#eaeaea'
     c.fillRect(37,y-step/2+6,726,step-12)
-    c.fillStyle=leagueYellow
+    c.fillStyle=leagueBlack
     c.fillRect(564,y-step/2+6,199,step-12)
     leagueStripes(c,37,y-step/2+6,15,step-12,leagueBlack)
     type('date',74,y-14,21,183,leagueBlack,'left',i)
-    type('weekday',74,y+19,13,183,'#4d4d53','left',i)
+    type('weekday',74,y+19,13,183,'#4d4d4d','left',i)
     for(const [side,x] of [['home',312],['away',493]] as const){
       cardCrest(c,logos,b[side],x,y,Math.min(116,step-26),false)
       targets.push({key:side,index:i,x:x-60,y:y-58,width:120,height:116})
     }
     type('versus',402,y,15,48,leagueBlack)
-    type('time',663,y,37,165,leagueBlack,'center',i)
+    type('time',663,y,37,165,leagueWhite,'center',i)
   })
-  type('zone',400,height-32,14,500,iceWhite)
+  type('zone',400,height-32,14,500,leagueBlack)
   return targets
 }

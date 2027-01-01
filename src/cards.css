@@ -142,18 +142,21 @@
 .card-channel-switch{display:flex;align-items:center;gap:6px;padding:15px 0;border-bottom:1px solid var(--line);font-size:13px}
 .card-channel-switch strong{margin-right:12px;color:var(--sub)}
 .card-channel-switch button{height:42px;gap:8px;font-size:14px;font-weight:690;padding:0 18px;border:1px solid var(--line);border-radius:8px;color:var(--sub)}
-.card-channel-switch img{width:34px;height:34px;background:#101114;border-radius:4px}
+.card-channel-switch img{width:34px;height:34px}
+.card-channel-switch [aria-pressed=false] img{filter:brightness(0)}
+.dark .card-channel-switch [aria-pressed=false] img{filter:none}
 .card-channel-switch button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:white}
-.card-channel-switch button[data-channel=league][aria-pressed=true]{background:#101114;border-color:#101114}
-.studio[data-channel=league] #card-save{color:#141519;background:#ffdf25}
-.studio[data-channel=league] #card-save:hover{background:#ffea71}
-.studio[data-channel=league] .theme-options button[aria-pressed=true]{border-color:#e4ba00;background:#ffdf2520;color:var(--ink)}
+.card-channel-switch button[data-channel=league][aria-pressed=true]{background:#101010;border-color:#101010}
+.studio[data-channel=league]{--green:#161616;--soft:#efefef;--action:#101010}
+.dark .studio[data-channel=league]{--green:#fff;--soft:#333;--action:#101010}
+.dark .studio[data-channel=league] :is(#card-save,.card-channel-switch button[data-channel=league][aria-pressed=true]){border:1px solid #999}
+.studio[data-channel=league] #card-save:hover{background:#383838}
+.studio[data-channel=league] .theme-options button[aria-pressed=true]{border-color:var(--green);background:var(--soft);color:var(--green)}
 .studio .studio-modes{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;padding:12px 0}
 .studio .studio-modes a{justify-content:center;grid-column:span 2;padding:10px 2px;border-radius:7px;border:0}
 .studio .studio-modes a:nth-child(n+7){grid-column:span 3}
 .studio .studio-modes a:hover{background:var(--soft)}
 .studio .studio-modes a[aria-current]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--green)}
-.studio[data-channel=league] .studio-modes a[aria-current]{background:#ffdf2524;color:var(--ink);box-shadow:inset 0 0 0 1px #e4ba00}
 .studio-pickers.post-pickers{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
 .studio-pickers.post-pickers label:first-child{grid-column:span 2}
 .studio-pickers.post-pickers #card-save{grid-column:-2/-1}

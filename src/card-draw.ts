@@ -101,7 +101,7 @@ function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageEle
   const accent=light?colors.strong:iceMint
   type('title',400,46,26,712,ink,pulse?0:810)
   type('subtitle',400,81,13,685,light?'#667684':'#cbd2d8',500)
-  if(light)rect(48,108,704,1,line)
+  if(light&&design.channel!=='league')rect(48,108,704,1,line)
   const inset=night?154:172
   for(const side of ['home','away'] as const){
     const x=side==='home'?inset:800-inset
@@ -116,7 +116,9 @@ function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageEle
   type('place',400,277,13,157,sub,560)
   const oddsY=pulse?height-138:355
   if(chance!==null){
-    const home=chance>50?accent:ink,away=chance<50?accent:ink
+    const league=design.channel==='league'
+    const secondary=league?(light?'#656565':'#ababab'):ink
+    const home=chance>50?accent:secondary,away=chance<50?accent:secondary
     type('odds',400,oddsY,16,331,sub,610)
     cardText(c,chance+'%',49,oddsY,39,154,home,830,0,'left')
     cardText(c,100-chance+'%',751,oddsY,39,154,away,830,0,'right')
@@ -125,13 +127,12 @@ function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageEle
     const split=702*chance/100
     if(night){
       // A continuous scale avoids losing precision at 1% and 99%.
-      rect(49,oddsY+42,702,7,away)
-      rect(49,oddsY+42,split,7,home)
+      rect(49,oddsY+42,702,7,league?'#777777':away)
+      rect(49,oddsY+42,split,7,league?leagueWhite:home)
       ring(49+split,oddsY+45.5,8,iceWhite,3)
     }else{
-      const paper=design.channel==='league'&&light
-      rect(49,oddsY+39,702,10,paper?colors.bright:away)
-      rect(49,oddsY+39,split,10,home)
+      rect(49,oddsY+39,702,10,league?(light?colors.bright:'#777777'):away)
+      rect(49,oddsY+39,split,10,league?ink:home)
       if(chance>0&&chance<100)rect(47+split,oddsY+39,4,10,light?'white':colors.deep)
     }
   }else{
