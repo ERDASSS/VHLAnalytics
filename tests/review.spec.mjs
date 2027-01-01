@@ -7,7 +7,8 @@ test.beforeEach(async({page})=>page.route('https://**',r=>r.abort()))
 test('Из календаря открывается разбор, отрезок меняет и цифры, и ход матча',async({page})=>{
   const path='1430/15540/games'
   await page.goto(game(path))
-  await expect(page.locator('#matches .review-link').first()).toBeVisible()
+  await page.locator('#game-month').selectOption('2026-12')
+  await expect(page.locator('#matches .review-link:visible').first()).toBeVisible()
   await expect(page.locator('header [data-view=cards]')).toBeVisible()
   await expect(page.locator('main [data-view=cards],a[href^="#cards"]')).toHaveCount(0)
   await page.locator('#matches .review-link[href$="/904534"]').click()

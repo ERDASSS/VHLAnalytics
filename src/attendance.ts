@@ -6,11 +6,6 @@ const crowdNumber=(n:number)=>Number.isFinite(n)?Math.round(n).toLocaleString('r
 const spectators=(n:number)=>crowdNumber(n)+' '+plural(Math.round(n),'зритель','зрителя','зрителей')
 const crowdChange=(n:number)=>Number.isFinite(n)?(n>0?'+':'')+crowdNumber(n):'—'
 const crowdPercent=(n:number)=>Number.isFinite(n)?(n>0?'+':'')+decimal(n,1)+'%':'—'
-const monthKey=(g:Game)=>new Date(fixtureDay(season,g)*dayMs).toISOString().slice(0,7)
-function monthName(key:string){
-  const name=new Date(key+'-01T00:00Z').toLocaleString('ru-RU',{month:'long',timeZone:'UTC'})
-  return name[0].toUpperCase()+name.slice(1)
-}
 function previousMonth(key:string){
   const date=new Date(key+'-01T00:00Z')
   date.setUTCMonth(date.getUTCMonth()-1)

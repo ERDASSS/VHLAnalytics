@@ -29,7 +29,6 @@
 .outside {--band:#098261}
 .unrated {--band:var(--muted)}
 .schedule-key span:before,.outcome-key i {content:"";width:10px;height:10px;border-radius:3px;background:var(--band)}
-#matches .match-line:is(.elite,.middle,.outside,.unrated) {border-left:4px solid var(--band);padding-left:10px}
 .schedule-strip {margin:16px 0 6px;gap:3px}
 .schedule-strip span {font-weight:700;font-size:12px;text-align:center;line-height:24px;background:var(--band);border-radius:4px;color:white;min-width:20px}
 .schedule-strip .middle {background:#916215}

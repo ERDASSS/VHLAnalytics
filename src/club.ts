@@ -142,7 +142,7 @@ function routeClub() {
   el('#club-title').hidden = clubPage.hidden = false
   el<HTMLAnchorElement>('#source').href = `https://vhlru.ru/stats/players/${id}/all/${code}/`
   highlightView('clubs')
-  if (clubSection==='games' && game) {
+  if (clubSection==='games' && game && game!=='month') {
     matchPreview(t,game)
     window.scrollTo(0,0)
     return
@@ -183,7 +183,7 @@ function routeClub() {
       break
     case 'seasons': compareSeasons(t,content,game); break
     case 'opponents': opponentsPage(t,content); break
-    case 'games': gamesPage(t,content); break
+    case 'games': gamesPage(t,content,game==='month'?location.hash.split('/')[5]:undefined); break
     case 'attendance': attendanceClub(t,content); break
     case 'roster': rosterPage(t,content); break
     case 'players': statsPage(t,content); break
@@ -294,7 +294,7 @@ function drawHistory(t:Team) {
 }
 
 const upcoming = (t:Team) => season.upcoming.filter(m=>m.home===t.name||m.away===t.name)
-function gameLine(t:Team,m:Game|Fixture,short=false,calendar=false) {
+function gameLine(t:Team,m:Game|Fixture,short=false) {
   const home = t.name===m.home
   const rival = season.teams.find(o=>o.name===(home?m.away:m.home))!
   const played = 'a' in m
@@ -306,36 +306,8 @@ function gameLine(t:Team,m:Game|Fixture,short=false,calendar=false) {
   return `<div class="match-line ${band}" ${band?`title="Соперник · ${rival.all.rank}-е место"`:''}><small>${h(short?m.day.slice(0,6):m.day)}${m.round?`<span class="po-mark" title="${stageLabel(m)}">ПО · ${roundNames[m.round]}</span>`:''}</small>
     <a href="${clubHref(rival)}">${logo(rival)}${h(rival.name)}</a><small>${home?'Дома':'Выезд'}</small>
     ${played&&short?`<a href="${gameHref(t,m)}" title="Аналитика матча">${score}</a>`:m.game?externalLink(url,score+icon('external')):score}
-    ${played?(calendar?`<a class="preview-link review-link" href="${gameHref(t,m)}"
-      aria-label="Аналитика матча с командой «${h(rival.name)}» · ${h(m.day)}">Разбор →</a>`:''):m.round?'':`<a class="preview-link" href="${gameHref(t,m)}"
+    ${played||m.round?'':`<a class="preview-link" href="${gameHref(t,m)}"
       aria-label="Превью матча с командой «${h(rival.name)}» · ${h(m.day)}">Превью →</a>`}</div>`
-}
-function gamesPage(t:Team,root:HTMLElement) {
-  const played = recentGames(t), future = [...upcoming(t),...(season.playoffs?.upcoming.filter(g=>g.home===t.name||g.away===t.name)??[])]
-  root.innerHTML = `<article class="panel box"><div class="box-title"><h2>Матчи сезона</h2>
-    ${future.length?`<a href="${scheduleHref(t)}">Сложность календаря →</a>`:''}
-    <div class="club-controls">
-    ${season.playoffs?`<select id="game-stage" aria-label="Этап турнира">${stageOptions}</select>`:''}
-    <select id="when" aria-label="Статус матча"><option>Все матчи (${played.length+future.length})</option>
-    <option>Сыграно (${played.length})</option><option>Предстоит (${future.length})</option></select>
-    <select id="where" aria-label="Площадка"><option>Все площадки</option><option>Дома</option><option>На выезде</option></select></div></div>
-    <small>Счёт со стороны клуба «${h(t.name)}». Время начала по Москве. Нажмите на счёт для перехода к протоколу.</small><div id="matches"></div></article>`
-  const stage=root.querySelector<HTMLSelectElement>('#game-stage')
-  const when=el<HTMLSelectElement>('#when'), where=el<HTMLSelectElement>('#where')
-  function refresh() {
-    const include=(g:Meeting)=>inStage(g,stage?.value)
-    const filter = (m:Fixture|Game) => include(m)&&(!where.selectedIndex || (m.home===t.name)===(where.selectedIndex===1))
-    const n=played.filter(include).length,k=future.filter(include).length
-    ;['Все матчи','Сыграно','Предстоит'].forEach((label,i)=>when.options[i].text=label+' ('+[n+k,n,k][i]+')')
-    const group = (title:string,rows:(Fixture|Game)[]) => rows.length ?
-      `<h3>${title} · ${rows.length}</h3>${rows.map(m=>gameLine(t,m,false,true)).join('')}` : ''
-    const next=future.filter(filter)
-    el('#matches').innerHTML = (when.selectedIndex!==1&&next.length?scheduleLegend()+group('Предстоящие',next):'')+
-      (when.selectedIndex!==2?group('Результаты',played.filter(filter)):'') || '<p>Матчей по этим условиям нет.</p>'
-  }
-  if(stage)stage.onchange=refresh
-  when.onchange = where.onchange = refresh
-  refresh()
 }
 
 const roleNames = ['Вратари','Защитники','Нападающие']

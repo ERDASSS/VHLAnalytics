@@ -1,0 +1,88 @@
+.game-calendar {font-variant-numeric:tabular-nums}
+.game-calendar .box-title {margin-bottom:18px}
+.cal-tools,.cal-nav,.cal-summary,.cal-footer,.cal-summary span,.cal-date,.cal-result,.cal-rival {display:flex;align-items:center}
+.cal-tools,.cal-footer,.cal-date {justify-content:space-between}
+.cal-tools,.cal-footer {gap:12px;flex-wrap:wrap}
+.cal-nav {gap:6px}
+.cal-nav button {border-radius:9px;border:1px solid var(--line);width:38px;height:38px}
+.cal-nav button:hover:enabled {background:var(--soft);color:var(--green)}
+.cal-nav button:disabled {opacity:.3}
+#month-prev svg {transform:rotate(90deg)}
+#month-next svg {transform:rotate(-90deg)}
+#game-month {font-size:18px;font-weight:720;letter-spacing:-.4px;min-width:174px;text-align:center;padding:4px 2px;color:var(--ink)}
+#game-month option {font-size:14px;background:var(--surface);color:var(--text)}
+.cal-summary {gap:16px;margin:14px 0;color:var(--sub);font-size:13px;font-weight:550}
+.cal-summary span {gap:6px}
+.game-calendar .home {--rink:var(--green);--wash:var(--soft)}
+.game-calendar .away {--rink:var(--blue);--wash:var(--tint)}
+.cal-summary .home:before,.cal-summary .away:before {content:"";width:9px;height:9px;border-radius:50%;background:var(--rink)}
+.cal-week,.cal-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px}
+.cal-week {border-radius:11px 11px 0 0;background:var(--navy);color:white;text-align:center;font-size:12px;font-weight:650}
+.cal-week span {padding:9px 0}
+.cal-week span:nth-last-child(-n+2) {color:var(--mint)}
+.cal-grid {background:var(--line);border:1px solid var(--line);border-top:none;border-radius:0 0 11px 11px;overflow:hidden}
+.cal-cell,.cal-blank {background:var(--surface);min-height:84px;min-width:0}
+.cal-cell {display:flex;flex-direction:column}
+.cal-blank {background:var(--bg)}
+.cal-cell time,.cal-date {padding:9px 11px;font-size:14px;font-weight:650;line-height:1.2}
+.cal-cell time {color:var(--muted)}
+.cal-cell:nth-child(7n) time,.cal-cell:nth-child(7n-1) time {background:color-mix(in srgb,var(--bg) 42%,var(--surface));flex:1}
+.cal-cell[aria-current] {position:relative;outline:2px solid var(--green);outline-offset:-2px}
+.cal-game.match-line {position:relative;display:flex;flex-direction:column;justify-content:center;align-items:stretch;flex:1;gap:6px;padding:0 0 10px;border:0;background:var(--wash);white-space:normal;color:var(--ink);font-weight:620;min-height:108px;box-shadow:inset 0 3px var(--rink)}
+#club .cal-game:hover,.cal-game:focus-visible {outline:2px solid var(--rink);outline-offset:-2px;color:var(--rink);background:color-mix(in srgb,var(--wash) 85%,var(--rink))}
+.cal-date {gap:3px;padding-bottom:0}
+.cal-place {font-size:11px;color:var(--rink);font-weight:650}
+.cal-rival {justify-content:center;gap:6px;padding:0 5px;text-align:center;font-size:13px;overflow-wrap:anywhere;line-height:1.2}
+.cal-game .logo {display:block;width:32px;height:32px}
+.cal-short {display:none}
+.cal-rival .initial {display:grid;place-items:center}
+.cal-result {justify-content:center;gap:5px;font-size:11px;color:var(--sub);line-height:1.2}
+.cal-result b {font-size:18px;letter-spacing:-.5px}
+.cal-result b:not([class~="positive"],[class~="negative"]) {color:var(--ink)}
+.cal-result i {background:var(--band);width:7px;height:7px;border-radius:2px}
+.cal-round {text-align:center;font-size:11px;font-weight:580;color:var(--sub)}
+.cal-footer {margin-top:14px;font-size:12px}
+.cal-footer small {font-size:12px}
+.cal-footer .schedule-key {margin:0}
+@media(max-width:970px){
+  .cal-rival {flex-direction:column;gap:3px;font-size:12px}
+  .cal-date,.cal-cell time {padding-inline:7px}
+}
+@media(max-width:760px){
+  .game-calendar.box {padding:14px 10px}
+  .game-calendar .box-title {margin-bottom:12px}
+  .cal-nav {width:100%;justify-content:space-between}
+  #game-month {font-size:16px}
+  .game-calendar .club-controls {gap:6px}
+  .game-calendar .club-controls select {padding:0 4px;flex:1 1 105px;min-width:0}
+  .game-calendar #game-stage {flex-basis:160px}
+  .cal-summary {font-size:12px;gap:12px;margin:11px 0}
+  .cal-game.match-line {min-height:90px;padding-bottom:7px;gap:4px}
+  .cal-place {font-size:10px}
+  .cal-date,.cal-cell time {font-size:12px;padding:7px 4px 0}
+  .cal-rival {font-size:11px}
+  .cal-game .logo {width:27px;height:27px}
+  .cal-result b {font-size:15px}
+  .cal-round {font-size:10px;overflow-wrap:anywhere}
+  .cal-cell,.cal-blank {min-height:60px}
+}
+@media(max-width:590px){
+  .cal-game.match-line {min-height:92px;justify-content:flex-start}
+  .cal-week {font-size:11px}
+  .cal-place,.cal-full,.cal-round {display:none}
+  .cal-short {display:block;font-size:10px;font-weight:650;letter-spacing:-.25px;color:var(--sub)}
+  .cal-date {justify-content:center}
+  .cal-cell time {text-align:center}
+  .cal-result {flex-direction:column;gap:1px;font-size:9px}
+  .cal-result b {font-size:clamp(11px,3.15vw,14px)}
+  .cal-result i {position:absolute;right:4px;top:7px;width:5px;height:5px}
+  .cal-rival {padding:0}
+  .cal-game .logo {width:25px;height:25px}
+  .cal-footer,.cal-footer small,.cal-footer .schedule-key,.cal-footer .schedule-key small {font-size:11px}
+}
+@media(max-width:380px){
+  .cal-result i {right:2px;top:5px;width:4px;height:4px}
+  .game-calendar .box-title h2 {font-size:15px}
+  .cal-summary {gap:9px;font-size:11px}
+  .game-calendar .club-controls select {font-size:11px}
+}
