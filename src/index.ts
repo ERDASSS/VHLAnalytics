@@ -6,9 +6,9 @@ type Team = Record<Venue, Stats> & {
   power: Record<'pp'|'ppGoals'|'ppRate'|'ppLost'|'pk'|'pkLost'|'pkRate'|'pkGoals', number>
 }
 type Goal = [signedPeriod:number,seconds:number,kind:'eq'|'pp'|'sh'|'ps'|'other']
-type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, time?:string, goals?:Goal[], technical?:string, periods?:PeriodReport, attendance?:number, goalVideo?:GoalVideo, arena?:{name:string,seats:number,population:number}, round?:number}
-type Fixture = Pick<Game,'day'|'home'|'away'|'game'|'round'> & {time:string}
-type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot,winPoints?:number,playoffs?:Playoffs}
+type Game = {tournament?:string,source?:string,day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, time?:string, goals?:Goal[], technical?:string, periods?:PeriodReport, attendance?:number, goalVideo?:GoalVideo, arena?:{name:string,seats:number,population:number}, round?:number}
+type Fixture = Pick<Game,'day'|'home'|'away'|'game'|'round'|'tournament'|'source'> & {time:string}
+type Season = {outside?:{url:string,games:Meeting[]},id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot,winPoints?:number,playoffs?:Playoffs}
 const maximum=(item:Season|Team)=>item.winPoints??2
 const winner=(g:Game)=>g.technical??(g.a>g.b?g.home:g.away)
 const earned=(item:Season|Team,name:string,g:Game)=>winner(g)===name?(g.extra?2:maximum(item)):g.extra?1:0
@@ -70,6 +70,7 @@ function remember(key: string, value: string) {
 }
 const favorites = new Set<string>(JSON.parse(read('stars') || '[]'))
 // Keep official names as keys for fixtures, statistics, news and favourites.
+let showOutside=read('outside')==='on'
 let tuHockey = read('tu-hockey') === 'on'
 const flowerName = 'ХК Цветочек'
 const flowerLogo = 'tu-hockey.png'
@@ -97,6 +98,9 @@ el('#settings').onclick = () => {
     <h2 id="modal-title">Настройки</h2>
     <label class="setting">${icon('moon')}Тёмная тема
       <input type="checkbox" role="switch" id="dark-mode" ${dark?'checked':''}></label>
+    <label class="setting">${icon('calendar')}Матчи вне ВХЛ
+      <input type="checkbox" role="switch" id="outside-games" aria-describedby="outside-help" ${showOutside?'checked':''}></label>
+    <p id="outside-help">Товарищеские матчи и турниры клубов ВХЛ в календарях и карточках. На таблицу и статистику ВХЛ они не влияют.</p>
     <label class="setting">${icon('shield')}Режим TU HOCKEY
       <input type="checkbox" role="switch" id="tu-hockey" aria-describedby="tu-preview" ${tuHockey?'checked':''}></label>
     <div id="tu-preview">
@@ -108,8 +112,11 @@ el('#settings').onclick = () => {
   </div>`)
   el<HTMLInputElement>('#dark-mode').onchange = toggleTheme
   const mode = el<HTMLInputElement>('#tu-hockey')
-  mode.onchange = () => {
+  const outside=el<HTMLInputElement>('#outside-games')
+  mode.onchange=outside.onchange=()=>{
     tuHockey = mode.checked
+    showOutside=outside.checked
+    remember('outside',showOutside?'on':'off')
     remember('tu-hockey',tuHockey?'on':'off')
     if (clubPage.hidden) render()
     else {

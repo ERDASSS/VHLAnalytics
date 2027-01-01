@@ -6,6 +6,7 @@ import { collectPlayers, news } from './club-data.mjs'
 import { positions } from './positions.mjs'
 import { collectPlayoffs, playoffId } from './playoffs.mjs'
 import { collectReports } from './reports.mjs'
+import { friendshipGames } from './friendship.mjs'
 import { calendarVideos } from './goal-video.mjs'
 
 const videoKeys=new Map()
@@ -178,6 +179,11 @@ for (const s of seasons) {
     if(e.code!=='ENOENT')throw e
   })))continue
   s.playoffs=await collectPlayoffs(async path=>{await delay(260);return get(path)},id,s)
+}
+const cupSeason=seasons.find(s=>s.id==='1430')
+if(cupSeason){
+  const previous=cached?.seasons.find(s=>s.id===cupSeason.id)?.friendship
+  cupSeason.friendship=await friendshipGames(previous)
 }
 await collectReports(seasons,process.argv.includes('--all'),undefined,videoKeys)
 const namesInLeague = new Set(seasons.flatMap(s=>s.teams.map(t=>t.name)))

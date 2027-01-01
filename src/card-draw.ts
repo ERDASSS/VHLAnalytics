@@ -28,7 +28,7 @@ async function cardPicture(path:string){
   const cached=cardPictures.get(path)
   if(cached)return cached
   const task=decodeCardPicture(path)
-  if(!path.startsWith('data:')&&!window.cardArtIndex?.[path])cardPictures.set(path,task)
+  if(path.startsWith('other-clubs/')||!path.startsWith('data:')&&!window.cardArtIndex?.[path])cardPictures.set(path,task)
   else{
     // One decoding shared by the preview and all design thumbnails.
     if(lastCardPhoto)cardPictures.delete(lastCardPhoto)
@@ -147,7 +147,12 @@ function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageEle
   type('date',400,149,16,193,sub,590)
   type('time',400,197,42,196,ink,820)
   type('zone',400,237,12,120,sub,620)
-  type('place',400,graphite?284:277,13,157,sub,560)
+  const place=w.place.split(' · ')
+  if(place.length===2&&w.place.length>19){
+    const y=graphite?284:277
+    for(const [i,label] of place.entries())cardText(c,label,400,y-11+22*i,12,175,sub,590,0,'center','fit')
+    hit('place',312,y-21,176,42)
+  }else type('place',400,graphite?284:277,13,157,sub,560)
   const oddsY=pulse?height-138:graphite?351:355
   if(graphite)rect(30,311,740,106,'#ffffff0d',16)
   if(chance!==null){
@@ -231,6 +236,7 @@ async function makeCard(mode:CardMode,design:CardDesign,s:Season,scale=2){
       if(row.away)names.add(row.away)
     }
   }else names.add(design.club)
+  if(design.info&&design.words.emblem)names.add(design.words.emblem)
   const logos=new Map<string,HTMLImageElement>()
   const missing:string[]=[]
   let photo:HTMLImageElement|undefined
@@ -246,9 +252,8 @@ async function makeCard(mode:CardMode,design:CardDesign,s:Season,scale=2){
     document.fonts.load('100px Russo','СЕРИЯ 19:00'),
     document.fonts.load('750 100px Inter','Югра 10'),
     ...Array.from(names,async name=>{
-      const team=s.teams.find(t=>t.name===name)??seasons.flatMap(y=>y.teams).find(t=>t.name===name)
-      const file=team&&clubLogoFile(team)
-      if(file)try{logos.set(name,await cardPicture('logos/'+file));return}catch{}
+      const path=crestPath(s,name)
+      if(path)try{logos.set(name,await cardPicture(path));return}catch{}
       missing.push(name)
     }),
     loadPhoto()

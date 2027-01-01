@@ -53,6 +53,10 @@
 .match-line {display:grid;grid-template-columns:minmax(95px,.55fr) 2fr .5fr 88px;gap:9px;min-height:53px;padding:7px 0;align-items:center;border-bottom:1px solid var(--line)}
 .match-line:last-child,.leader-line:last-child,.article:last-child {border-bottom:none}
 .match-line a {gap:12px;font-weight:600}
+.scores button.match-line {text-align:left}
+.scores button.match-line span {display:flex;align-items:center;gap:6px;overflow-wrap:anywhere;font-weight:600}
+.scores button.match-line b {text-align:right}
+.scores button.match-line:hover {color:var(--green)}
 .match-line a:last-child {justify-content:end;white-space:nowrap;gap:7px}
 .match-line a:last-child svg {color:var(--muted);width:14px}
 .scores .match-line {grid-template-columns:47px minmax(100px,1fr) 46px 72px;font-size:13px;min-height:44px}

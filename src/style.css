@@ -222,6 +222,8 @@ dialog:has(.settings) {width:min(410px,94vw);border-radius:18px;box-shadow:0 24p
 #tu-preview img {width:49px;height:49px;object-fit:contain}
 .settings:has(#tu-hockey:checked) #tu-preview {border-color:var(--green)}
 .settings:has(#tu-hockey:checked) #tu-preview span:last-child {color:var(--green)}
+#outside-help {margin:-3px 0 7px 32px}
+.setting svg {flex:none}
 .settings p {margin:14px 0 0;font-size:13px;line-height:1.55;color:var(--sub)}
 @media(prefers-reduced-motion:reduce) {
   .setting input,.setting input::before {transition:none}

@@ -60,7 +60,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   let offset=(read(zoneKey)??(league?'0':'2'))==='0'?0:2
   function otherModeId(key:string){
     if(post)return ''
-    if(key==='periods'&&!info&&!series&&group?.past)return group.id
+    if(key==='periods'&&!info&&!series&&group?.past&&!group.games[0].tournament)return group.id
     if(key==='info'&&(mode==='stats'||mode==='poster')&&group)return 'reschedule-'+group.id
     if(['stats','poster'].includes(key)){
       if(info==='reschedule')return group?.id.slice('reschedule-'.length)
@@ -70,6 +70,19 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   }
   el('#club-title').innerHTML='<h1>Карточки</h1><p class="league-caption">Матчи, таблицы и публикации ВХЛ</p>'
   el<HTMLAnchorElement>('#source').href='https://vhlru.ru/calendar/'+s.id+'/'
+  if(!requested&&(/^(?:reschedule-)?ext-/.test(id)||id.endsWith('-ext'))){
+    root.innerHTML=`<div class="panel box">
+      ${showOutside?'<p>Это событие больше недоступно в календаре.</p>':
+        '<p>Матчи вне ВХЛ скрыты в настройках. Включите их, чтобы открыть карточку по ссылке.</p><button id="enable-outside">Включить матчи вне ВХЛ</button>'}
+      <a class="map-jump" href="${cardsHref(team,mode,'',s)}//${channel}">Выбрать другое событие</a>
+    </div>`
+    if(!showOutside)el('#enable-outside').onclick=()=>{
+      showOutside=true
+      remember('outside','on')
+      openRoute()
+    }
+    return
+  }
   root.innerHTML=`<div class="studio" data-channel="${channel}">
     <button id="card-fresh" hidden>Есть новые данные ВХЛ · Обновить карточки</button>
     <div class="panel studio-bar">
@@ -273,12 +286,22 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     `<details id="edit-${id}" ${open?'open':''}><summary>${title}${icon('down')}</summary><div class="edit-group">${html}</div></details>`
   const pair=(a:string,b:string)=>`<div class="edit-pair">${a+b}</div>`
   const boxLabel=(box:CardBox)=>box.date+' · '+(box.home===team.name?box.away:box.home)
+  function crestButton(name:string,key:string,label:string){
+    return `<button type="button" class="crest-choice" data-emblem="${key}" title="Выбрать эмблему · ${h(name)}">
+      ${clubEmblem(s,name)}<span>${label}<b>${h(name)}</b></span>${icon('edit')}</button>`
+  }
+  function crestPair(row?:PostRow){
+    const box=row??design.boxes[series?active:0]
+    return pair(crestButton(box.home,row?row.id+'logo0':'home','Эмблема хозяев'),
+      crestButton(box.away!,row?row.id+'logo1':'away','Эмблема гостей'))
+  }
   function renderSeries(){
     const boxes=design.boxes
     active=Math.min(active,boxes.length-1)
     const box=boxes[active]
     const logoSelect=(key:'home'|'away')=>`<label>${key==='home'?'Хозяева':'Гости'}<select data-key="${key}" data-index="${active}">
-      ${sorted.map(t=>option(t.name,t.name,t.name===box[key])).join('')}</select></label>`
+      ${sorted.map(t=>option(t.name,t.name,t.name===box[key])).join('')}
+      ${Array.from(new Set(window.otherClubs.map(c=>c.league)),l=>`<optgroup label="${l}">${window.otherClubs.filter(c=>c.league===l).map(c=>option(c.name,c.name,c.name===box[key])).join('')}</optgroup>`).join('')}</select></label>`
     return `<div class="edit-group series-copy">
       ${pair(input('title','Заголовок'),input('accent','Цветная часть'))}
       ${pair(input('brand','Подпись'),input('zone','Часовой пояс'))}
@@ -289,10 +312,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
         <button data-action="add">${icon('plus')}Добавить матч</button>
       </div>
       <div class="box-list">${boxes.map((b,i)=>`<button data-open="${i}" aria-pressed="${i===active}">
-        <span>${i+1}</span>${[b.home,b.away].map(name=>{
-          const t=s.teams.find(t=>t.name===name)
-          return t?logo(t):''
-        }).join('')}<b>${h(boxLabel(b))}</b><small>${h(b.time)}</small>${icon('edit')}</button>`).join('')}</div>
+        <span>${i+1}</span>${[b.home,b.away].map(name=>clubEmblem(s,name)).join('')}<b>${h(boxLabel(b))}</b><small>${h(b.time)}</small>${icon('edit')}</button>`).join('')}</div>
       <div class="edit-group box-fields">
         <div class="box-heading"><b>Матч №${active+1}</b>
           ${button('up','Переместить выше','arrow',active===0)}
@@ -303,7 +323,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
         <label>Заполнить из календаря<select id="box-choose">
           <option value="">Выбрать матч…</option>${calendar.map((b,i)=>option(String(i),b.date+' · '+b.home+' — '+b.away,false)).join('')}
         </select></label>
-        ${pair(logoSelect('home'),logoSelect('away'))}
+        ${pair(logoSelect('home'),logoSelect('away'))}${crestPair()}
         <div class="edit-when">${input('time','Начало',active)+input('date','Дата',active)+input('weekday','День недели',active)}</div>
       </div>
     </div>`
@@ -312,7 +332,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     const stats=mode==='stats'
     const p=design.chance
     const labels=pair(input('title','Заголовок'),input('competition',stats?'Турнир':'Сезон'))+
-      (stats?input('subtitle','Подзаголовок'):'')+
+      (stats?input('subtitle','Подзаголовок'):'')+crestPair()+
       pair(input('home','Хозяева'),input('away','Гости'))+
       `<div class="edit-when">${input('time','Начало',0)+input('date','Дата',0)+input('zone','Часовой пояс')}</div>`+
       pair(input('place','Арена или город'),input('brand','Подпись'))+
@@ -323,12 +343,14 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
         <button data-action="clear-photo" aria-pressed="${!design.image}">Без фото</button>
       </div>`
     if(!stats)return section('text','Текст афиши',labels,true)+photo
-    const info=group.past?'До дня матча, без его результата. Места в таблице расчётные.':'По результатам на дату обновления ВХЛ.'
+    const info=group.past||group.games[0].tournament?'До дня матча, без его результата. Места в таблице расчётные.':'По результатам на дату обновления ВХЛ.'
+    const help=base.outsideStats?'Учтены только предыдущие игры вне ВХЛ из календаря. Для этих матчей прогноз задаётся вручную.':
+      info+' Модель Elo учитывает свой лёд, ОТ и буллиты. Прогноз доступен после 10 игр каждой команды.'
     const prediction=`<div class="odds-input">
         <label>Хозяева, %<input id="card-chance" type="number" min="0" max="100" step="1" value="${p??''}"></label>
         <input id="card-range" type="range" min="0" max="100" value="${p??50}" aria-label="Вероятность победы хозяев">
         <label>Гости, %<input id="card-away" type="number" min="0" max="100" step="1" value="${p===null?'':100-p}"></label></div>
-        <small>${info} Модель Elo учитывает свой лёд, ОТ и буллиты. Прогноз доступен после 10 игр каждой команды.</small>
+        <small>${help}</small>
         ${input('odds','Заголовок прогноза')+input('note','Пояснение')+input('waiting','Если нет прогноза')}`
     const rows=cardStats.map((_,i)=>`<div class="edit-line">${input('home'+i,'Хозяева')+input('stat'+i,'Показатель')+input('away'+i,'Гости')}</div>`).join('')+
       '<small>Зелёным отмечены лучшие значения. Для места и пропущенных шайб лучше меньшее число. Количество игр и равные значения не выделяются.</small>'
@@ -340,7 +362,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   function renderPeriods(){
     const key=design.period!,suffix=key==='all'?'':key
     const scoreKey=periodScoreKey(key,design.words)
-    const header=pair(input('title'+suffix,'Заголовок'),input('subtitle','Подзаголовок'))+
+    const header=pair(input('title'+suffix,'Заголовок'),input('subtitle','Подзаголовок'))+crestPair()+
       pair(input('home','Хозяева'),input('away','Гости'))+
       pair(input('home'+scoreKey,'Общий счёт · хозяева'),input('away'+scoreKey,'Гости'))+
       pair(input('date','Дата',0),input('extra'+suffix,'Пометка к счёту'))
@@ -357,7 +379,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     const w=design.words
     const move=info==='reschedule'
     const body=`<label>${move?'Комментарий':'Текст'}<textarea rows="4" data-key="message" data-index="-1" maxlength="400" placeholder="Напишите текст карточки">${h(w.message)}</textarea></label>`
-    const schedule=move?pair(input('home','Хозяева'),input('away','Гости'))+
+    const schedule=move?crestPair()+pair(input('home','Хозяева'),input('away','Гости'))+
       pair(input('beforeDate','Прежняя дата'),input('beforeTime','Прежнее время'))+
       pair(input('afterDate','Новая дата'),input('afterTime','Новое время'))+
       '<small>Прежние дата и время взяты из календаря. Если изменилось только время, укажите его. Если новой даты пока нет, оставьте оба поля пустыми.</small>'+
@@ -375,7 +397,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     </div>`
     const crop=!move&&design.image!=='none'&&(design.image||portrait)?portraitCrop(w):''
     return section('text',move?'Изменение расписания':'Текст карточки',content,true)+
-      section('illustration',move?'Фон':'Изображение',w.portrait?portraitOptions(design):photo+crop,true)+section('signatures','Подписи',header)
+      section('illustration',move?'Фон':'Изображение',w.portrait?portraitOptions(design):photo+crop+(!move?crestButton(w.emblem,'emblem','Эмблема клуба'):''),true)+section('signatures','Подписи',header)
   }
   function postRowLabel(row:PostRow&{rank:string}){
     const w=design.words
@@ -404,13 +426,13 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
       option('footer','Под колонкой времени',!inline)+option('inline','Рядом с каждым временем',inline)+'</select></label>':''
     const header=pair(input('title','Заголовок'),input('date','Дата'))+input('subtitle','Подзаголовок')+
       pair(input('brand','Канал'),input('competition','Турнир'))+
-      (split||hasCrowdZones(design)?pair(input('playoff','Места 1–16'),input('outside','С 17-го места')):'')+
+      (split||hasZoneBands(design)?pair(input('playoff','Места 1–16'),input('outside','С 17-го места')):'')+
       zoneControl+(inline?input('zone','Сокращение у времени'):'')+
       input(split&&mode==='standings'?'shortNote':'note',inline?'Пояснение к тексту поста':'Пояснение')
     const headings=table?section('columns','Названия столбцов',
       '<div class="edit-pair">'+visible.map(i=>input('col'+i,columns[i])).join('')+'</div>'):''
     const lines=postRows(design).map(r=>{
-      return section('row-'+r.id,'<span>'+h(postRowLabel(r))+'</span>','<div class="edit-pair">'+
+      return section('row-'+r.id,'<span>'+h(postRowLabel(r))+'</span>',(table?'':crestPair(r))+'<div class="edit-pair">'+
         (mode==='standings'?input(r.id+'rank','Место'):'')+
         cells.map(i=>input(r.id+'c'+i,columns[i])).join('')+'</div>')
     }).join('')
@@ -422,6 +444,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     const initial=!fields.childElementCount
     const changedPeriod=periods&&fields.dataset.period!==design.period
     fields.innerHTML=post?renderPost():info?renderInfo():series?renderSeries():periods?renderPeriods():renderMatch()
+    loadEmblems(fields)
     if(periods)fields.dataset.period=design.period
     if(!initial&&!changedPeriod)fields.querySelectorAll('details').forEach(d=>d.open=opened.includes(d.id))
     lastField=undefined
@@ -553,7 +576,21 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   editor.onclick=e=>{
     const node=(e.target as Element).closest('button')
     if(!node||node.disabled)return
-    const {open,action,theme}=node.dataset
+    const {open,action,theme,emblem}=node.dataset
+    if(emblem){
+      const inBox=emblem==='home'||emblem==='away'
+      const box=design.boxes[series?active:0]
+      const current=inBox?box[emblem]:design.words[emblem]
+      chooseCrest(s,current,!series&&!periods&&mode!=='stats'&&emblem!=='emblem',(name,rename)=>{
+        historyStep()
+        if(inBox)box[emblem]=name
+        else design.words[emblem]=name
+        if(emblem==='emblem')design.image=''
+        if(rename)design.words[emblem.replace('logo','c')]=name
+        redraw()
+      })
+      return
+    }
     if(theme&&Object.hasOwn(cardThemes,theme)){
       if(theme===design.theme)return
       historyStep()

@@ -1,7 +1,7 @@
 const gameHref=(t:Team,g:Meeting,s=season)=>clubHref(t,'games',s)+'/'+fixtureKey(t,g)
 
 function fixtureKey(t:Team,m:Meeting) {
-  return m.game || calendarKey(t,m)
+  return m.tournament?'ext-'+calendarKey(t,m):m.game || calendarKey(t,m)
 }
 
 function calendarKey(t:Team,m:Meeting) {

@@ -7,7 +7,7 @@ function monthName(key:string){
 type CalendarSelection={team:Team,month:string,stage:string,status:string,venue:string}
 let calendarReturn:CalendarSelection|undefined
 
-function calendarAbbreviation(t:Team){
+function calendarAbbreviation(t:Pick<Team,'name'>){
   const name=displayText(t.name).replace(/^ХК /,'')
   const codes:Record<string,string>={'Динамо СПб':'ДСП','Динамо-Алтай':'ДАЛ','Динамо МО':'ДМО',
     'Металлург':'МЕТ','Магнитка':'МГТ','Калуга':'КЛГ','Омские Крылья':'ОМК','Южный Урал':'ЮУР','ЦСК ВВС':'ЦСК',
@@ -22,10 +22,21 @@ function calendarTarget(t:Team,m:Meeting){
 
 function calendarGame(t:Team,m:Meeting,day:number){
   const home=m.home===t.name,played='a' in m
-  const rival=season.teams.find(team=>team.name===(home?m.away:m.home))!
+  const name=home?m.away:m.home
+  const rival=season.teams.find(team=>team.name===name)
   const place=home?'Дома':'Выезд'
   const value=played?finalScore(m,home):m.time||(m.game?'Онлайн':'—')
-  const outcome=played?(won(t,m)?'Победа':'Поражение'):''
+  const draw=played&&m.a===m.b&&!m.technical
+  const outcome=draw?'Ничья':played?(won(t,m)?'Победа':'Поражение'):''
+  if(m.tournament){
+    const label=[m.day,place,name,outcome,value,played?m.extra:'МСК','Вне ВХЛ',m.tournament].filter(Boolean).join(' · ')
+    return `<button class="match-line cal-game ${home?'home':'away'}" data-outside="${season.outside!.games.indexOf(m)}" title="${h(label)}" aria-label="${h(label)}">
+      <span class="cal-date">${day}<span class="cal-place">${place}</span></span>
+      <span class="cal-rival">${clubEmblem(season,name)}<span class="cal-full">${h(name)}</span><span class="cal-short">${h(calendarAbbreviation({name}))}</span></span>
+      <span class="cal-result"><b class="${played&&!draw?(won(t,m)?'positive':'negative'):''}">${h(value)}</b>${played?h(m.extra):''}</span>
+      <span class="cal-round">Вне ВХЛ</span></button>`
+  }
+  if(!rival)return ''
   const action=played?'Разбор':m.round?(m.game?'Онлайн ВХЛ':'Серия'):'Превью'
   const band=played?'':scheduleBand(rival)
   const label=[m.day,place,rival.name,outcome,value,played?m.extra:m.time?'МСК':'',stageLabel(m),
@@ -72,14 +83,17 @@ function calendarGrid(t:Team,key:string,rows:Meeting[],today:number){
 }
 
 function gamesPage(t:Team,root:HTMLElement,initialMonth?:string){
-  const played=recentGames(t)
+  const other=outsideGames(season).filter(m=>m.home===t.name||m.away===t.name)
+  const played=[...recentGames(t),...other.filter(g=>'a' in g)]
   const future=[...upcoming(t),...(season.playoffs?.upcoming.filter(g=>g.home===t.name||g.away===t.name)??[])]
+  const officialFuture=future.length
+  future.push(...other.filter((g):g is Fixture=>!('a' in g)))
   const saved=calendarReturn?.team===t?calendarReturn:undefined
   calendarReturn=undefined
   const today=moscowDay()
   root.innerHTML=`<article class="panel box game-calendar">
     <div class="box-title"><h2>Календарь матчей</h2>
-      ${future.length?`<a href="${scheduleHref(t)}">Сложность календаря →</a>`:''}
+      ${officialFuture?`<a href="${scheduleHref(t)}">Сложность календаря →</a>`:''}
     </div>
     <div class="cal-tools">
       <div class="cal-nav">
@@ -88,7 +102,7 @@ function gamesPage(t:Team,root:HTMLElement,initialMonth?:string){
         <button id="month-next" aria-label="Следующий месяц">${icon('down')}</button>
       </div>
       <div class="club-controls">
-        ${season.playoffs?`<select id="game-stage" aria-label="Этап турнира">${stageOptions}</select>`:''}
+        ${calendarStages('game-stage',!!other.length)}
         <select id="when" aria-label="Статус матча"><option value="">Все матчи</option>
           <option value="played">Сыграно</option><option value="future">Предстоит</option></select>
         <select id="where" aria-label="Площадка"><option value="">Все площадки</option><option value="home">Дома</option><option value="away">На выезде</option></select>
@@ -121,7 +135,7 @@ function gamesPage(t:Team,root:HTMLElement,initialMonth?:string){
     const home=rows.filter(g=>g.home===t.name).length
     el('.cal-summary').innerHTML=key?`<span>${gameCount(rows.length)}</span><span class="home">Дома · ${home}</span><span class="away">Выезд · ${rows.length-home}</span>`:'Матчей по этим условиям нет.'
     el('.cal-week').hidden=el('.cal-footer').hidden=!key
-    el('.game-calendar .schedule-key').hidden=!rows.some(g=>!('a' in g))
+    el('.game-calendar .schedule-key').hidden=!rows.some(g=>!g.tournament&&!('a' in g))
     if(changeUrl)history.replaceState(null,'',clubHref(t,'games')+(key?'/month/'+key:''))
   }
   function refresh(preferred:string){
@@ -143,6 +157,7 @@ function gamesPage(t:Team,root:HTMLElement,initialMonth?:string){
     month.disabled=!rows.length
     if(!rows.length)month.innerHTML='<option value="">Нет игр</option>'
     months.innerHTML=keys.map(k=>calendarGrid(t,k,grouped.get(k)!,today)).join('')
+    if(other.length)bindOutside(months,t)
     showMonth(location.hash.includes('/games/month/')&&month.value!==preferred)
   }
   prev.onclick=()=>{month.selectedIndex--;showMonth()}

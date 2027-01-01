@@ -215,7 +215,10 @@ function newsPanel(t:Team,limit=8) {
 function overview(t:Team,root:HTMLElement) {
   const games = recentGames(t)
   const s = metrics(t,'all')
-  const future = upcoming(t)
+  const other=outsideGames(season).filter(m=>m.home===t.name||m.away===t.name)
+  const chronological=(a:Meeting,b:Meeting)=>fixtureDay(season,a)-fixtureDay(season,b)
+  const recent=[...games,...other.filter(m=>'a' in m)].sort((a,b)=>chronological(b,a))
+  const future=[...upcoming(t),...other.filter(m=>!('a' in m))].sort(chronological)
   const ranks = t.ranks.filter((r):r is number=>r!==null)
   root.innerHTML = `${insightSummary(t,games)}<div class="dashboard">
     <article class="panel box history">
@@ -227,7 +230,7 @@ function overview(t:Team,root:HTMLElement) {
     </article>
     <article class="panel box scores">
       <div class="box-title"><h2>Последние матчи</h2><a href="${clubHref(t,'games')}">Все матчи →</a></div>
-      ${games.slice(0,5).map(g=>gameLine(t,g,true)).join('')||'<p>Сезон ещё не начался.</p>'}
+      ${recent.slice(0,5).map(g=>gameLine(t,g,true)).join('')||'<p>Сезон ещё не начался.</p>'}
       ${future.length?`<h3>Ближайший матч${future[0].time?' · МСК':''}</h3>${gameLine(t,future[0],true)}`:''}
     </article>
     <article class="panel box"><div class="box-title"><h2>Командные показатели</h2><a href="${clubHref(t,'analytics')}">Аналитика →</a></div>
@@ -257,6 +260,7 @@ function overview(t:Team,root:HTMLElement) {
       ${roleNames.map((name,i)=>`<div class="role-total">${name} <b>${squad(t).filter(p=>p.role===i).length}</b></div>`).join('')}
     </article>
   </div>`
+  if(other.length)bindOutside(root,t)
   drawHistory(t)
 }
 
@@ -303,6 +307,13 @@ function drawHistory(t:Team) {
 const upcoming = (t:Team) => season.upcoming.filter(m=>m.home===t.name||m.away===t.name)
 function gameLine(t:Team,m:Game|Fixture,short=false) {
   const home = t.name===m.home
+  if(m.tournament){
+    const opponent=home?m.away:m.home
+    const value='a' in m?finalScore(m,home)+' '+m.extra:m.time||'—'
+    return `<button class="match-line" data-outside="${season.outside!.games.indexOf(m)}" title="${h(m.tournament)}">
+      <small>${h(m.day.slice(0,6))}</small><span>${clubEmblem(season,opponent)}${h(opponent)}</span>
+      <small>Вне ВХЛ</small><b>${h(value)}</b></button>`
+  }
   const rival = season.teams.find(o=>o.name===(home?m.away:m.home))!
   const played = 'a' in m
   const label = played ? (won(t,m)?'Победа':'Поражение') : 'Начало по Москве'

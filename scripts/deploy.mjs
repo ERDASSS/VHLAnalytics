@@ -33,6 +33,7 @@ if(cards){
 }
 const skipFile=file=>dataOnly && file!=='league.json' && !file.startsWith('cards/')
 const standalone=bundled||dataOnly?[]:[
+  ...(await readdir('dist/other-clubs')).filter(name=>/^[a-z0-9-]+\.webp$/.test(name)).map(name=>['other-clubs/'+name,'image/webp']),
   ...(await readdir('dist')).filter(name=>/^faces-\d+\.js$/.test(name)).map(name=>[name,'text/javascript; charset=utf-8']),
   ['russo-latin.woff2','font/woff2'], ['russo-cyrillic.woff2','font/woff2'],
   ['Russo-LICENSE.txt','text/plain; charset=utf-8'], ['arena.png','image/png'],

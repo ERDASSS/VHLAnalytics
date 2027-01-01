@@ -23,7 +23,7 @@ function infoGroups(s:Season,t:Team,kind:InfoTemplate):CardGroup[]{
 function infoDefaults(s:Season,t:Team,group:CardGroup,offset:number):CardDesign{
   const info=infoKind(group.id)
   const words:CardDesign['words']={
-    brand:'Хоккейная Югра',competition:cardSeasonLabel(s.label),
+    emblem:t.name,brand:'Хоккейная Югра',competition:cardSeasonLabel(s.label),
     title:'',subject:'',message:'',detail:'',zoom:'100',panX:'50',panY:'50',soften:'on'
   }
   const design:CardDesign={info,club:t.name,theme:'ice',words,boxes:[],chance:null,image:'',showForm:false}
@@ -152,7 +152,7 @@ function drawInfo(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageElem
       const size=info==='notice'?220:theme==='ice'?412:426
       drawPortrait(c,w,photo,x,y,size*1.1,size)
     }else if(design.image!=='none'){
-      cardCrest(c,logos,club,x,y,2*r,!ice)
+      cardCrest(c,logos,w.emblem||club,x,y,2*r,!ice)
     }
     hit('card-photo',x-r,y-r,2*r,2*r)
   }

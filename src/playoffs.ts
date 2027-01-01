@@ -1,5 +1,5 @@
 const stageOptions='<option value="">Все этапы</option><option value="regular">Регулярный чемпионат</option><option value="playoffs">Плей-офф</option>'
-const inStage=(g:Meeting,value?:string)=>!value||(value==='playoffs')===!!g.round
+const inStage=(g:Meeting,value?:string)=>!value||value===(g.tournament?'outside':g.round?'playoffs':'regular')
 function pairMeetings(a:Team,b:Team){
   const games=recentGames(a).filter(g=>g.home===b.name||g.away===b.name)
   const wins=games.filter(g=>won(a,g)).length
@@ -36,7 +36,7 @@ const champion=(s:Season,t:Team)=>s.playoffs?.champion===t.name
 const cupFor=(s:Season,t:Team)=>champion(s,t)?trophy(s):''
 const allGames=(s:Season):Game[]=>s.playoffs?[...s.playoffs.matches,...s.matches]:s.matches
 const recentGames=(t:Team,v:Venue='all')=>allGames(season).filter(g=>v!=='away'&&g.home===t.name||v!=='home'&&g.away===t.name)
-const stageLabel=(g:Meeting)=>g.round?'Плей-офф · '+roundNames[g.round]:'Регулярный чемпионат'
+const stageLabel=(g:Meeting)=>g.tournament?'Вне ВХЛ':g.round?'Плей-офф · '+roundNames[g.round]:'Регулярный чемпионат'
 const reportHref=(s:Season,g:Game)=>`https://vhlru.ru/report/${g.round?s.playoffs!.id:s.id}/?idgame=${g.game}`
 function playoffRecord(s:Season,t:Team){
   const games=s.playoffs?.matches.filter(g=>g.home===t.name||g.away===t.name)??[]

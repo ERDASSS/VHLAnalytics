@@ -35,7 +35,7 @@ function publication(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageE
       color=key==='subtitle'?muted:ink
     }
     if(!league&&value==='Югра'&&(key==='home'||key==='away'))color=accent
-    cardText(c,upper?value.toUpperCase():value,x,y,h,max,color,weight,spacing,align,key==='competition'?'fit':false)
+    cardText(c,upper?value.toUpperCase():value,x,y,h,max,color,weight,spacing,align,key==='competition'||key==='place'||key==='home'||key==='away'?'fit':false)
     hit(key,x-(align==='left'?0:align==='right'?max:max/2),y-h*.75-8,max,h*1.5+16)
   }
   function glow(x:number,y:number,r:number,color:string,opacity:number){

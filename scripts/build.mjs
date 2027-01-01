@@ -7,6 +7,9 @@ import { attachReports,videoIndex } from './reports.mjs'
 import { attachPeriods } from './periods.mjs'
 const font = 'node_modules/@fontsource-variable/inter/'
 const data = JSON.parse(await readFile('data/league.json', 'utf8'))
+const friendship=JSON.parse(await readFile('data/friendship.json','utf8'))
+const outside=JSON.parse(await readFile('data/outside.json','utf8'))
+const otherClubs=JSON.parse(await readFile('data/other-clubs.json','utf8'))
 const archiveLogos = JSON.parse(await readFile('data/archive-logos.json','utf8'))
 // Use the original team name before any cross-season club grouping.
 function withLogos(season) {
@@ -35,6 +38,10 @@ const model = await readFile('out-tsc/simulation.js','utf8')
 const forecastSnapshot = compileFunction(model+'\nreturn forecastSnapshot', [], {filename:'simulation.js'})()
 for (const season of data.seasons) {
   withLogos(season)
+  const cup=season.friendship?.length?season.friendship:friendship[season.id]??[]
+  const preseason=outside[season.id]
+  if(preseason||cup.length)season.outside={url:preseason?.url,games:[...preseason?.games??[],...cup]}
+  delete season.friendship
   await attachSeasonData(season)
   await attachPeriods(season,season===data.seasons[0])
   if (season.matches.length && season.upcoming.length) season.forecast = forecastSnapshot(season)
@@ -51,6 +58,13 @@ await cp('data/logos', 'dist/logos', { recursive: true })
 // validated image data in the bundles so exported canvases remain readable.
 const faceIndex={}
 const cardArt={}
+const otherArt={}
+await cp('data/other-clubs','dist/other-clubs',{recursive:true})
+for(const {file} of otherClubs){
+  const path='other-clubs/'+file
+  otherArt[path]='data:image/webp;base64,'+await readFile('data/'+path,'base64')
+}
+Object.assign(cardArt,otherArt)
 for(const name of await readdir('data/player-faces')){
   if(!/^\d+\.json$/.test(name))continue
   const {images}=JSON.parse(await readFile('data/player-faces/'+name,'utf8'))
@@ -81,10 +95,10 @@ for(const file of (await readdir('data/archive')).sort()){
   const rosters=[...teams,...(season.playoffs?.teams??[])]
   catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(rosters.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
-const clubScripts = await Promise.all(['dynamics','league','preview','goal-video','review','calendar','league-calendar','attendance','opponents','forecast','schedule','seasons','players','profile','situations','archive','records','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','card-channels','card-posts','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+const clubScripts = await Promise.all(['outside','dynamics','league','preview','goal-video','review','calendar','league-calendar','attendance','opponents','forecast','schedule','seasons','players','profile','situations','archive','records','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','card-channels','card-posts','crest-picker','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
 // Embed the supplied vector mark so offline canvas exports stay readable.
 clubScripts.unshift('window.leagueMark="data:image/svg+xml;base64,'+await readFile('logo/luchshaya-liga-mira.svg','base64')+'"')
-const clubJS=[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n')
+const clubJS=[model,'window.otherClubs='+JSON.stringify(otherClubs.map(({name,league,file})=>({name,league,file}))),'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n')
 await writeFile('dist/club.js',clubJS)
 for (const name of ['style.css', 'weave.svg']) await copyFile('src/' + name, 'dist/' + name)
 const clubStyles = await Promise.all(['club','league','preview','review','calendar','attendance','forecast','schedule','players','situations','archive','records','playoffs','cards'].map(file=>readFile(`src/${file}.css`,'utf8')))
@@ -102,7 +116,7 @@ await copyFile('node_modules/@fontsource/russo-one/LICENSE', 'dist/Russo-LICENSE
 await copyFile('src/arena.png','dist/arena.png')
 // A file:// canvas using a sibling PNG is tainted in Chromium. Only offline
 // editors need this script. HTTP clients load individual images normally.
-const embedded={}
+const embedded={...otherArt}
 for(const name of ['arena.png',...(await readdir('data/logos')).filter(n=>/^[a-z0-9-]+\.png$/.test(n)).map(n=>'logos/'+n)]) {
   embedded[name]='data:image/png;base64,'+(await readFile('dist/'+name)).toString('base64')
 }

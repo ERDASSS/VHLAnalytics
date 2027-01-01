@@ -1,0 +1,458 @@
+[
+  {
+    "name": "Авангард",
+    "league": "КХЛ",
+    "file": "khl-1.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/Avangard_logo_2026.png"
+  },
+  {
+    "name": "Автомобилист",
+    "league": "КХЛ",
+    "file": "khl-2.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/avtomobilist.png"
+  },
+  {
+    "name": "Адмирал",
+    "league": "КХЛ",
+    "file": "khl-3.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/Admiral_logo_2024_200x200.png"
+  },
+  {
+    "name": "Ак Барс",
+    "league": "КХЛ",
+    "file": "khl-4.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/ak_bars_new_jpGGkCQ.png"
+  },
+  {
+    "name": "Амур",
+    "league": "КХЛ",
+    "file": "khl-5.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/amur_2015.png"
+  },
+  {
+    "name": "Барыс",
+    "league": "КХЛ",
+    "file": "khl-6.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/%D0%B1%D0%B0%D1%80%D1%8B%D1%81.png"
+  },
+  {
+    "name": "Динамо М",
+    "league": "КХЛ",
+    "file": "khl-7.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/dynamo_msk_2019.png"
+  },
+  {
+    "name": "Динамо Мн",
+    "league": "КХЛ",
+    "file": "khl-8.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/dinamo_mn_2019_alternative__200x200.png"
+  },
+  {
+    "name": "Драконы",
+    "league": "КХЛ",
+    "file": "khl-9.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/Shanghai_Dragons_2026_200x200_NEW.png"
+  },
+  {
+    "name": "Лада",
+    "league": "КХЛ",
+    "file": "khl-10.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/Lada_logo_2026_200x200_NEW.png"
+  },
+  {
+    "name": "Локомотив",
+    "league": "КХЛ",
+    "file": "khl-11.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/lokomotiv_2022__200x200.png"
+  },
+  {
+    "name": "Металлург Мг",
+    "league": "КХЛ",
+    "file": "khl-12.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/metallurg_mg_2020.png"
+  },
+  {
+    "name": "Нефтехимик",
+    "league": "КХЛ",
+    "file": "khl-13.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/neftekhimik_2022__200x200_eVHY2Ch.png"
+  },
+  {
+    "name": "Салават Юлаев",
+    "league": "КХЛ",
+    "file": "khl-14.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/salavat_yulaev_2020.png"
+  },
+  {
+    "name": "Северсталь",
+    "league": "КХЛ",
+    "file": "khl-15.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/severstal_2021.png"
+  },
+  {
+    "name": "Сибирь",
+    "league": "КХЛ",
+    "file": "khl-16.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/sibir_rus.png"
+  },
+  {
+    "name": "СКА",
+    "league": "КХЛ",
+    "file": "khl-17.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/SKA_2025_RU_200x200_NEW.png"
+  },
+  {
+    "name": "Спартак",
+    "league": "КХЛ",
+    "file": "khl-18.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/spartak_2015.png"
+  },
+  {
+    "name": "Торпедо",
+    "league": "КХЛ",
+    "file": "khl-19.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/Torpedo_2025_200x200_NEW_RZ64FRr.png"
+  },
+  {
+    "name": "Трактор",
+    "league": "КХЛ",
+    "file": "khl-20.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/traktor_2020.png"
+  },
+  {
+    "name": "ХК Сочи",
+    "league": "КХЛ",
+    "file": "khl-21.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/Sochi_logo_2024_200x200.png"
+  },
+  {
+    "name": "ЦСКА",
+    "league": "КХЛ",
+    "file": "khl-22.webp",
+    "source": "https://c-msk52.s3.turb0.ru/storage-hawk/teams/cska_2016_rus.png"
+  },
+  {
+    "name": "Авто",
+    "league": "МХЛ",
+    "file": "mhl-1.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/1dd/93pn93ifrrjvx58m61qff7ft203bbyac/225.png"
+  },
+  {
+    "name": "Академия Михайлова",
+    "league": "МХЛ",
+    "file": "mhl-2.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/f2c/ilsko7q00gctoye03ka70758n92qtqx1/671.png"
+  },
+  {
+    "name": "Академия СКА",
+    "league": "МХЛ",
+    "file": "mhl-3.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/b6b/rjhxy2hcvsuy92vjazxmr2dhapyljiy8/454.png"
+  },
+  {
+    "name": "АКМ-Юниор",
+    "league": "МХЛ",
+    "file": "mhl-4.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/429/f95tt1fb8uv5yfu1796cmlzojg2xs50f/790.png"
+  },
+  {
+    "name": "Алмаз",
+    "league": "МХЛ",
+    "file": "mhl-5.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/d8f/4jiszaxii1mqdhvwvvi0b7py7ccemfty/214.png"
+  },
+  {
+    "name": "Амурские Тигры",
+    "league": "МХЛ",
+    "file": "mhl-6.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/7e0/olk5fgwfrgbznkigqg54mn5qzlrl15le/275.png"
+  },
+  {
+    "name": "Белые Медведи",
+    "league": "МХЛ",
+    "file": "mhl-7.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/e72/9wtnot8etq6fg24xypr2nl0oyryis9v6/227.png"
+  },
+  {
+    "name": "Динамо-Шинник",
+    "league": "МХЛ",
+    "file": "mhl-8.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/823/s01zfklokb3korpxm73wsfyshvv2fc7y/322.png"
+  },
+  {
+    "name": "Ирбис",
+    "league": "МХЛ",
+    "file": "mhl-9.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/8f4/p0v2toeiudqmf64ae3xfiu2jwj1yw0e9/226.png"
+  },
+  {
+    "name": "Красная Армия",
+    "league": "МХЛ",
+    "file": "mhl-10.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/808/aopimz9texznyjk7ca30io459msjzzce/222.png"
+  },
+  {
+    "name": "Красная машина Атлант",
+    "league": "МХЛ",
+    "file": "mhl-11.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/dbb/5s4yz9u1yx4mz23z21mvkivrg3ku8994/218.png"
+  },
+  {
+    "name": "Красная машина Юниор",
+    "league": "МХЛ",
+    "file": "mhl-12.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/da7/010akpa66hhn3iydi1seur59fvww60u1/920.png"
+  },
+  {
+    "name": "Красноярские Рыси",
+    "league": "МХЛ",
+    "file": "mhl-13.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/fb9/n73e1r9tkex55ih50aiiq879kflezxts/264.png"
+  },
+  {
+    "name": "Крылья Советов",
+    "league": "МХЛ",
+    "file": "mhl-14.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/b68/4c6zbxsycax6nvjugxspa7703h543u7v/258.png"
+  },
+  {
+    "name": "Кузнецкие Медведи",
+    "league": "МХЛ",
+    "file": "mhl-15.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/a5b/lonzz0m2iia9ibx7htmj3oguslhdave3/228.png"
+  },
+  {
+    "name": "Локо",
+    "league": "МХЛ",
+    "file": "mhl-16.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/d81/3f2wsx5kv0ehq41g8tvrenlo218xto2f/215.png"
+  },
+  {
+    "name": "Локо-76",
+    "league": "МХЛ",
+    "file": "mhl-17.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/452/ihvjzympth9nefhsrmifxaoo0vo03lz7/425.png"
+  },
+  {
+    "name": "Мамонты Югры",
+    "league": "МХЛ",
+    "file": "mhl-18.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/4ee/d11c0ftvpekguflfap8463v1c4brgmyt/320.png"
+  },
+  {
+    "name": "МХК Динамо М",
+    "league": "МХЛ",
+    "file": "mhl-19.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/3df/zco324fy8risrq7gndvs1icwskvjjavt/224.png"
+  },
+  {
+    "name": "МХК Динамо СПб",
+    "league": "МХЛ",
+    "file": "mhl-20.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/20c/qx5z4x7kmeqwqnyt2c6mci97ad7l15k3/422.png"
+  },
+  {
+    "name": "МХК Молот",
+    "league": "МХЛ",
+    "file": "mhl-21.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/9cd/ydmhty24sp1b835jxkmg989f1wbdilii/435.png"
+  },
+  {
+    "name": "МХК Спартак",
+    "league": "МХЛ",
+    "file": "mhl-22.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/d0e/6z4873s8g8ge3youz15fg00ykojaj50m/217.png"
+  },
+  {
+    "name": "МХК Спартак МАХ",
+    "league": "МХЛ",
+    "file": "mhl-23.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/95a/31j59cozzvp4xjs02meeswozzfcw6bzd/914.png"
+  },
+  {
+    "name": "Омские Ястребы",
+    "league": "МХЛ",
+    "file": "mhl-24.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/1b6/i1a2dhdw869aagrx32j9pgkimid0cjnp/230.png"
+  },
+  {
+    "name": "Реактор",
+    "league": "МХЛ",
+    "file": "mhl-25.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/020/20pl16sm7c5uld0mstcftlm3oj7g1q2o/231.png"
+  },
+  {
+    "name": "Сахалинские Акулы",
+    "league": "МХЛ",
+    "file": "mhl-26.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/f30/qvst5gqvqgslttm2igypa3uo6u4kvtk0/385.png"
+  },
+  {
+    "name": "Сибирские Снайперы",
+    "league": "МХЛ",
+    "file": "mhl-27.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/ec7/a5recydw1zp1h84g1f533vvve1c1m5bn/232.png"
+  },
+  {
+    "name": "СКА-1946",
+    "league": "МХЛ",
+    "file": "mhl-28.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/3d2/mcm7ij6gwk5ppsmptg6jyyqciobl4vt0/220.png"
+  },
+  {
+    "name": "Снежные Барсы",
+    "league": "МХЛ",
+    "file": "mhl-29.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/fd8/y1z8hyuat0nn2xq3u0it1zc0q8g4fmb0/321.png"
+  },
+  {
+    "name": "Спутник Ал",
+    "league": "МХЛ",
+    "file": "mhl-30.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/19b/sw3425t8dfsmbta4by35o19zb4f5aw4j/386.png"
+  },
+  {
+    "name": "Стальные Лисы",
+    "league": "МХЛ",
+    "file": "mhl-31.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/eb3/qjq0vef9v6hxw6tnx11te0p40crygd3t/233.png"
+  },
+  {
+    "name": "Тайфун",
+    "league": "МХЛ",
+    "file": "mhl-32.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/7dc/0244iacpnofbsv3rllkrnu271r4b6fir/569.png"
+  },
+  {
+    "name": "Толпар",
+    "league": "МХЛ",
+    "file": "mhl-33.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/8a5/76msx6mv1wqm63jep9usdis1y98pfqkt/234.png"
+  },
+  {
+    "name": "Чайка",
+    "league": "МХЛ",
+    "file": "mhl-34.webp",
+    "source": "https://1946.ska.ru/upload/ska_khl/1f1/usoc2y4iqpowntf2h73f2ztqlvakhq4m/223.png"
+  },
+  {
+    "name": "Авиатор",
+    "league": "Беларусь",
+    "file": "by-1.webp",
+    "source": "https://hockey.by/upload/uf/da1/0cw3xa1l70v23j0gx6d03799ta937ah9/%D0%90%D0%B2%D0%B8%D0%B0%D1%82%D0%BE%D1%80.png"
+  },
+  {
+    "name": "Брест",
+    "league": "Беларусь",
+    "file": "by-2.webp",
+    "source": "https://hockey.by/upload/uf/ccb/389h9sfuvea4kp6pn60jmwwmewjrk3r7/%D0%91%D1%80%D0%B5%D1%81%D1%82.png"
+  },
+  {
+    "name": "Витебск",
+    "league": "Беларусь",
+    "file": "by-3.webp",
+    "source": "https://hockey.by/upload/uf/7b9/3dk4iriz0mze48d5py726ej6pg1lknzc/%D0%92%D0%B8%D1%82%D0%B5%D0%B1%D1%81%D0%BA.png"
+  },
+  {
+    "name": "Гомель",
+    "league": "Беларусь",
+    "file": "by-4.webp",
+    "source": "https://hockey.by/upload/uf/5ef/qx9uyk6enggnoi98hdr103g5zyd6o3n4/%D0%93%D0%BE%D0%BC%D0%B5%D0%BB%D1%8C.png"
+  },
+  {
+    "name": "Динамо-Молодечно",
+    "league": "Беларусь",
+    "file": "by-5.webp",
+    "source": "https://hockey.by/upload/uf/746/i2yct0k763sut572obbjyj43160lvb5p/%D0%9C%D0%BE%D0%BB%D0%BE%D0%B4%D0%B5%D1%87%D0%BD%D0%BE.png"
+  },
+  {
+    "name": "Лида",
+    "league": "Беларусь",
+    "file": "by-6.webp",
+    "source": "https://hockey.by/upload/uf/2ff/v9jthk3y49dg27izkl3m2zi13fkgrqk7/%D0%9B%D0%B8%D0%B4%D0%B0.png"
+  },
+  {
+    "name": "Локомотив Орша",
+    "league": "Беларусь",
+    "file": "by-7.webp",
+    "source": "https://hockey.by/upload/uf/8b6/11au9bpifx5ttjn2mf417gllqrc3xczr/%D0%9B%D0%BE%D0%BA%D0%BE%D0%BC%D0%BE%D1%82%D0%B8%D0%B2.png"
+  },
+  {
+    "name": "Металлург Жлобин",
+    "league": "Беларусь",
+    "file": "by-8.webp",
+    "source": "https://hockey.by/upload/uf/ebf/x2npu255idr74i2t67s81qmiw7osiw0w/%D0%9C%D0%B5%D1%82%D0%B0%D0%BB%D0%BB%D1%83%D1%80%D0%B3.png"
+  },
+  {
+    "name": "Могилев",
+    "league": "Беларусь",
+    "file": "by-9.webp",
+    "source": "https://hockey.by/upload/uf/2f5/40k1ltnwzta7azewna9igp89wmni5df0/%D0%9C%D0%BE%D0%B3%D0%B8%D0%BB%D0%B5%D0%B2.png"
+  },
+  {
+    "name": "Неман",
+    "league": "Беларусь",
+    "file": "by-10.webp",
+    "source": "https://hockey.by/upload/uf/45f/urnmupqtv8r64uba0u6xkodf8u0w3tfb/%D0%9D%D0%B5%D0%BC%D0%B0%D0%BD.png"
+  },
+  {
+    "name": "Славутич",
+    "league": "Беларусь",
+    "file": "by-11.webp",
+    "source": "https://hockey.by/upload/uf/47e/1x5daxmihtfxqym2abbxdnxw85nb7ao8/%D0%A1%D0%BB%D0%B0%D0%B2%D1%83%D1%82%D0%B8%D1%87.png"
+  },
+  {
+    "name": "Химик Новополоцк",
+    "league": "Беларусь",
+    "file": "by-12.webp",
+    "source": "https://hockey.by/upload/uf/a68/vwr5d2lre7hg6lp3hy8zzdygr6nsufjl/%D0%A5%D0%B8%D0%BC%D0%B8%D0%BA.png"
+  },
+  {
+    "name": "Шахтёр Солигорск",
+    "league": "Беларусь",
+    "file": "by-13.webp",
+    "source": "https://hockey.by/upload/uf/a09/9oej085v07wnaguc2c0bmkn94zzuv95g/%D0%A8%D0%B0%D1%85%D1%82%D0%B5%D1%80.png"
+  },
+  {
+    "name": "Юность",
+    "league": "Беларусь",
+    "file": "by-14.webp",
+    "source": "https://hockey.by/upload/uf/9a4/k20gyxwaiwhwwedqm4hzyo85szwn4aob/%D0%AE%D0%BD%D0%BE%D1%81%D1%82%D1%8C.png"
+  },
+  {
+    "name": "Ястребы Пинск",
+    "league": "Беларусь",
+    "file": "by-15.webp",
+    "source": "https://hockey.by/upload/iblock/d0c/d0cd2cc4dfca72cfb7722f26229ed01c.png"
+  },
+  {
+    "name": "Актобе",
+    "league": "Казахстан",
+    "file": "kz-1.webp",
+    "source": "https://pro.ligasy.kz/photo/club/club_10.png"
+  },
+  {
+    "name": "Кулагер",
+    "league": "Казахстан",
+    "file": "kz-2.webp",
+    "source": "https://pro.ligasy.kz/photo/club/club_57.png"
+  },
+  {
+    "name": "Номад",
+    "league": "Казахстан",
+    "file": "kz-3.webp",
+    "source": "https://pro.ligasy.kz/photo/club/club_63.png"
+  },
+  {
+    "name": "Торпедо У-К",
+    "league": "Казахстан",
+    "file": "kz-4.webp",
+    "source": "https://pro.ligasy.kz/photo/club/club_60.png"
+  },
+  {
+    "name": "Ладья",
+    "league": "МХЛ",
+    "file": "ld-1.webp",
+    "source": "https://photobooth.cdn.sports.ru/preset/tc_team/9/6b/8001650b94989bb02995e611b2863.png"
+  }
+]

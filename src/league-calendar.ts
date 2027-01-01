@@ -5,6 +5,13 @@ function leagueFixture(m:Meeting,showCity=false){
   const played='a' in m
   const score=played?finalScore(m):m.time||'—'
   const note=played?(m.technical?'Тех.':m.extra):m.time?'МСК':'Время уточняется'
+  if(m.tournament){
+    const side=(name:string)=>`<span class="lc-side ${played&&m.a!==m.b&&winner(m)===name?'lc-winner':''}"><span>${h(name)}</span>${clubEmblem(season,name)}</span>`
+    const label=h([m.home,score,note,m.away,'Вне ВХЛ',m.tournament].filter(Boolean).join(' · '))
+    return `<button class="lc-game" data-outside="${season.outside!.games.indexOf(m)}" title="${label}" aria-label="${label}">
+      ${side(m.home)}<span class="lc-score"><b>${h(score)}</b><small>${note?h(note)+' · ':''}Вне ВХЛ</small></span>${side(m.away)}
+      ${icon('down')}</button>`
+  }
   const action=played?'Разбор матча':m.round?(m.game?'Онлайн ВХЛ':'Серия'):'Превью матча'
   const label=[m.home,score,note,m.away,stageLabel(m),action].filter(Boolean).join(' · ')
   const team=(t:Team)=>`<span class="lc-side ${played&&won(t,m)?'lc-winner':''}"><span>${h(t.name)}${showCity&&t.city?`<small>${h(t.city)}</small>`:''}</span>${logo(t)}</span>`
@@ -21,7 +28,8 @@ function leagueCalendar(root:HTMLElement,route=''){
   let listMode=false
   const today=moscowDay()
   const dateKey=(day:number)=>new Date(day*dayMs).toISOString().slice(0,10)
-  const games:Meeting[]=[...allGames(season),...season.upcoming,...season.playoffs?.upcoming??[]]
+  const other=outsideGames(season)
+  const games:Meeting[]=[...other,...allGames(season),...season.upcoming,...season.playoffs?.upcoming??[]]
   const teams=season.teams.slice().sort((a,b)=>displayText(a.name).localeCompare(displayText(b.name),'ru'))
   root.innerHTML=`<div class="league-calendar">
     <div class="club-controls lc-filters">
@@ -31,7 +39,7 @@ function leagueCalendar(root:HTMLElement,route=''){
       </div>
       <select id="lc-team" aria-label="Клуб"><option value="">Все клубы</option>
         ${teams.map(t=>`<option value="${t.code}">${h(t.name)}</option>`).join('')}</select>
-      ${season.playoffs?`<select id="lc-stage" aria-label="Этап турнира">${stageOptions}</select>`:''}
+      ${calendarStages('lc-stage',!!other.length)}
       <select id="lc-status" aria-label="Статус матча"><option value="">Все матчи</option>
         <option value="played">Сыграно</option><option value="future">Предстоит</option></select>
       <button class="map-jump" id="lc-jump"></button>
@@ -91,6 +99,7 @@ function leagueCalendar(root:HTMLElement,route=''){
         <div>${rows.map(m=>leagueFixture(m,true)).join('')}</div>
       </section>`
     }).join('')
+    if(other.length)bindOutside(list,teams.find(t=>t.code===team.value))
     // The main router scrolls to the top after rendering a new page.
     requestAnimationFrame(()=>{
       if(!listMode||!list.isConnected)return
@@ -135,6 +144,7 @@ function leagueCalendar(root:HTMLElement,route=''){
     el('.lc-legend').innerHTML=`<strong>${gameCount(played+future)}</strong><span>Сыграно · ${played}</span><span>Предстоит · ${future}</span>`
     el('.lc-heading div').innerHTML=dayHeading(day,rows)
     list.innerHTML=rows.map(m=>leagueFixture(m)).join('')
+    if(other.length)bindOutside(list,teams.find(t=>t.code===team.value))
   }
   function refresh(preferred:number){
     const club=teams.find(t=>t.code===team.value)

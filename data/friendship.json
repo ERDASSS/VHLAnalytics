@@ -1,0 +1,80 @@
+{
+  "1374": [
+    {
+      "day": "21 августа",
+      "time": "17:45",
+      "home": "Гомель",
+      "away": "Химик",
+      "a": 2,
+      "b": 3,
+      "extra": "",
+      "tournament": "Кубок Дружбы · Квалификация",
+      "source": "https://www.vhlru.ru/lenta/543083/"
+    },
+    {
+      "day": "23 августа",
+      "time": "12:45",
+      "home": "Химик",
+      "away": "Витебск",
+      "a": 2,
+      "b": 3,
+      "extra": "Б",
+      "tournament": "Кубок Дружбы · Квалификация",
+      "source": "https://www.vhlru.ru/lenta/543083/"
+    },
+    {
+      "day": "24 августа",
+      "time": "15:00",
+      "home": "Номад",
+      "away": "Химик",
+      "a": 3,
+      "b": 6,
+      "extra": "",
+      "tournament": "Кубок Дружбы · Квалификация",
+      "source": "https://www.vhlru.ru/lenta/543083/"
+    },
+    {
+      "day": "10 января",
+      "time": "14:30",
+      "home": "Торпедо-Горький",
+      "away": "Химик",
+      "a": 3,
+      "b": 0,
+      "extra": "",
+      "tournament": "Кубок Дружбы · Полуфинал",
+      "source": "https://www.vhlru.ru/lenta/574248/"
+    },
+    {
+      "day": "11 января",
+      "time": "13:30",
+      "home": "Юность",
+      "away": "Химик",
+      "a": 3,
+      "b": 7,
+      "extra": "",
+      "tournament": "Кубок Дружбы · За 3-е место",
+      "source": "https://www.vhlru.ru/lenta/575024/"
+    },
+    {
+      "day": "11 января",
+      "time": "18:00",
+      "home": "Витебск",
+      "away": "Торпедо-Горький",
+      "a": 2,
+      "b": 1,
+      "extra": "",
+      "tournament": "Кубок Дружбы · Финал",
+      "source": "https://www.vhlru.ru/lenta/575024/"
+    }
+  ],
+  "1430": [
+    {
+      "day": "09 января",
+      "time": "17:00",
+      "home": "Химик",
+      "away": "Югра",
+      "tournament": "Кубок Дружбы · Полуфинал",
+      "source": "https://www.vhlru.ru/lenta/633204/"
+    }
+  ]
+}
