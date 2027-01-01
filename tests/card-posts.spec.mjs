@@ -314,6 +314,7 @@ test('В «Графите» есть шкала пропущенных шайб,
 test('Итоги дня и календарь всей лиги, редактирование и часовые пояса',async({page})=>{
   await page.goto(url('results'))
   await ready(page)
+  await expect(field(page,'zonePlacement')).toHaveCount(0)
   const last=s.matches[0]
   await expect(rows(page)).toHaveCount(s.matches.filter(m=>m.day===last.day).length)
   const key='g'+last.game+'c2'
@@ -333,9 +334,54 @@ test('Итоги дня и календарь всей лиги, редакти�
   await expect(page.locator('#card-zone')).toHaveValue('0')
   await neutralHeader(page)
   await expect(field(page,'note')).toHaveValue('Время московское')
+  await expect(field(page,'zonePlacement')).toHaveValue('footer')
+  await field(page,'zonePlacement').selectOption('inline')
+  await expect(field(page,'zone')).toHaveValue('МСК')
+  await expect(page.locator('.post-caption textarea')).toHaveValue(/Время московское/)
+  await page.reload()
+  await ready(page)
+  await expect(field(page,'zonePlacement')).toHaveValue('inline')
   await page.locator('#card-zone').selectOption('2')
+  await expect(field(page,'zone')).toHaveValue('ЕКБ')
   await expect(field(page,'note')).toHaveValue('Время Екатеринбурга')
   await expect(field(page,'brand')).toHaveValue('Лучшая лига мира')
+})
+
+test('Игры дня — пояс по центру колонки или на одной линии со временем каждого матча',async({page})=>{
+  await page.goto(url('fixtures'))
+  await ready(page)
+  const errors=await page.evaluate(async()=>{
+    const s=seasons[0],team=s.teams.find(t=>t.name==='Югра')
+    const group=postGroups(s,'fixtures')[0]
+    const errors=[]
+    const cx=t=>t.x+t.width/2,cy=t=>t.y+t.height/2
+    for(const n of [1,3,4,8]){
+      const games=Array.from({length:n},(_,i)=>({...group.games[0],game:i+1,time:i===1?'':'22:30'}))
+      for(const channel of ['league','yugra']){
+        const design=forChannel(postDefaults(s,team,'fixtures',{...group,games},channel==='league'?0:2),channel)
+        for(const layout of ['footer','inline']){
+          design.words.zonePlacement=layout
+          const {targets}=await makeCard('fixtures',design,s,.5)
+          const times=targets.filter(t=>t.key.endsWith('c2'))
+          const note=targets.find(t=>t.key==='note')
+          const zones=targets.filter(t=>t.key==='zone')
+          if(times.length!==n)errors.push('Число матчей')
+          if(layout==='footer'){
+            if(!note||cx(note)!==400||times.some(t=>cx(t)!==cx(note))||zones.length)errors.push('Подпись')
+          }else{
+            const starts=times.filter(t=>design.words[t.key]!=='—')
+            if(note||zones.length!==starts.length)errors.push('Лишняя пометка')
+            starts.forEach((t,i)=>{
+              const z=zones[i]
+              if(!z||cy(t)!==cy(z)||t.x+t.width>=z.x||(t.x+z.x+z.width)/2!==400)errors.push(t.key)
+            })
+          }
+        }
+      }
+    }
+    return errors
+  })
+  expect(errors).toEqual([])
 })
 
 test('Оба канала работают с сериями, афишей, статистикой и сообщениями',async({page})=>{

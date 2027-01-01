@@ -83,6 +83,10 @@ function postDefaults(s:Season,t:Team,mode:PostMode,group:CardGroup,offset:numbe
     w.date=postDay(s,first)
     w.subtitle=group.id.endsWith('-po')?'Плей-офф':'Регулярный чемпионат'
     w.note=done?'ОТ — овертайм    Б — буллиты':offset?'Время Екатеринбурга':'Время московское'
+    if(!done){
+      w.zonePlacement='footer'
+      w.zone=offset?'ЕКБ':'МСК'
+    }
     post.columns=['Хозяева','Гости',done?'Счёт':'Начало',done?'ОТ / Б':'Пометка']
     group.games.forEach((m,i)=>{
       const box=cardBox(s,t,m,offset)
@@ -161,6 +165,8 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
   const {words:w,theme}=d,post=d.post!,mode=post.mode
   const rows=postRows(d),height=postHeight(d,rows)
   const league=d.channel==='league',table=isCardTable(mode),crowd=mode==='attendance'
+  const fixtures=mode==='fixtures',inlineZone=fixtures&&w.zonePlacement==='inline'
+  const timeCenter=400
   const light=theme==='ice',bold=theme==='pulse'
   const colors=channelPalette(d,logos.get('Югра'))
   const ink=light?colors.ink:iceWhite,muted=light?colors.muted:colors.pale
@@ -249,7 +255,7 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
   if(league){
     leagueBackground(c,theme,height)
     const header=leagueHeader(c,logos,theme,22,12,135,159)
-    text('title',190,63,table?36:41,571,header.title,table?820:0,'left',bold||!table)
+    text('title',190,63,table?36:41,571,header.title,mode==='results'?0:820,'left',bold||mode==='results')
     text('subtitle',192,117,15,346,header.sub,620,'left')
     text('date',762,117,15,206,header.title,660,'right')
     if(bold)leagueStripes(c,0,152,800,8,'#aaaaaa')
@@ -307,7 +313,7 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
       if(!crowd&&r.rank===String(playoffPlaces)&&j<rows.length-1)rect(24,y+step/2-1,752,2,league?ink:'#12b97a')
     })
   }else{
-    const top=187,space=height-top-85,step=Math.min(315,space/rows.length)
+    const top=187,space=height-top-85,step=Math.min(fixtures?370:315,space/rows.length)
     const done=mode==='results',large=rows.length<=3
     rows.forEach((r,i)=>{
       const y=top+space/2+step*(i+.5-rows.length/2)
@@ -316,17 +322,34 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
       const key=r.id+'c',value=w[key+'2'].split(':').map(Number)
       const win=done&&value.length===2&&value.every(Number.isFinite)&&value[0]!==value[1]?(value[0]>value[1]?0:1):-1
       if(active)rect(24,y-step/2+4,752,step-8,'#006745',12)
-      else if(league||bold)rect(24,y-step/2+4,752,step-8,light?'#10111409':'#ffffff0d',league?0:10)
+      else if(league||bold)rect(24,y-step/2+4,752,step-8,light?'#10111409':'#ffffff0d',fixtures?13:league?0:10)
       else if(i)rect(35,y-step/2,730,1,line)
+      const startY=large?y-step*.1:y
       for(const [side,x] of [['home',91],['away',709]] as const){
         const left=side==='home',idx=left?0:1
         const largeX=left?172:628
-        const size=large?Math.min(151,step*.49):Math.min(step*.63,85)
-        const logoX=large?largeX:x,logoY=large?y-step*.1:y
+        const size=large?Math.min(fixtures?178:151,step*.49):Math.min(step*.63,85)
+        const logoX=large?largeX:x,logoY=startY
         cardCrest(c,logos,r[side]!,logoX,logoY,size,active||!light)
         targets.push({key:key+idx,x:logoX-size/2,y:logoY-size/2,width:size,height:size})
-        text(key+idx,large?largeX:left?146:654,large?y+step*.29:y,large?23:18,large?258:166,
-          !league&&r[side]==='Югра'?bonus:a,win===idx?860:640,large?'center':left?'left':'right',league)
+        text(key+idx,large?largeX:left?146:654,large?y+step*.29:y,large?23:18,large?258:inlineZone?158:166,
+          !league&&r[side]==='Югра'?bonus:a,win===idx?860:fixtures?730:640,large?'center':left?'left':'right',league&&!fixtures)
+      }
+      if(fixtures){
+        const beside=inlineZone&&w.zone.trim()&&/^\d{1,2}:\d{2}$/.test(w[key+'2'].trim())
+        const width=large?(beside?226:190):(beside?168:134)
+        const h=large?76:46
+        const timeY=startY-(!large&&w[key+'3']?10:0)
+        const color=league?reverse:bonus
+        if(league)rect(timeCenter-width/2,timeY-h/2,width,h,ink,large?13:9)
+        if(beside){
+          const gap=large?12:8,zoneWidth=large?50:38
+          const timeWidth=width-zoneWidth-gap-(large?30:20)
+          text(key+'2',timeCenter-(zoneWidth+gap)/2,timeY,large?31:21,timeWidth,color,820)
+          text('zone',timeCenter+(timeWidth+gap)/2,timeY,large?14:11,zoneWidth,color,720)
+        }else text(key+'2',timeCenter,timeY,large?36:23,width-20,color,820)
+        text(key+'3',timeCenter,timeY+h/2+14,11,146,bonus,680)
+        return
       }
       const tag=w[key+'3'],scoreY=y-(tag?12:0)
       if(league)rect(large?305:333,scoreY-(large?40:23),large?190:134,large?80:46,ink)
@@ -335,7 +358,11 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
     })
   }
   rect(38,height-63,724,1,line)
-  if(league&&table){
+  if(fixtures){
+    text(league?'brand':'competition',38,height-34,13,228,accent,770,'left',league)
+    if(league)text('competition',762,height-34,13,228,muted,620,'right')
+    if(!inlineZone)text('note',timeCenter,height-34,13,244,muted,620)
+  }else if(league&&table){
     text('brand',38,height-45,12,242,accent,770,'left',true)
     text('competition',38,height-22,11,242,muted,570,'left')
     text('note',762,height-34,12,465,muted,570,'right')

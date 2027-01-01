@@ -399,10 +399,14 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
         order.onchange=()=>{historyStep();design.words.sort=order.value;redraw()}
       }
     }
+    const inline=mode==='fixtures'&&w.zonePlacement==='inline'
+    const zoneControl=mode==='fixtures'?'<label>Часовой пояс на карточке<select id="post-zone-placement" data-key="zonePlacement" data-index="-1">'+
+      option('footer','Под колонкой времени',!inline)+option('inline','Рядом с каждым временем',inline)+'</select></label>':''
     const header=pair(input('title','Заголовок'),input('date','Дата'))+input('subtitle','Подзаголовок')+
       pair(input('brand','Канал'),input('competition','Турнир'))+
       (split||hasCrowdZones(design)?pair(input('playoff','Места 1–16'),input('outside','С 17-го места')):'')+
-      input(split&&mode==='standings'?'shortNote':'note','Пояснение')
+      zoneControl+(inline?input('zone','Сокращение у времени'):'')+
+      input(split&&mode==='standings'?'shortNote':'note',inline?'Пояснение к тексту поста':'Пояснение')
     const headings=table?section('columns','Названия столбцов',
       '<div class="edit-pair">'+visible.map(i=>input('col'+i,columns[i])).join('')+'</div>'):''
     const lines=postRows(design).map(r=>{
