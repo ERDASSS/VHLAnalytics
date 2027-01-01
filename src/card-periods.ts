@@ -30,7 +30,7 @@ function periodDefaults(design:CardDesign,s:Season,m:Meeting,report?:PeriodRepor
     return sum
   }
   const matchParts=complete?splits:closed
-  Object.assign(w,{home:m.home,away:m.away,title:'Статистика матча',competition:'ВХЛ  /  '+s.label,
+  Object.assign(w,{home:m.home,away:m.away,title:'Статистика матча',competition:cardSeasonLabel(s.label,'ВХЛ'),
     subtitle:'Регулярный чемпионат',extra:extra==='Б'?'По буллитам':extra==='ОТ'?'В овертайме':
       complete?'Итоговый счёт':closed.includes('ot')?'После овертайма':
       closed.length?'После '+closed.length+' '+(closed.length===1?'периода':'периодов'):'',
@@ -68,14 +68,16 @@ function drawPeriods(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageE
   const {targets,type,rect,hit,ring}=publication(c,design,logos,undefined,true)
   const colors=channelPalette(design,logos.get(club))
   const ice=theme==='ice',pulse=theme==='pulse',night=theme==='aurora'
+  const graphite=night&&design.channel==='league'
   const ink=ice?colors.ink:iceWhite,accent=ice?colors.strong:colors.glint,sub=ice?colors.muted:colors.pale
   const line=ice?colors.line:colors.ash+'40'
   const key=design.period!,suffix=key==='all'?'':key
   const scoreKey=periodScoreKey(key,w)
-  type('title'+suffix,400,54,pulse?33:30,705,ink,pulse?0:820,'center',pulse)
-  type('subtitle',400,93,13,580,sub,540)
+  type('title'+suffix,400,graphite?46:54,pulse?33:30,705,ink,pulse?0:820,'center',pulse)
+  type('subtitle',400,graphite?84:93,13,580,sub,540)
   for(const [side,x] of [['home',155],['away',645]] as const){
-    if(night)ring(x,202,81,line,2)
+    if(graphite)graphiteCrest(c,x,202,80)
+    else if(night)ring(x,202,81,line,2)
     cardCrest(c,logos,box[side],x,202,night?127:145,!ice)
     hit(side,x-81,122,162,158)
     type(side,x,301,21,278,ink,800,'center',pulse)
@@ -94,10 +96,11 @@ function drawPeriods(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageE
     type('stat'+i,400,y,19,432,sub,600)
     for(const [side,x] of [['home',92],['away',708]] as const){
       const better=winner===side
-      if(better)rect(x-43,y-25,86,50,ice?colors.chip:colors.glint+'24',pulse?2:11)
-      type(side+key+i,x,y,27,73,better?accent:ink,better?840:660)
+      if(better)rect(x-43,y-25,86,50,ice?colors.chip:graphite?leagueWhite:colors.glint+'24',pulse?2:11)
+      type(side+key+i,x,y,27,73,better?(graphite?leagueBlack:accent):ink,better?840:660)
     }
-    if(numeric&&+a + +b>0){
+    if(numeric&&graphite)graphiteBar(c,y+25,422,+a,+b,winner,6)
+    else if(numeric&&+a + +b>0){
       const split=422*+a/(+a + +b)
       rect(189,y+27,422,5,line,2)
       if(winner==='home')rect(189,y+27,split,5,accent,2)

@@ -380,8 +380,9 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
   function renderPost(){
     const {mode,columns}=design.post!
     const w=design.words,table=isCardTable(mode)
-    const split=splitStandings(design)
-    const visible=split?[0,1,5]:columns.map((_,i)=>i)
+    const split=splitTable(design)
+    const visible=split?[0,1,mode==='attendance'?crowdColumn(w):5]:columns.map((_,i)=>i)
+    const cells=mode==='attendance'?columns.map((_,i)=>i):visible
     if(table){
       const ranges=postRanges(design)
       const range=el<HTMLSelectElement>('#post-range')
@@ -395,16 +396,18 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     }
     const header=pair(input('title','Заголовок'),input('date','Дата'))+input('subtitle','Подзаголовок')+
       pair(input('brand','Канал'),input('competition','Турнир'))+
-      (split?pair(input('playoff','Места 1–16'),input('outside','С 17-го места'))+input('shortNote','Пояснение'):input('note','Пояснение'))
+      (split||hasCrowdZones(design)?pair(input('playoff','Места 1–16'),input('outside','С 17-го места')):'')+
+      input(split&&mode==='standings'?'shortNote':'note','Пояснение')
     const headings=table?section('columns','Названия столбцов',
       '<div class="edit-pair">'+visible.map(i=>input('col'+i,columns[i])).join('')+'</div>'):''
     const lines=postRows(design).map(r=>{
       const label=table?r.rank+'. '+r.home:r.home+' — '+r.away
       return section('row-'+r.id,h(label),'<div class="edit-pair">'+
         (mode==='standings'?input(r.id+'rank','Место'):'')+
-        visible.map(i=>input(r.id+'c'+i,columns[i])).join('')+'</div>')
+        cells.map(i=>input(r.id+'c'+i,columns[i])).join('')+'</div>')
     }).join('')
-    return section('text','Текст карточки',header,true)+headings+lines
+    const hint=hasCrowdZones(design)?'<small>Первые 16 мест определяются по выбранному показателю посещаемости.</small>':''
+    return section('text','Текст карточки',hint+header,true)+headings+lines
   }
   function renderFields(){
     const opened=[...fields.querySelectorAll('details[open]')].map(d=>d.id)
@@ -454,6 +457,13 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     redraw()
   }
   fields.addEventListener('focusout',()=>{lastField=undefined})
+  if(post==='attendance')fields.addEventListener('change',e=>{
+    const key=(e.target as HTMLInputElement).dataset.key
+    if(!key?.startsWith('r')||!key.endsWith('c'+crowdColumn(design.words)))return
+    // Keep the text field stable while typing, then reconcile the editor with the new ranks.
+    const shown=fields.querySelectorAll('details[id^="edit-row-"]')
+    if(postRows(design).some((r,i)=>shown[i]?.id!=='edit-row-'+r.id))renderFields()
+  })
   fields.oninput=e=>{
     const node=e.target as HTMLInputElement
     const {key,index}=node.dataset

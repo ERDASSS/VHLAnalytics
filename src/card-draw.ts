@@ -42,7 +42,7 @@ async function cardPicture(path:string){
 type CardSurface=CanvasRenderingContext2D
 const iceWhite='#f9fdff'
 function cardText(c:CardSurface,text:string,x:number,y:number,height:number,width:number,
-                  color=iceWhite,weight=750,tracking=0,align:CanvasTextAlign='center',stretch=false) {
+                  color=iceWhite,weight=750,tracking=0,align:CanvasTextAlign='center',stretch:boolean|'fit'=false) {
   if(!text.trim())return
   c.save()
   c.font=weight?weight+' 100px Inter, Arial, sans-serif':'100px Russo, Impact, sans-serif'
@@ -52,8 +52,9 @@ function cardText(c:CardSurface,text:string,x:number,y:number,height:number,widt
   c.letterSpacing=tracking*cap/height+'px'
   const sy=height/cap
   const sx=width/Math.max(1,c.measureText(text).width)
-  c.translate(x,y+height/2)
-  c.scale(stretch?sx:Math.min(sx,sy),sy)
+  const fitted=stretch==='fit'?Math.min(sx,sy):sy
+  c.translate(x,y+cap*fitted/2)
+  c.scale(stretch===true?sx:Math.min(sx,sy),fitted)
   c.fillStyle=color
   c.fillText(text,0,0)
   c.restore()
@@ -89,32 +90,66 @@ function fillCardPhoto(c:CardSurface,image:HTMLImageElement,height:number){
   const w=image.width*scale,h=image.height*scale
   c.drawImage(image,(800-w)/2,(height-h)/2,w,h)
 }
+// Length shows each raw value. Brightness independently marks the better result,
+// including stats where fewer goals against or penalty minutes are preferable.
+function graphiteBar(c:CardSurface,y:number,width:number,a:number,b:number,best:string|null,h=5){
+  const left=(800-width)/2
+  const gap=(a>0&&b>0)||a===b?5:0
+  const span=width-gap
+  const first=a+b>0?span*a/(a+b):span/2
+  const part=(x:number,w:number,highlight:boolean)=>{
+    if(w<=0)return
+    c.beginPath()
+    c.roundRect(x,y,w,h,h/2)
+    c.fillStyle=highlight?leagueWhite:best?'#707070':'#999999'
+    c.fill()
+  }
+  part(left,first,best==='home')
+  part(left+first+gap,span-first,best==='away')
+}
+function graphiteCrest(c:CardSurface,x:number,y:number,r:number){
+  c.save()
+  const glow=c.createRadialGradient(x,y,0,x,y,1.42*r)
+  glow.addColorStop(0,'#ffffff28')
+  glow.addColorStop(1,'#ffffff00')
+  c.fillStyle=glow
+  c.fillRect(x-1.42*r,y-1.42*r,2.84*r,2.84*r)
+  c.lineWidth=1.5
+  c.strokeStyle='#ffffff2e'
+  c.beginPath()
+  c.arc(x,y,r,0,Math.PI*2)
+  c.stroke()
+  c.restore()
+}
 function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageElement>,photo?:HTMLImageElement){
   const {words:w,boxes:[box],chance,theme,showForm}=design
   const {targets,hit,rect,type,ring}=publication(c,design,logos,photo,true)
   const height=showForm?1000:800
   const light=theme==='ice',night=theme==='aurora',pulse=theme==='pulse'
+  const graphite=night&&design.channel==='league'
   const colors=channelPalette(design,logos.get(design.club))
   const iceMint=colors.glint
   const ink=light?colors.ink:iceWhite,sub=light?colors.muted:colors.pale
   const line=light?colors.line:colors.ash+'40'
   const accent=light?colors.strong:iceMint
-  type('title',400,46,26,712,ink,pulse?0:810)
+  type('title',400,46,graphite?25:26,712,ink,pulse?0:810)
   type('subtitle',400,81,13,685,light?'#667684':'#cbd2d8',500)
   if(light&&design.channel!=='league')rect(48,108,704,1,line)
   const inset=night?154:172
   for(const side of ['home','away'] as const){
     const x=side==='home'?inset:800-inset
-    if(night)ring(x,187,74,colors.ash+'4a',2)
-    cardCrest(c,logos,box[side],x,187,night?109:124,!light)
+    if(graphite)graphiteCrest(c,x,193,70)
+    else if(night)ring(x,187,74,colors.ash+'4a',2)
+    cardCrest(c,logos,box[side],x,graphite?193:187,graphite?118:night?109:124,!light)
     hit(side,x-116,112,232,146)
-    type(side,x,280,22,248,ink,800,'center',pulse)
+    type(side,x,graphite?285:280,22,248,ink,800,'center',pulse)
   }
   type('date',400,149,16,193,sub,590)
   type('time',400,197,42,196,ink,820)
   type('zone',400,237,12,120,sub,620)
-  type('place',400,277,13,157,sub,560)
-  const oddsY=pulse?height-138:355
+  type('place',400,graphite?284:277,13,157,sub,560)
+  const oddsY=pulse?height-138:graphite?351:355
+  if(graphite)rect(30,311,740,106,'#ffffff0d',16)
   if(chance!==null){
     const league=design.channel==='league'
     const secondary=league?(light?'#656565':'#ababab'):ink
@@ -125,10 +160,12 @@ function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageEle
     hit('card-chance',38,oddsY-34,174,70)
     hit('card-away',588,oddsY-34,174,70)
     const split=702*chance/100
-    if(night){
+    if(graphite){
+      graphiteBar(c,oddsY+35,698,chance,100-chance,chance===50?null:chance>50?'home':'away',8)
+    }else if(night){
       // A continuous scale avoids losing precision at 1% and 99%.
-      rect(49,oddsY+42,702,7,league?'#777777':away)
-      rect(49,oddsY+42,split,7,league?leagueWhite:home)
+      rect(49,oddsY+42,702,7,away)
+      rect(49,oddsY+42,split,7,home)
       ring(49+split,oddsY+45.5,8,iceWhite,3)
     }else{
       rect(49,oddsY+39,702,10,league?(light?colors.bright:'#777777'):away)
@@ -140,7 +177,7 @@ function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageEle
     type('waiting',400,oddsY+21,14,620,sub,530)
   }
   const statStart=pulse?346:451
-  const step=pulse?46:50
+  const step=pulse?46:graphite?48:50
   cardStats.forEach((_,i)=>{
     const y=statStart+i*step
     const best=betterStat(w,i)
@@ -148,13 +185,15 @@ function drawStats(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageEle
     for(const side of ['home','away'] as const){
       const x=side==='home'?90:710
       const winner=best===side
-      if(winner)rect(x-42,y-18,84,36,light?colors.chip:pulse?iceMint:colors.contrast,pulse?3:9)
-      type(side+i,x,y,20,winner?74:109,winner?(pulse?colors.deep:accent):ink,winner?840:640)
+      if(winner)rect(x-42,y-18,84,36,light?colors.chip:pulse||graphite?iceMint:colors.contrast,pulse?3:9)
+      type(side+i,x,y,20,winner?74:109,winner?(pulse||graphite?colors.deep:accent):ink,winner?840:640)
     }
     type('stat'+i,400,y,16,388,sub,560)
-    if(night&&i>1&&i!==5&&best){
-      const a=Number(w['home'+i]),b=Number(w['away'+i])
-      if(a+b>0&&Math.min(a,b)>=0){
+    if(night&&i>1){
+      const [a,b]=['home','away'].map(side=>Number(w[side+i].trim().replace(',','.')||NaN))
+      if(!Number.isFinite(a+b)||Math.min(a,b)<0)return
+      if(graphite)graphiteBar(c,y+16,400,a,b,best)
+      else if(a+b>0){
         const left=400*a/(a+b)
         rect(200,y+18,left,3,best==='home'?iceMint:colors.ash)
         rect(200+left,y+18,400-left,3,best==='away'?iceMint:colors.ash)

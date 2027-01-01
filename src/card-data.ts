@@ -26,9 +26,10 @@ type CardDesign={
   showForm:boolean
 }
 const cardIsSeries=(mode:CardMode)=>mode==='home'||mode==='away'
-function cardSeasonLabel(label:string){
-  return 'Сезон '+label.replace(/^(\d{4})\/(\d{2})$/,(value,start,end)=>
+function cardSeasonLabel(label:string,prefix:'Сезон'|'ВХЛ'='Сезон'){
+  const years=label.replace(/^(\d{4})\/(\d{2})$/,(value,start,end)=>
     String(+start+1).endsWith(end)?start+'/'+(+start+1):value)
+  return prefix+' '+(prefix==='ВХЛ'?years.replace('/','-'):years)
 }
 const cardsHref=(t?:Team,mode='home',id='',s=season)=>
   `#cards/${s.id}/${t?.code||''}/${mode}${id?'/'+id:''}`
@@ -84,7 +85,7 @@ function cardDefaults(s:Season,t:Team,mode:CardMode,group:CardGroup,offset:numbe
     words.title=mode==='home'?'Домашняя':'Выездная'
     words.accent='серия'
     words.zone=offset?'Время ЕКБ':'Время МСК'
-    words.competition='ВХЛ  /  '+s.label
+    words.competition=cardSeasonLabel(s.label,'ВХЛ')
     words.versus='VS'
     return design
   }
@@ -94,7 +95,7 @@ function cardDefaults(s:Season,t:Team,mode:CardMode,group:CardGroup,offset:numbe
   const city=home.name==='Югра'?'Арена Югра':home.city||home.name
   Object.assign(words,{
     title:mode==='stats'?'Предматчевая статистика':'День матча',
-    competition:mode==='poster'?cardSeasonLabel(s.label):'ВХЛ  /  '+s.label, home:home.name, away:away.name,
+    competition:cardSeasonLabel(s.label,mode==='poster'?'Сезон':'ВХЛ'), home:home.name, away:away.name,
     place:city, zone:offset?'ЕКБ':'МСК', versus:'VS'
   })
   if(mode==='poster')return design
@@ -165,7 +166,20 @@ function applyCardChanges(base:CardDesign,patch:CardPatch,calendar:CardBox[]):Ca
   for(const key of Object.keys(copy.words)){
     const value=patch.words?.[key]
     if(key==='title'&&value==='Перед матчем'&&copy.words.subtitle)continue
+    if(key==='competition'&&copy.words.competition.startsWith('ВХЛ ')){
+      const old=value?.trim().match(/^ВХЛ\s*\/?\s*(\d{2}|\d{4})\/(\d{2})$/i)
+      const [start,end]=copy.words.competition.slice(4).split('-')
+      if(old&&start.endsWith(old[1])&&end?.endsWith(old[2]))continue
+    }
     if(typeof value==='string')copy.words[key]=value
+  }
+  if(copy.post?.mode==='attendance'){
+    const ranges=postRanges(copy)
+    if(!ranges.some(([key])=>key===copy.words.range)){
+      // Old drafts used offsets of 15 teams instead of the two attendance groups.
+      const old=copy.words.range
+      copy.words.range=copy.post.rows.length<=playoffPlaces?'full':old==='0'?'zone':old==='15'||old==='30'?'outside':'full'
+    }
   }
   if(patch.chance===null||typeof patch.chance==='number'&&patch.chance>=0&&patch.chance<=100)
     copy.chance=patch.chance

@@ -35,7 +35,7 @@ function publication(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageE
       color=key==='subtitle'?muted:ink
     }
     if(!league&&value==='Югра'&&(key==='home'||key==='away'))color=accent
-    cardText(c,upper?value.toUpperCase():value,x,y,h,max,color,weight,spacing,align)
+    cardText(c,upper?value.toUpperCase():value,x,y,h,max,color,weight,spacing,align,key==='competition'?'fit':false)
     hit(key,x-(align==='left'?0:align==='right'?max:max/2),y-h*.75-8,max,h*1.5+16)
   }
   function glow(x:number,y:number,r:number,color:string,opacity:number){
@@ -102,12 +102,17 @@ function publication(c:CardSurface,design:CardDesign,logos:Map<string,HTMLImageE
   if(league){
     const header=leagueHeader(c,logos,theme,28,12,86,110)
     if(stats){
-      leagueStripes(c,685,24,80,62,ice?'#cecece':'#bebebe')
+      if(night){
+        for(let i=0;i<3;i++){
+          const x=697+19*i
+          path('M'+x+' 73 l19 -37 h12 l-19 37 Z',['#696969','#aaaaaa',leagueWhite][i])
+        }
+      }else leagueStripes(c,685,24,80,62,ice?'#cecece':'#bebebe')
       return {targets,hit,rect,type,ring}
     }
-    type('brand',152,49,15,319,header.title,840,'left',true)
-    type('competition',759,49,15,276,header.sub,750,'right',true)
-    leagueStripes(c,152,79,607,12,ice?'#cccccc':'#999999')
+    type('brand',night?134:152,night?55:49,15,319,header.title,800,'left',true)
+    type('competition',759,night?55:49,14,276,header.sub,630,'right',true)
+    if(!night)leagueStripes(c,152,79,607,12,ice?'#cccccc':'#999999')
     if(!design.info)leaguePoster(c,design,logos,type,hit)
     return {targets,hit,rect,type,ring}
   }

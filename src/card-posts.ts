@@ -37,7 +37,7 @@ function postGroups(s:Season,mode:PostMode):CardGroup[]{
 }
 
 function postDefaults(s:Season,t:Team,mode:PostMode,group:CardGroup,offset:number):CardDesign{
-  const w:Record<string,string>={title:cardModes[mode],brand:'Хоккейная Югра',competition:'ВХЛ  /  '+s.label,
+  const w:Record<string,string>={title:cardModes[mode],brand:'Хоккейная Югра',competition:cardSeasonLabel(s.label,'ВХЛ'),
     subtitle:group.label,date:s.matches.length?postDay(s,s.matches[0]):s.label,note:'По данным ВХЛ',range:'full',sort:'0'}
   const post:LeaguePost={mode,rows:[],columns:[]}
   const design:CardDesign={club:t.name,theme:'ice',words:w,boxes:[],chance:null,image:'',showForm:false,post}
@@ -65,6 +65,8 @@ function postDefaults(s:Season,t:Team,mode:PostMode,group:CardGroup,offset:numbe
     w.title='Посещаемость'
     w.subtitle=group.label+' · домашние матчи'
     w.note='И — игры с данными о зрителях'
+    w.playoff='Зона плей-офф'
+    w.outside='Вне зоны плей-офф'
     const games=group.games as Game[]
     w.date=games.length?postDay(s,games.reduce((a,b)=>fixtureDay(s,a)>fixtureDay(s,b)?a:b)):s.label
     post.columns=['Клуб','И','Всего','Заполн.','В среднем']
@@ -94,44 +96,63 @@ function postDefaults(s:Season,t:Team,mode:PostMode,group:CardGroup,offset:numbe
 }
 
 const crowdOrders=['Средняя посещаемость','Всего зрителей','Заполняемость']
+const crowdColumn=(w:CardDesign['words'])=>[4,2,3][Number(w.sort)]
 const playoffPlaces=16
-function leagueStandings(design:CardDesign){
-  return design.channel==='league'&&design.post?.mode==='standings'&&design.post.rows.length>playoffPlaces
+function hasCrowdZones(design:CardDesign){
+  return design.post?.mode==='attendance'&&design.post.rows.length>playoffPlaces
 }
-function splitStandings(design:CardDesign){
-  return leagueStandings(design)&&design.words.range==='full'
+function canSplitTable(design:CardDesign){
+  const post=design.post
+  return design.channel==='league'&&!!post&&isCardTable(post.mode)&&post.rows.length>playoffPlaces
+}
+function splitTable(design:CardDesign){
+  return canSplitTable(design)&&design.words.range==='full'
 }
 function postRanges(design:CardDesign){
   const count=design.post!.rows.length
-  const options=leagueStandings(design)
+  const options=canSplitTable(design)
     ?[['full','Все клубы · две колонки'],['detail','Все клубы · подробно']]
     :[['full','Все клубы ('+count+')']]
   if(count>10)options.push(['top','Топ-10'])
+  if(design.post!.mode==='attendance'){
+    if(hasCrowdZones(design))options.push(['zone','Зона плей-офф · 1–16'],['outside','Вне плей-офф · 17–'+count])
+    return options
+  }
   if(count>15)for(let i=0;i<count;i+=15)options.push([String(i),'Места '+(i+1)+'–'+Math.min(count,i+15)])
   return options
+}
+function attendanceValue(row:PostRow,w:CardDesign['words']){
+  const metric=Number(w.sort),raw=row.sort![metric]
+  const label=w[row.id+'c'+crowdColumn(w)]
+  // Use the unrounded numbers from the protocols unless this field was edited.
+  if(label===(metric===2?arenaPercent(raw):crowdNumber(raw)))return raw
+  const value=label.replace(/\s/g,'').replace(',','.').replace(/%$/,'')
+  return value&&Number.isFinite(+value)?+value:-1
 }
 function postRows(design:CardDesign){
   const {mode,rows}=design.post!,w=design.words
   const sorted=[...rows]
   if(mode==='attendance'){
-    const metric=Number(w.sort)
-    sorted.sort((a,b)=>b.sort![metric]-a.sort![metric]||a.home.localeCompare(b.home,'ru'))
+    const values=new Map(rows.map(row=>[row,attendanceValue(row,w)]))
+    sorted.sort((a,b)=>values.get(b)!-values.get(a)!||a.home.localeCompare(b.home,'ru'))
   }
   const start=Number(w.range)||0
   const ranked=sorted.map((row,i)=>({...row,rank:mode==='standings'?w[row.id+'rank']:String(i+1)}))
+  if(w.range==='zone')return ranked.slice(0,playoffPlaces)
+  if(w.range==='outside')return ranked.slice(playoffPlaces)
   if(w.range==='top')return ranked.slice(0,10)
   if(w.range==='full'||w.range==='detail'||start>=rows.length)return ranked
   return ranked.slice(start,start+15)
 }
-function postHeight(design:CardDesign){
-  if(splitStandings(design))return 800
-  const n=postRows(design).length
-  return Math.max(1000,268+n*(isCardTable(design.post!.mode)?46:88))
+function postHeight(design:CardDesign,rows=postRows(design)){
+  if(splitTable(design))return 800
+  const bands=hasCrowdZones(design)?(rows.length>playoffPlaces?2:1):0
+  return Math.max(1000,268+bands*38+rows.length*(isCardTable(design.post!.mode)?46:88))
 }
 
 function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageElement>){
   const {words:w,theme}=d,post=d.post!,mode=post.mode
-  const rows=postRows(d),height=postHeight(d)
+  const rows=postRows(d),height=postHeight(d,rows)
   const league=d.channel==='league',table=isCardTable(mode),crowd=mode==='attendance'
   const light=theme==='ice',bold=theme==='pulse'
   const colors=channelPalette(d,logos.get('Югра'))
@@ -147,27 +168,31 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
   }
   function text(key:string,x:number,y:number,size:number,width:number,color=ink,weight=670,align:CanvasTextAlign='center',upper=false){
     const value=w[key]||''
-    cardText(c,upper?value.toUpperCase():value,x,y,size,width,color,weight,0,align)
+    const fit=key==='date'||key==='competition'
+    cardText(c,upper?value.toUpperCase():value,x,y,size,width,color,weight,0,align,fit?'fit':false)
     targets.push({key,x:x-(align==='left'?0:align==='right'?width:width/2),y:y-size,width,height:size*2})
   }
-  if(splitStandings(d)){
+  if(splitTable(d)){
     // Both halves use the same baseline grid, even when the last rows on the right are empty.
-    const body=light?'#ebebeb':bold?'#232323':'#1c1c1c'
     const paper=light||bold
     const rowInk=paper?leagueBlack:leagueWhite
-    const rowFill=paper?leagueWhite:'#303030'
+    const rowFill=paper?leagueWhite:'#343434'
     const qualified=paper?'#242424':leagueWhite
     const outside=paper?'#d1d1d1':'#545454'
     const caption=light?'#505050':'#d7d7d7'
     const radius=bold?0:7
-    rect(0,0,800,800,body)
+    if(paper)rect(0,0,800,800,light?'#ebebeb':'#232323')
+    else graphiteBackground(c,800)
     const header=leagueHeader(c,logos,theme,19,8,97,113)
     text('title',152,44,32,396,header.title,0,'left',true)
-    text('date',776,44,23,202,header.title,820,'right',true)
+    text('date',776,44,17,208,header.title,680,'right')
     text('subtitle',153,85,13,394,header.sub,630,'left')
-    text('competition',776,85,13,202,header.sub,690,'right')
+    text('competition',776,85,12,208,header.sub,590,'right')
     const top=151,bottom=738
     const step=(bottom-top)/Math.max(playoffPlaces,rows.length-playoffPlaces)
+    const main=crowd?crowdColumn(w):5
+    const gamesX=crowd?250:289,metricX=crowd?319:339,metricWidth=crowd?84:43
+    const divider=crowd?228:264
     for(const [col,x] of [24,410].entries()){
       const left=col===0
       const group=left?rows.slice(0,playoffPlaces):rows.slice(playoffPlaces)
@@ -175,18 +200,19 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
       const statInk=left?rowFill:rowInk
       cardText(c,'№',x+21,133,11,30,caption,720)
       text('col0',x+79,133,11,175,caption,770,'left',true)
-      text('col1',x+289,133,12,43,caption,820)
-      text('col5',x+339,133,12,43,caption,820)
+      text('col1',x+gamesX,133,12,40,caption,760)
+      text('col'+main,x+metricX,133,crowd?10:12,metricWidth,caption,760)
       group.forEach((r,j)=>{
         const y=top+step*(j+.5)
         const size=Math.min(step*.42,16)
         rect(x,y-step/2+2,366,step-4,rowFill,radius)
-        rect(x+264,y-step/2+2,102,step-4,fill,radius)
-        text(r.id+'rank',x+21,y,size*.9,31,paper?'#494949':'#cccccc',750)
+        rect(x+divider,y-step/2+2,366-divider,step-4,fill,radius)
+        if(crowd)cardText(c,r.rank,x+21,y,size*.9,31,paper?'#494949':'#cccccc',750)
+        else text(r.id+'rank',x+21,y,size*.9,31,paper?'#494949':'#cccccc',750)
         cardCrest(c,logos,r.home,x+55,y,Math.min(29,step-6),!paper)
-        text(r.id+'c0',x+79,y,size*.94,176,rowInk,bold?0:810,'left',true)
-        text(r.id+'c1',x+289,y,size,43,statInk,610)
-        text(r.id+'c5',x+339,y,size,43,statInk,870)
+        text(r.id+'c0',x+79,y,size*(crowd?.86:.94),divider-88,rowInk,bold?0:780,'left',true)
+        text(r.id+'c1',x+gamesX,y,crowd?size*.85:size,40,statInk,590)
+        text(r.id+'c'+main,x+metricX,y,crowd?size*.93:size,metricWidth,statInk,820)
       })
     }
     // With 30 teams the key fits under the right column. With 32 it moves into the footer.
@@ -201,10 +227,10 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
     rect(24,746,752,1,light?'#bebebe':'#555555')
     if(keyInColumn){
       text('brand',24,772,14,320,ink,820,'left',true)
-      text('shortNote',776,772,12,320,caption,650,'right')
+      text(crowd?'note':'shortNote',776,772,12,365,caption,620,'right')
     }else{
       text('brand',776,763,12,320,ink,820,'right',true)
-      text('shortNote',776,784,10,320,caption,650,'right')
+      text(crowd?'note':'shortNote',776,784,10,345,caption,620,'right')
     }
     return targets
   }
@@ -213,8 +239,8 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
     const header=leagueHeader(c,logos,theme,22,12,135,159)
     text('title',190,65,41,571,header.title,0,'left',true)
     text('subtitle',192,119,15,346,header.sub,730,'left')
-    text('date',762,119,15,199,header.title,780,'right')
-    if(!light)leagueStripes(c,0,152,800,8,'#aaaaaa')
+    text('date',762,119,15,206,header.title,660,'right')
+    if(bold)leagueStripes(c,0,152,800,8,'#aaaaaa')
   }else{
     rect(0,0,800,height,light?'#f8fcfb':bold?'#01283c':'#002b36')
     const g=c.createLinearGradient(0,0,800,156)
@@ -231,19 +257,27 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
     text('subtitle',40,133,14,711,'#d7f0eb',580,'left')
   }
   if(table){
-    const by=crowd?Number(w.sort):0
     const columns=crowd?[118,394,489,605,724]:[118,391,458,518,613,730]
     const widths=crowd?[232,50,106,100,109]:[231,48,48,48,110,58]
-    const main=crowd?[4,2,3][by]:5
+    const main=crowd?crowdColumn(w):5
     const top=211
-    const step=Math.min(71,(height-top-64)/Math.max(1,rows.length))
-    const y0=top+Math.max(0,(height-top-64-step*rows.length)/2)
+    const band=hasCrowdZones(d)?38:0
+    const space=height-top-64-band*(rows.length>playoffPlaces?2:1)
+    const step=Math.min(71,space/Math.max(1,rows.length))
+    let y0=top+Math.max(0,(space-step*rows.length)/2)
     if(!rows.length)cardText(c,'Нет данных о посещаемости',400,503,24,687,muted)
     rect(26,top-1,748,1,line)
     cardText(c,'№',53,186,13,39,muted,690)
     columns.forEach((x,i)=>text('col'+i,x,186,13,widths[i],i===main?accent:muted,760,i?'center':'left',league))
     rows.forEach((r,j)=>{
-      const y=y0+step*(j+.5),active=!league&&r.home==='Югра'
+      if(band&&(j===0||+r.rank===playoffPlaces+1)){
+        const key=+r.rank<=playoffPlaces?'playoff':'outside'
+        rect(22,y0+2,756,band-4,light?'#11111112':'#ffffff21',5)
+        text(key,38,y0+band/2,13,710,ink,770,'left',true)
+        y0+=band
+      }
+      const y=y0+step/2,active=!league&&r.home==='Югра'
+      y0+=step
       const bright=active?'#ffffff':ink,small=active?'#d4ffeb':muted
       const mark=league?reverse:active?'#92ffd2':accent
       const size=Math.min(step*.34,18)
@@ -296,14 +330,15 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
 
 function postCaption(design:CardDesign){
   const w=design.words,{mode,columns}=design.post!
-  const lines=postRows(design).map(row=>{
+  const lines=postRows(design).map((row,i)=>{
     const values=columns.map((_,i)=>w[row.id+'c'+i])
     const [home,away,score,tag]=values
     if(mode==='standings')return row.rank+'. '+home+' · '+values[5]+' '+plural(+values[5],'очко','очка','очков')+
       ' · '+values[1]+' '+plural(+values[1],'игра','игры','игр')
     if(mode==='attendance'){
-      const index=[4,2,3][Number(w.sort)]
-      return row.rank+'. '+home+' · '+values[index]
+      const zone=hasCrowdZones(design)&&(i===0||+row.rank===playoffPlaces+1)
+        ?w[+row.rank<=playoffPlaces?'playoff':'outside']:''
+      return (zone?(i?'\n':'')+zone+'\n':'')+row.rank+'. '+home+' · '+values[crowdColumn(w)]
     }
     const match=home+' — '+away
     return (mode==='results'?match+'   '+score:score+'   '+match)+(tag?' '+tag:'')

@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises'
 const seasons=JSON.parse(await readFile('dist/league.json','utf8')).seasons
 const [s]=seasons
 const yugra=s.teams.find(t=>t.name==='Югра')
+const tournament='ВХЛ '+s.label.slice(0,4)+'-'+(+s.label.slice(0,4)+1)
 const url=mode=>new URL('../dist/index.html#cards/'+s.id+'/'+yugra?.code+'/'+mode,import.meta.url).href
 const field=(p,k)=>p.locator('[data-key="'+k+'"]')
 const ready=async p=>{
@@ -30,6 +31,7 @@ test('Каналы сохраняют свои тексты и стили, ло�
   await page.goto(url('standings/all/ice/yugra'))
   await ready(page)
   await expect(field(page,'brand')).toHaveValue('Хоккейная Югра')
+  await expect(field(page,'competition')).toHaveValue(tournament)
   expect(await colorCount(page,0,0,800,104)).toBeGreaterThan(10000)
   await expect(rows(page)).toHaveCount(s.teams.length)
   const rank=yugra.all.rank
@@ -133,6 +135,8 @@ test('Посещаемость из протоколов, выбор месяц�
   await page.goto(url('attendance/season/ice/league'))
   await ready(page)
   await neutralHeader(page)
+  await expect(page.locator('#card-canvas')).toHaveAttribute('height','1600')
+  await expect(field(page,'competition')).toHaveValue(tournament)
   const games=s.matches.filter(g=>g.home===yugra.name&&!g.technical&&Number.isInteger(g.attendance))
   const total=games.reduce((sum,g)=>sum+g.attendance,0)
   const id='r'+yugra.code+'c'
@@ -153,6 +157,80 @@ test('Посещаемость из протоколов, выбор месяц�
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
   }
   await expect(page.locator('#card-alert')).toBeEmpty()
+})
+
+test('Зоны посещаемости зависят только от рейтинга выбранного показателя и правок',async({page})=>{
+  await page.goto(url('attendance/season/aurora/league'))
+  await ready(page)
+  const range=page.locator('#post-range')
+  const caption=page.locator('.post-caption textarea')
+  const ids=()=>rows(page).evaluateAll(list=>list.map(d=>d.id.slice('edit-row-r'.length)))
+  const totals=s.teams.map(t=>{
+    const games=s.matches.filter(g=>g.home===t.name&&!g.technical&&Number.isInteger(g.attendance))
+    return {code:t.code,name:t.name,total:games.reduce((sum,g)=>sum+g.attendance,0),games:games.length}
+  }).filter(t=>t.games).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'ru'))
+  const order=totals.map(t=>t.code)
+  await page.locator('#post-sort').selectOption('1')
+  await ready(page)
+  expect(await ids()).toEqual(order)
+  await expect(caption).toHaveValue(/Зона плей-офф\n1\..*[\s\S]*Вне зоны плей-офф\n17\./)
+  await range.selectOption('zone')
+  await ready(page)
+  expect(await ids()).toEqual(order.slice(0,16))
+  await expect(caption).not.toHaveValue(/Вне зоны/)
+  await range.selectOption('outside')
+  await ready(page)
+  expect(await ids()).toEqual(order.slice(16))
+  await expect(caption).toHaveValue(/Вне зоны плей-офф\n17\./)
+  await range.selectOption('detail')
+  await ready(page)
+  expect(await ids()).toEqual(order)
+  expect(Number(await page.locator('#card-canvas').getAttribute('height'))).toBeGreaterThan(1600)
+  await range.selectOption('full')
+  await ready(page)
+  const last=order.at(-1)
+  await page.locator('#edit-row-r'+last+' summary').click()
+  await field(page,'r'+last+'c2').fill('9 999 999')
+  await field(page,'r'+last+'c2').blur()
+  await ready(page)
+  expect((await ids())[0]).toBe(last)
+  await page.locator('#post-sort').selectOption('0')
+  await ready(page)
+  const average=totals.sort((a,b)=>b.total/b.games-a.total/a.games||a.name.localeCompare(b.name,'ru'))
+  expect(await ids()).toEqual(average.map(t=>t.code))
+  await channel(page,'yugra')
+  await range.selectOption('outside')
+  await ready(page)
+  expect(await ids()).toEqual(average.slice(16).map(t=>t.code))
+})
+
+test('В «Графите» есть шкала пропущенных шайб, преимущество у меньшего значения',async({page})=>{
+  await page.goto(url('stats'))
+  await ready(page)
+  await channel(page,'league')
+  await page.locator('[data-theme=aurora]').click()
+  await ready(page)
+  await page.locator('#edit-stats summary').click()
+  const sample=async(a,b)=>{
+    await field(page,'home5').fill(a)
+    await field(page,'away5').fill(b)
+    await ready(page)
+    return page.locator('#card-canvas').evaluate(c=>{
+      const ctx=c.getContext('2d')
+      return [[230,709],[570,709],[58,691],[678,691]].map(([x,y])=>ctx.getImageData(x*2,y*2,1,1).data[0])
+    })
+  }
+  const home=await sample('60','90'),away=await sample('90','60')
+  expect(home[0]).toBeGreaterThan(home[1])
+  expect(home[2]).toBeGreaterThan(home[3])
+  expect(away[0]).toBeLessThan(away[1])
+  expect(away[2]).toBeLessThan(away[3])
+  const tie=await sample('70','70')
+  expect(tie[0]).toBe(tie[1])
+  expect(tie[0]).toBeGreaterThan(100)
+  const zero=await sample('0','7')
+  expect(zero[2]).toBeGreaterThan(zero[3])
+  expect((await sample('—','50'))[0]).toBeLessThan(100)
 })
 
 test('Итоги дня и календарь всей лиги, редактирование и часовые пояса',async({page})=>{
@@ -190,6 +268,7 @@ test('Оба канала работают с сериями, афишей, ст
     const before=await pixels(page)
     await channel(page,'league')
     expect(await pixels(page)).not.toBe(before)
+    if(!['poster','info'].includes(mode))await expect(field(page,'competition')).toHaveValue(tournament)
     await neutralHeader(page)
     await expect(field(page,'brand')).toHaveValue('Лучшая лига мира')
     if(!['home','away'].includes(mode)){

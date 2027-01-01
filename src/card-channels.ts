@@ -35,6 +35,18 @@ function leagueStripes(c:CardSurface,x:number,y:number,width:number,h:number,col
   }
   c.restore()
 }
+function graphiteBackground(c:CardSurface,height:number){
+  const field=c.createLinearGradient(0,0,800,height)
+  field.addColorStop(0,'#383838')
+  field.addColorStop(.42,'#202020')
+  field.addColorStop(1,'#141414')
+  c.fillStyle=field
+  c.fillRect(0,0,800,height)
+  c.save()
+  c.fillStyle='#ffffff05'
+  c.fill(new Path2D('M460 0 H810 L110 740 H-240 Z M855 0 H890 L190 740 H155 Z'))
+  c.restore()
+}
 function leagueHeader(c:CardSurface,logos:Map<string,HTMLImageElement>,theme:CardTheme,
   x:number,y:number,size:number,height:number){
   const light=theme==='ice'
@@ -57,14 +69,22 @@ function leagueHeader(c:CardSurface,logos:Map<string,HTMLImageElement>,theme:Car
     }
   }else if(theme==='pulse'){
     leagueStripes(c,0,0,800,height,'#ffffff0d')
+  }else{
+    const sheen=c.createLinearGradient(0,0,800,0)
+    sheen.addColorStop(0,'#ffffff10')
+    sheen.addColorStop(.5,'#ffffff44')
+    sheen.addColorStop(1,'#ffffff10')
+    c.fillStyle=sheen
+    c.fillRect(24,height-1,752,1)
   }
   const mark=logos.get('@league')
   if(mark)c.drawImage(mark,x,y,size,size)
   return {title:light?leagueBlack:leagueWhite,sub:light?'#555555':'#d7d7d7'}
 }
 function leagueBackground(c:CardSurface,theme:CardTheme,height:number){
+  if(theme==='aurora')return graphiteBackground(c,height)
   const light=theme==='ice',bold=theme==='pulse'
-  c.fillStyle=light?'#fafafa':bold?'#303030':'#222222'
+  c.fillStyle=light?'#fafafa':'#303030'
   c.fillRect(0,0,800,height)
   c.save()
   c.strokeStyle=light?'#1313130b':'#ffffff09'
@@ -119,7 +139,8 @@ function leagueSeries(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEleme
   const targets:CardTarget[]=[]
   const type=(key:string,x:number,y:number,size:number,width:number,color:string,align:CanvasTextAlign='center',index?:number)=>{
     const text=index==null?w[key]:boxes[index][key as keyof CardBox]
-    cardText(c,text.toUpperCase(),x,y,size,width,color,size>=24?0:780,0,align)
+    const season=key==='competition'
+    cardText(c,text.toUpperCase(),x,y,size,width,color,season?640:size>=24?0:780,0,align,season?'fit':false)
     targets.push({key,index,x:x-(align==='left'?0:align==='right'?width:width/2),y:y-size,width,height:2*size})
   }
   leagueBackground(c,'ice',height)
