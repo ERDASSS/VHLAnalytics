@@ -6,6 +6,9 @@ import { collectPlayers, news } from './club-data.mjs'
 import { positions } from './positions.mjs'
 import { collectPlayoffs, playoffId } from './playoffs.mjs'
 import { collectReports } from './reports.mjs'
+import { calendarVideos } from './goal-video.mjs'
+
+const videoKeys=new Map()
 
 const source = 'https://vhlru.ru'
 const path = 'data/league.json'
@@ -23,7 +26,11 @@ async function get(url, image = false) {
     try {
       const response = await fetch(target, { signal: AbortSignal.timeout(30000), redirect: 'error' })
       if (!response.ok) throw Error(`${target} — HTTP ${response.status}`)
-      if (!image) return load(await response.text())
+      if (!image) {
+        const $=load(await response.text())
+        if(target.pathname.startsWith('/calendar/'))calendarVideos($,videoKeys)
+        return $
+      }
       const buffer = Buffer.from(await response.arrayBuffer())
       assert.equal(buffer.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', String(target))
       return buffer
@@ -172,7 +179,7 @@ for (const s of seasons) {
   })))continue
   s.playoffs=await collectPlayoffs(async path=>{await delay(260);return get(path)},id,s)
 }
-await collectReports(seasons,process.argv.includes('--all'))
+await collectReports(seasons,process.argv.includes('--all'),undefined,videoKeys)
 const namesInLeague = new Set(seasons.flatMap(s=>s.teams.map(t=>t.name)))
 const articles = await news(get,namesInLeague,process.argv.includes('--all') ? {} : cached?.articles)
 await writeFile(path + '.tmp', JSON.stringify({ updated: new Date().toISOString(), seasons, articles }))

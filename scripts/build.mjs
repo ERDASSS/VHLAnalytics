@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib'
 import { compileFunction } from 'node:vm'
 import { readAttendance,applyAttendance } from './attendance.mjs'
 import { assignArena } from './arenas.mjs'
-import { attachReports } from './reports.mjs'
+import { attachReports,videoIndex } from './reports.mjs'
 import { attachPeriods } from './periods.mjs'
 const font = 'node_modules/@fontsource-variable/inter/'
 const data = JSON.parse(await readFile('data/league.json', 'utf8'))
@@ -16,13 +16,17 @@ function withLogos(season) {
   return season
 }
 const attendance=await readAttendance()
+const videos=await videoIndex()
 async function attachSeasonData(s){
   if(!s.playoffs){
     try{s.playoffs=JSON.parse(await readFile('data/playoffs/'+s.id+'.json','utf8'))}
     catch(e){if(e.code!=='ENOENT')throw e}
   }
   applyAttendance(s,attendance)
-  for(const game of [...s.matches,...s.playoffs?.matches??[]])assignArena(game)
+  for(const game of [...s.matches,...s.playoffs?.matches??[]]){
+    assignArena(game)
+    if(!game.technical&&videos[game.game])game.goalVideo=videos[game.game]
+  }
 }
 await attachReports(data.seasons)
 const portraits = JSON.parse(await readFile('data/portraits.json','utf8'))
@@ -77,7 +81,7 @@ for(const file of (await readdir('data/archive')).sort()){
   const rosters=[...teams,...(season.playoffs?.teams??[])]
   catalog.push({id,label,start,end:start+block.length-1,clubs:teams.map(t=>t.name),ids:[...new Set(rosters.flatMap(t=>t.players.map(p=>Number(p.id))))]})
 }
-const clubScripts = await Promise.all(['dynamics','league','preview','review','calendar','attendance','opponents','forecast','schedule','seasons','players','profile','situations','archive','records','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','card-channels','card-posts','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
+const clubScripts = await Promise.all(['dynamics','league','preview','goal-video','review','calendar','attendance','opponents','forecast','schedule','seasons','players','profile','situations','archive','records','playoffs','period-feed','card-data','card-draw','card-series','card-portrait','card-publication','card-info','card-periods','card-channels','card-posts','cards','club'].map(file=>readFile(`out-tsc/${file}.js`,'utf8')))
 // Embed the supplied vector mark so offline canvas exports stay readable.
 clubScripts.unshift('window.leagueMark="data:image/svg+xml;base64,'+await readFile('logo/luchshaya-liga-mira.svg','base64')+'"')
 const clubJS=[model,'window.archiveIndex='+JSON.stringify(catalog),'window.faceIndex='+JSON.stringify(faceIndex),...clubScripts].join('\n;\n')

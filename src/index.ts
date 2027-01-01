@@ -6,7 +6,7 @@ type Team = Record<Venue, Stats> & {
   power: Record<'pp'|'ppGoals'|'ppRate'|'ppLost'|'pk'|'pkLost'|'pkRate'|'pkGoals', number>
 }
 type Goal = [signedPeriod:number,seconds:number,kind:'eq'|'pp'|'sh'|'ps'|'other']
-type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, time?:string, goals?:Goal[], technical?:string, periods?:PeriodReport, attendance?:number, arena?:{name:string,seats:number,population:number}, round?:number}
+type Game = {day: string, home: string, away: string, a: number, b: number, extra: string, game?: string, time?:string, goals?:Goal[], technical?:string, periods?:PeriodReport, attendance?:number, goalVideo?:GoalVideo, arena?:{name:string,seats:number,population:number}, round?:number}
 type Fixture = Pick<Game,'day'|'home'|'away'|'game'|'round'> & {time:string}
 type Season = {id: string, label: string, teams: Team[], matches: Game[], upcoming:Fixture[], days:string[], forecast?:ForecastSnapshot,winPoints?:number,playoffs?:Playoffs}
 const maximum=(item:Season|Team)=>item.winPoints??2
@@ -17,6 +17,7 @@ const el = <T extends HTMLElement = HTMLElement>(q: string) => document.querySel
 const each = (q: string, fn: (item: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(q).forEach(fn)
 const escapeHtml = (s: string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paths: Record<string,string> = {
+  play:'M7 4v16l13-8z',
   picture:'M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1Zm-1 14 5-5 4 4 4-5 5 5M9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
   undo:'M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12',
   reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',

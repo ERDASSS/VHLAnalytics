@@ -75,18 +75,22 @@ function reviewStats(m:Game,key:string,plays?:ScoringPlay[]){
 function goalTimeline(m:Game,key:string,plays?:ScoringPlay[]){
   let a=0,b=0
   const strength={eq:'В равных составах',pp:'В большинстве',sh:'В меньшинстве',ps:'Штрафной бросок',other:''}
-  function event(home:boolean,clock:string,players:string[],kind:string,score:string){
+  function event(home:boolean,clock:string,players:string[],kind:string,score:string,replay=''){
     const team=home?m.home:m.away
+    const info=[clock,team,players[0]].filter(Boolean).map(h).join(' · ')
+    const title=`Смотреть гол ${score} · ${info}`
     return `<li class="goal-event ${home?'home':'away'}">
       <time>${clock}</time><b>${score}</b>
       <div><strong>${h(players[0]||team)}</strong>
         <small>${[players.length?team:'',kind].filter(Boolean).map(s=>h(s)).join(' · ')}</small>
-        ${players.length>1?`<small>Пас · ${h(players.slice(1).join(', '))}</small>`:''}</div></li>`
+        ${players.length>1?`<small>Пас · ${h(players.slice(1).join(', '))}</small>`:''}</div>
+      ${replay?`<a class="goal-replay" href="${replay}" target="_blank" rel="noopener noreferrer"
+        aria-haspopup="dialog" aria-label="${title}" title="${title}" data-score="${score}" data-info="${info}">${icon('play')}<span>Видео</span></a>`:''}</li>`
   }
   const lines=plays?.map(({goal:[side,seconds,type],players})=>{
     if(side>0)a++
     else b++
-    return {part:playPeriod(side),html:event(side>0,goalClock(seconds),players,strength[type],a+':'+b)}
+    return {part:playPeriod(side),html:event(side>0,goalClock(seconds),players,strength[type],a+':'+b,goalReplay(m,a,b,side,seconds))}
   })
   const groups=(key==='all'?reviewPeriods(m):[key]).map(part=>{
     const events=lines?.filter(e=>e.part===part)
@@ -185,6 +189,12 @@ function matchReview(m:Game,back:string){
   if(m.technical)return
   const picker=el('#review-parts'),status=el('.review-message')
   const stats=el('.review-stats'),timeline=el('.goal-timeline'),leaders=el('.review-leaders')
+  timeline.onclick=e=>{
+    const link=(e.target as Element).closest<HTMLAnchorElement>('.goal-replay')
+    if(!link||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+    e.preventDefault()
+    openGoalPlayer(timeline,link)
+  }
   let key='all'
   function render(){
     const plays=reviewPlays(m)
@@ -209,6 +219,9 @@ function matchReview(m:Game,back:string){
     show()
   }
   render()
+  if(m.goalVideo?.url&&!m.goalVideo.markers)void loadGoalMarkers(m).then(changed=>{
+    if(changed&&timeline.isConnected)timeline.innerHTML=goalTimeline(m,key,reviewPlays(m))
+  })
   if(m.periods?.final&&m.periods.scoring)return
   status.hidden=false
   async function load(){

@@ -1,4 +1,5 @@
 import {audience,readAttendance,applyAttendance} from './attendance.mjs'
+import {collectGoalVideos,savedVideos} from './goal-video.mjs'
 import {assignArena,collectArena} from './arenas.mjs'
 import { load } from 'cheerio'
 import { readFile,writeFile,rename,mkdir } from 'node:fs/promises'
@@ -76,7 +77,12 @@ export async function attachReports(seasons) {
   }
 }
 
-export async function collectReports(seasons,backfill=false,archiveCache) {
+export async function videoIndex(){
+  const recent=await read(defaultCache)
+  return {...recent.videos,...savedVideos}
+}
+
+export async function collectReports(seasons,backfill=false,archiveCache,videoKeys) {
   await mkdir('tmp',{recursive:true})
   const cache=archiveCache??defaultCache
   const saved=archiveCache?{}:await read(file)
@@ -135,7 +141,8 @@ export async function collectReports(seasons,backfill=false,archiveCache) {
     }
   }
   await Promise.all(Array.from({length:3},worker))
-  if(done) await save()
+  const videoChanged=!archiveCache&&await collectGoalVideos(seasons[0],videoKeys,recent)
+  if(done||videoChanged) await save()
   if(archiveCache){
     for(const s of seasons) for(const m of s.matches){
       if(validGoals(m,recent[m.game])) m.goals=recent[m.game]
