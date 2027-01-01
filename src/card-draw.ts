@@ -69,7 +69,7 @@ function cardCrest(c:CardSurface,logos:Map<string,HTMLImageElement>,name:string,
     c.shadowBlur=6
     c.shadowOffsetY=3
     // Dark single-colour logos need a light outline on the night background.
-    if(dark&&['Динамо-Алтай','Молот','ХК Тамбов','Металлург','Торос','Динамо СПб','Челмет','ЦСК ВВС'].includes(name)){
+    if(dark&&['Динамо-Алтай','Молот','ХК Тамбов','Металлург','Торос','Динамо СПб','Челмет','ЦСК ВВС','Торпедо-Горький'].includes(name)){
       c.shadowColor='#ffffff'
       c.shadowBlur=4
       c.shadowOffsetY=0

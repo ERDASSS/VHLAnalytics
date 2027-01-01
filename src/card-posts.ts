@@ -118,7 +118,13 @@ function postRanges(design:CardDesign){
     if(hasCrowdZones(design))options.push(['zone','Зона плей-офф · 1–16'],['outside','Вне плей-офф · 17–'+count])
     return options
   }
-  if(count>15)for(let i=0;i<count;i+=15)options.push([String(i),'Места '+(i+1)+'–'+Math.min(count,i+15)])
+  if(count>15){
+    // Two equal exports for 30 or 32 teams. Preserve a previously saved 15-team slice.
+    const half=Math.ceil(count/2)
+    options.push(['0','Места 1–'+half],[String(half),'Места '+(half+1)+'–'+count])
+    const old=Number(design.words.range)
+    if((old===15||old===30)&&old<count&&old!==half)options.push([String(old),'Места '+(old+1)+'–'+Math.min(count,old+15)])
+  }
   return options
 }
 function attendanceValue(row:PostRow,w:CardDesign['words']){
@@ -142,7 +148,8 @@ function postRows(design:CardDesign){
   if(w.range==='outside')return ranked.slice(playoffPlaces)
   if(w.range==='top')return ranked.slice(0,10)
   if(w.range==='full'||w.range==='detail'||start>=rows.length)return ranked
-  return ranked.slice(start,start+15)
+  const half=Math.ceil(rows.length/2)
+  return ranked.slice(start,start+(start===0||start===half?half:15))
 }
 function postHeight(design:CardDesign,rows=postRows(design)){
   if(splitTable(design))return 800
@@ -168,8 +175,8 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
   }
   function text(key:string,x:number,y:number,size:number,width:number,color=ink,weight=670,align:CanvasTextAlign='center',upper=false){
     const value=w[key]||''
-    const fit=key==='date'||key==='competition'
-    cardText(c,upper?value.toUpperCase():value,x,y,size,width,color,weight,0,align,fit?'fit':false)
+    // Fit by font size, keeping the typeface's original proportions in every cell.
+    cardText(c,upper?value.toUpperCase():value,x,y,size,width,color,weight,0,align,'fit')
     targets.push({key,x:x-(align==='left'?0:align==='right'?width:width/2),y:y-size,width,height:size*2})
   }
   if(splitTable(d)){
@@ -184,34 +191,39 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
     if(paper)rect(0,0,800,800,light?'#ebebeb':'#232323')
     else graphiteBackground(c,800)
     const header=leagueHeader(c,logos,theme,19,8,97,113)
-    text('title',152,44,32,396,header.title,0,'left',true)
-    text('date',776,44,17,208,header.title,680,'right')
-    text('subtitle',153,85,13,394,header.sub,630,'left')
-    text('competition',776,85,12,208,header.sub,590,'right')
+    const titleX=light?147:128
+    text('title',titleX,42,28,548-titleX,header.title,820,'left',bold)
+    text('date',776,42,16,210,header.title,670,'right')
+    text('subtitle',titleX+1,83,13,547-titleX,header.sub,560,'left')
+    text('competition',776,83,12,210,header.sub,570,'right')
     const top=151,bottom=738
     const step=(bottom-top)/Math.max(playoffPlaces,rows.length-playoffPlaces)
     const main=crowd?crowdColumn(w):5
-    const gamesX=crowd?250:289,metricX=crowd?319:339,metricWidth=crowd?84:43
-    const divider=crowd?228:264
+    const gamesX=crowd?255:287,metricX=crowd?321:338,metricWidth=crowd?81:48
+    const divider=crowd?235:264
+    const nameX=73,nameWidth=divider-nameX-8
     for(const [col,x] of [24,410].entries()){
       const left=col===0
       const group=left?rows.slice(0,playoffPlaces):rows.slice(playoffPlaces)
       const fill=left?qualified:outside
       const statInk=left?rowFill:rowInk
-      cardText(c,'№',x+21,133,11,30,caption,720)
-      text('col0',x+79,133,11,175,caption,770,'left',true)
-      text('col1',x+gamesX,133,12,40,caption,760)
-      text('col'+main,x+metricX,133,crowd?10:12,metricWidth,caption,760)
+      cardText(c,'№',x+19,133,11,30,caption,680)
+      text('col0',x+nameX,133,11,nameWidth,caption,700,'left',true)
+      text('col1',x+gamesX,133,12,38,caption,750)
+      text('col'+main,x+metricX,133,crowd?11:12,metricWidth,caption,750)
       group.forEach((r,j)=>{
         const y=top+step*(j+.5)
         const size=Math.min(step*.42,16)
         rect(x,y-step/2+2,366,step-4,rowFill,radius)
         rect(x+divider,y-step/2+2,366-divider,step-4,fill,radius)
-        if(crowd)cardText(c,r.rank,x+21,y,size*.9,31,paper?'#494949':'#cccccc',750)
-        else text(r.id+'rank',x+21,y,size*.9,31,paper?'#494949':'#cccccc',750)
-        cardCrest(c,logos,r.home,x+55,y,Math.min(29,step-6),!paper)
-        text(r.id+'c0',x+79,y,size*(crowd?.86:.94),divider-88,rowInk,bold?0:780,'left',true)
-        text(r.id+'c1',x+gamesX,y,crowd?size*.85:size,40,statInk,590)
+        const rankInk=paper?'#555555':'#c8c8c8'
+        if(crowd)cardText(c,r.rank,x+19,y,size*.86,31,rankInk,660)
+        else text(r.id+'rank',x+19,y,size*.86,31,rankInk,660)
+        cardCrest(c,logos,r.home,x+52,y,Math.min(28,step-7),!paper)
+        targets.push({key:r.id+'c0',x:x+35,y:y-step/2,width:nameX-35,height:step})
+        text(r.id+'c0',x+nameX,y-1,size*.94,nameWidth,rowInk,bold?775:700,'left')
+        rect(x+(crowd?275:310),y-9,1,18,statInk+'35')
+        text(r.id+'c1',x+gamesX,y,size*.87,38,statInk,560)
         text(r.id+'c'+main,x+metricX,y,crowd?size*.93:size,metricWidth,statInk,820)
       })
     }
@@ -221,9 +233,9 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
     const x=keyInColumn?410:24
     if(bold)rect(x-1,y-10,20,20,leagueWhite,5)
     rect(x,y-9,18,18,qualified,4)
-    text('playoff',x+26,y,11,131,ink,740,'left',true)
+    text('playoff',x+26,y,12,130,ink,650,'left')
     rect(x+165,y-9,18,18,outside,4)
-    text('outside',x+191,y,11,175,ink,740,'left',true)
+    text('outside',x+191,y,12,175,ink,650,'left')
     rect(24,746,752,1,light?'#bebebe':'#555555')
     if(keyInColumn){
       text('brand',24,772,14,320,ink,820,'left',true)
@@ -237,9 +249,9 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
   if(league){
     leagueBackground(c,theme,height)
     const header=leagueHeader(c,logos,theme,22,12,135,159)
-    text('title',190,65,41,571,header.title,0,'left',true)
-    text('subtitle',192,119,15,346,header.sub,730,'left')
-    text('date',762,119,15,206,header.title,660,'right')
+    text('title',190,63,table?36:41,571,header.title,table?820:0,'left',bold||!table)
+    text('subtitle',192,117,15,346,header.sub,620,'left')
+    text('date',762,117,15,206,header.title,660,'right')
     if(bold)leagueStripes(c,0,152,800,8,'#aaaaaa')
   }else{
     rect(0,0,800,height,light?'#f8fcfb':bold?'#01283c':'#002b36')
@@ -257,8 +269,8 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
     text('subtitle',40,133,14,711,'#d7f0eb',580,'left')
   }
   if(table){
-    const columns=crowd?[118,394,489,605,724]:[118,391,458,518,613,730]
-    const widths=crowd?[232,50,106,100,109]:[231,48,48,48,110,58]
+    const columns=crowd?[121,373,462,589,716]:[121,380,441,500,606,726]
+    const widths=crowd?[221,43,112,112,118]:[224,48,48,48,136,68]
     const main=crowd?crowdColumn(w):5
     const top=211
     const band=hasCrowdZones(d)?38:0
@@ -268,7 +280,7 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
     if(!rows.length)cardText(c,'Нет данных о посещаемости',400,503,24,687,muted)
     rect(26,top-1,748,1,line)
     cardText(c,'№',53,186,13,39,muted,690)
-    columns.forEach((x,i)=>text('col'+i,x,186,13,widths[i],i===main?accent:muted,760,i?'center':'left',league))
+    columns.forEach((x,i)=>text('col'+i,x,186,13,widths[i],i===main?accent:muted,720,i?'center':'left',league&&!crowd))
     rows.forEach((r,j)=>{
       if(band&&(j===0||+r.rank===playoffPlaces+1)){
         const key=+r.rank<=playoffPlaces?'playoff':'outside'
@@ -285,12 +297,13 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
         rect(22,y-step/2+1,756,step-2,'#006745',7)
         rect(22,y-step/2+6,5,step-12,'#50edaf',2)
       }else if(j%2===0)rect(22,y-step/2+1,756,step-2,light?'#09252909':'#ffffff0a',league?0:7)
-      if(league)rect(columns[main]-widths[main]/2-3,y-step/2+1,widths[main]+6,step-2,ink)
+      if(league)rect(columns[main]-widths[main]/2-3,y-step/2+2,widths[main]+6,step-4,ink,4)
       if(!crowd)text(r.id+'rank',53,y,size*.9,38,small,730)
       else cardText(c,r.rank,53,y,size*.9,38,small,730)
       cardCrest(c,logos,r.home,92,y,Math.min(38,step-9),active||!light)
+      targets.push({key:r.id+'c0',x:72,y:y-step/2,width:49,height:step})
       columns.forEach((x,i)=>text(r.id+'c'+i,x,y,i===main?size+1:size,widths[i],
-        i===main?mark:bright,i===main?860:i?570:760,i?'center':'left',league&&!i))
+        i===main?mark:bright,i===main?820:i?570:700,i?'center':'left'))
       if(!crowd&&r.rank===String(playoffPlaces)&&j<rows.length-1)rect(24,y+step/2-1,752,2,league?ink:'#12b97a')
     })
   }else{
@@ -322,9 +335,15 @@ function drawLeaguePost(c:CardSurface,d:CardDesign,logos:Map<string,HTMLImageEle
     })
   }
   rect(38,height-63,724,1,line)
-  text(league?'brand':'competition',38,height-34,13,245,accent,770,'left',league)
-  if(league)text('competition',761,height-34,13,189,muted,690,'right')
-  text('note',league?422:762,height-34,12,league?299:455,muted,570,league?'center':'right')
+  if(league&&table){
+    text('brand',38,height-45,12,242,accent,770,'left',true)
+    text('competition',38,height-22,11,242,muted,570,'left')
+    text('note',762,height-34,12,465,muted,570,'right')
+  }else{
+    text(league?'brand':'competition',38,height-34,13,245,accent,770,'left',league)
+    if(league)text('competition',761,height-34,13,189,muted,690,'right')
+    text('note',league?422:762,height-34,12,league?299:455,muted,570,league?'center':'right')
+  }
   return targets
 }
 

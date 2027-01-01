@@ -131,6 +131,84 @@ test('Лига — две колонки с границей после 16-го 
   }
 })
 
+test('Буквы в таблицах сохраняют пропорции при смене темы, формата и сезона',async({page})=>{
+  await page.goto(url('standings/all/aurora/league'))
+  await ready(page)
+  const report=await page.evaluate(async()=>{
+    const errors=[]
+    let strings=0
+    const original=CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText=function(value,...args){
+      if(this.canvas.width===1600){
+        const {a,d}=this.getTransform()
+        if(Math.abs(a-d)>.0001)errors.push(value)
+        strings++
+      }
+      return original.call(this,value,...args)
+    }
+    try{
+      for(const s of seasons){
+        const team=s.teams.find(t=>t.name==='Югра')
+        for(const mode of ['standings','attendance']){
+          const group=postGroups(s,mode)[0]
+          const design=forChannel(postDefaults(s,team,mode,group,0),'league')
+          for(const theme of ['ice','aurora','pulse']){
+            design.theme=theme
+            await makeCard(mode,design,s)
+          }
+          design.words.range='detail'
+          design.words.title+=' за весь регулярный чемпионат'
+          await makeCard(mode,design,s)
+          await makeCard(mode,forChannel(design,'yugra'),s)
+        }
+      }
+    }finally{CanvasRenderingContext2D.prototype.fillText=original}
+    return {strings,errors}
+  })
+  expect(report.strings).toBeGreaterThan(1000)
+  expect(report.errors).toEqual([])
+})
+
+test('По эмблеме открывается название, а столбец игр доступен в обеих половинах',async({page})=>{
+  await page.setViewportSize({width:390,height:900})
+  await page.goto(url('attendance/season/aurora/league'))
+  await ready(page)
+  const canvas=page.locator('#card-canvas')
+  const {width}=await canvas.boundingBox()
+  const click=(x,y)=>canvas.click({position:{x:x*width/800,y:y*width/800}})
+  for(const x of [279,665]){
+    await click(x,133)
+    await expect(field(page,'col1')).toBeFocused()
+  }
+  await click(76,169)
+  const first=rows(page).first()
+  const team=first.locator('input[data-key$=c0]')
+  await expect(team).toBeFocused()
+  await team.fill('Клуб с длинным названием')
+  await expect(first.locator('summary')).toContainText('Клуб с длинным названием')
+  await expect(page.locator('.post-caption textarea')).toHaveValue(/Клуб с длинным названием/)
+  await page.reload()
+  await ready(page)
+  await expect(first.locator('summary')).toContainText('Клуб с длинным названием')
+})
+
+test('Две выгрузки турнирной таблицы охватывают все клубы обоих сезонов без повторов',async({page})=>{
+  for(const s of seasons){
+    const team=s.teams.find(t=>t.name==='Югра')
+    await page.goto(new URL('../dist/index.html#cards/'+s.id+'/'+team.code+'/standings/all/aurora/league',import.meta.url).href)
+    await ready(page)
+    const range=page.locator('#post-range')
+    const ids=()=>rows(page).evaluateAll(list=>list.map(d=>d.id))
+    const all=await ids()
+    await range.selectOption('0')
+    const first=await ids()
+    await range.selectOption(String(first.length))
+    const second=await ids()
+    expect(first.length).toBe(second.length)
+    expect([...first,...second]).toEqual(all)
+  }
+})
+
 test('Посещаемость из протоколов, выбор месяца, места, сортировка и мобильный экран',async({page})=>{
   await page.goto(url('attendance/season/ice/league'))
   await ready(page)

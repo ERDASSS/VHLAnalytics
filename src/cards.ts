@@ -377,6 +377,11 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     return section('text',move?'Изменение расписания':'Текст карточки',content,true)+
       section('illustration',move?'Фон':'Изображение',w.portrait?portraitOptions(design):photo+crop,true)+section('signatures','Подписи',header)
   }
+  function postRowLabel(row:PostRow&{rank:string}){
+    const w=design.words
+    const home=w[row.id+'c0']
+    return row.away?home+' — '+w[row.id+'c1']:row.rank+'. '+home
+  }
   function renderPost(){
     const {mode,columns}=design.post!
     const w=design.words,table=isCardTable(mode)
@@ -401,8 +406,7 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
     const headings=table?section('columns','Названия столбцов',
       '<div class="edit-pair">'+visible.map(i=>input('col'+i,columns[i])).join('')+'</div>'):''
     const lines=postRows(design).map(r=>{
-      const label=table?r.rank+'. '+r.home:r.home+' — '+r.away
-      return section('row-'+r.id,h(label),'<div class="edit-pair">'+
+      return section('row-'+r.id,'<span>'+h(postRowLabel(r))+'</span>','<div class="edit-pair">'+
         (mode==='standings'?input(r.id+'rank','Место'):'')+
         cells.map(i=>input(r.id+'c'+i,columns[i])).join('')+'</div>')
     }).join('')
@@ -478,6 +482,12 @@ function cardsPage(root:HTMLElement,code='',kind='',id=''){
           line.querySelector('b')!.textContent=displayText(boxLabel(box))
           line.querySelector('small')!.textContent=box.time
         }
+      }
+      if(post&&(key.endsWith('c0')||key.endsWith('c1')||key.endsWith('rank'))){
+        const section=node.closest('details')
+        const title=section?.querySelector('summary span')
+        const row=postRows(design).find(r=>section?.id==='edit-row-'+r.id)
+        if(row&&title)title.textContent=displayText(postRowLabel(row))
       }
       if(node instanceof HTMLSelectElement)renderFields()
       update()
