@@ -120,7 +120,9 @@ function matchPreview(t:Team,key:string) {
   // Links made before the league assigned an ID must survive the next update.
   const sameMatch=(g:Meeting)=>g.game===key || calendarKey(t,g)===key
   const m=upcoming(t).find(sameMatch)
-  const back=`<a class="back" href="${clubHref(t,'games')}">← Матчи клуба «${h(t.name)}»</a>`
+  const back=calendarMatchReturn?.match===location.hash?
+    `<a class="back" href="${escapeHtml(calendarMatchReturn.href)}">← К календарю лиги</a>`:
+    `<a class="back" href="${clubHref(t,'games')}">← Матчи клуба «${h(t.name)}»</a>`
   const title=el('#club-title')
   title.innerHTML=back+'<h1>Превью матча</h1>'
   if(!m) {

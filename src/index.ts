@@ -326,7 +326,7 @@ function navigate(page: string) {
     location.hash = 'cards/' + season.id + (activeTeam ? '/' + activeTeam.code : '')
     return
   }
-  if (page === 'leaders' || page === 'analytics') {
+  if (page === 'leaders' || page === 'analytics' || page === 'calendar') {
     location.hash = page==='leaders'?leaderHref(season,location.hash.startsWith('#playoffs/')||!!playerRoute()?.post):page+'/'+season.id
     return
   }

@@ -86,3 +86,77 @@
   .cal-summary {gap:9px;font-size:11px}
   .game-calendar .club-controls select {font-size:11px}
 }
+
+/* League calendar */
+.league-calendar {display:grid;grid-template-columns: minmax(350px,40%) minmax(0,1fr);align-items:start;gap:18px;font-variant-numeric:tabular-nums}
+.lc-filters,.lc-empty {grid-column:1/-1}
+.lc-filters .map-jump {margin-left:auto;min-height:38px;border-radius:8px;padding:0 12px;background:var(--surface);border:1px solid var(--input)}
+.lc-filters .map-jump:hover {background:var(--soft);border-color:var(--green)}
+.lc-empty {text-align:center}
+.league-calendar .cal-nav {justify-content:space-between}
+#lc-prev svg,#lc-before svg {transform:rotate(90deg)}
+#lc-next svg,#lc-after svg {transform:rotate(-90deg)}
+#lc-month,.lc-heading h2 {margin:0;font-size:19px;letter-spacing:-.4px;font-weight:720;text-align:center}
+#lc-month {color:var(--ink);background:var(--surface);min-width:170px}
+.lc-month .cal-week {margin-top:18px}
+.lc-month .cal-grid>* {height:61px;min-height:0}
+.lc-month .cal-grid span,.lc-month .cal-grid button {display:flex;flex-direction:column;align-items:center;background:var(--surface);gap:3px;padding-top:7px;justify-content:flex-start;font-weight:650;font-size:15px}
+.lc-month .cal-grid span {color:var(--muted);font-weight:450}
+.lc-month .cal-grid b {min-width:25px;padding:1px 5px;font-size:11px;line-height:16px;border-radius:6px;color:var(--green);background:var(--soft)}
+.lc-month .cal-grid .future b {color:var(--blue);background:var(--tint)}
+.lc-month .cal-grid .mixed b {background:linear-gradient(110deg,var(--soft) 50%,var(--tint) 50%);color:var(--text)}
+.lc-month .cal-grid [aria-current] {outline:2px solid var(--green);outline-offset:-2px}
+.lc-month .cal-grid button:hover {background:var(--soft)}
+.lc-month .cal-grid button[aria-pressed=true] {background:var(--action);color:white}
+.lc-month .cal-grid button[aria-pressed=true] b {background:white;color:var(--action)}
+.lc-legend {display:flex;align-items:center;justify-content:space-between;font-size:12px;margin-top:16px;color:var(--sub);gap:6px;flex-wrap:wrap}
+.lc-legend strong {color:var(--ink);font-size:13px}
+.lc-legend span:before {display:inline-block;content:'';margin-right:5px;width:8px;height:8px;border-radius:50%;background:var(--green)}
+.lc-legend span:last-child:before {background:var(--blue)}
+.lc-heading {padding:17px 22px;text-align:center}
+.lc-heading small {color:var(--sub);font-size:12px}
+.lc-game {display:grid;grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr);align-items:center;position:relative;padding:14px 32px;border-top:1px solid var(--line);font-size:15px;white-space:normal;font-weight:550;color:var(--text)}
+.lc-game:hover,.lc-game:focus-visible {background:var(--soft)}
+.lc-game svg {width:15px;position:absolute;right:11px;color:var(--muted)}
+.lc-game:not([target]) svg {transform:rotate(-90deg)}
+.lc-side {display:flex;align-items:center;justify-content:flex-end;gap:11px;overflow-wrap:anywhere;line-height:1.25;text-align:right}
+.lc-side:last-of-type {flex-direction:row-reverse;text-align:left}
+.lc-winner {font-weight:750;color:var(--ink)}
+.lc-score {display:grid;justify-items:center;line-height:1.25;text-align:center;gap:2px;color:var(--blue)}
+.lc-score b {font-weight:760;font-size:18px}
+.lc-score small {font-size:11px;color:var(--sub)}
+.review-link .lc-score {color:var(--ink)}
+.review-link .lc-score b {border-radius:8px;background:var(--soft);padding:4px 10px}
+@media(max-width:980px){
+  .league-calendar {gap:12px}
+  .lc-month.box,.lc-heading {padding:15px}
+  .lc-game {grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);padding:14px 19px;font-size:13px}
+  .lc-side {gap:5px}
+  .lc-side .logo {width:29px;height:29px}
+  .lc-game svg {right:3px}
+  .lc-score b {font-size:16px}
+  .lc-heading h2,#lc-month {font-size:17px}
+}
+@media(max-width:760px){
+  .league-calendar {grid-template-columns:minmax(0,1fr)}
+  .lc-filters {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .lc-filters select {width:100%;padding-inline:6px}
+  .lc-filters .map-jump {margin:0;font-size:12px;padding:0 4px}
+  .lc-filters button:nth-child(3) {grid-column:1/-1}
+  .lc-month.box,.lc-heading {padding:12px}
+  .lc-month .cal-week {margin-top:10px}
+  .lc-month .cal-week span {padding:5px 0}
+  .lc-month .cal-grid>* {height:46px}
+  .lc-month .cal-grid span,.lc-month .cal-grid button {gap:0;padding-top:3px;font-size:13px}
+  .lc-legend {margin-top:9px}
+}
+@media(max-width:480px){
+  .lc-game {padding:13px 15px;grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr);font-size:12px}
+  .lc-side,.lc-side:last-of-type {flex-direction:column-reverse;text-align:center;justify-content:flex-end;align-self:stretch}
+  .lc-game svg {right:2px;width:12px}
+  .lc-side .logo {width:32px;height:32px}
+  .lc-legend,.lc-legend strong,.lc-heading small {font-size:11px}
+  .lc-filters .map-jump {font-size:11px;gap:4px}
+  .lc-heading h2 {font-size:15px}
+  .lc-heading button {width:32px;flex:none}
+}

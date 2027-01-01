@@ -70,8 +70,9 @@ function changeClubSeason(next:Season) {
 }
 function routeClub() {
   const [route,id,code,section,game] = location.hash.split('/')
-  const cards=route==='#cards',playoffs=route==='#playoffs'
-  const next = cards&&!id?seasons[0]:seasons.find(s=>s.id===id)
+  const cards=route==='#cards',playoffs=route==='#playoffs',calendar=route==='#calendar'
+  if(calendarMatchReturn?.match!==location.hash)calendarMatchReturn=undefined
+  const next = (cards||calendar)&&!id?seasons[0]:seasons.find(s=>s.id===id)
   const forecast=route==='#forecast', schedule=route==='#schedule'
   const advanced=route==='#advanced',profile=route==='#player'
   if(next&&playoffs&&section==='players'){
@@ -80,9 +81,9 @@ function routeClub() {
     return
   }
   const players=next&&playerRoute(next)
-  if (next && (playoffs || cards || players || forecast || schedule || route==='#analytics')) {
+  if (next && (calendar || playoffs || cards || players || forecast || schedule || route==='#analytics')) {
     const analytics=forecast||schedule||route==='#analytics'
-    const title=playoffs?'Плей-офф ВХЛ':cards?'Карточки':profile?'Профиль игрока':advanced?(code==='goalies'?'Аналитика вратарей':'Полевые за 60 минут'):
+    const title=calendar?'Календарь ВХЛ':playoffs?'Плей-офф ВХЛ':cards?'Карточки':profile?'Профиль игрока':advanced?(code==='goalies'?'Аналитика вратарей':'Полевые за 60 минут'):
       schedule?'Сложность календаря':forecast?(next.upcoming.length?'Прогноз таблицы':'Итоги сезона'):analytics?'Аналитика лиги':'Лидеры лиги'
     leaveClub()
     if (season !== next) pair = [0,1]
@@ -90,12 +91,12 @@ function routeClub() {
     select.value = seasonOption(next)
     document.title = `${title} · ${season.label} | Хоккейная Югра`
     each('#league-title,#listing,#comparison,#leaders',node=>node.hidden=true)
-    highlightView(playoffs?'clubs':cards?'cards':analytics?'analytics':'leaders')
+    highlightView(calendar?'calendar':playoffs?'clubs':cards?'cards':analytics?'analytics':'leaders')
     el('#club-title').hidden = clubPage.hidden = false
-    const caption=players?stageSwitch(players.href(season,false),players.href(season,true),players.post):
+    const caption=calendar?'<p class="league-caption">Хозяева указаны первыми · Время московское</p>':players?stageSwitch(players.href(season,false),players.href(season,true),players.post):
       `<p class="league-caption">Регулярный чемпионат · ${season.teams.length} ${plural(season.teams.length,'клуб','клуба','клубов')}</p>`
     el('#club-title').innerHTML = `<h1>${title}</h1>${caption}`
-    el<HTMLAnchorElement>('#source').href = players?playerSource(season,players.post,players.team):
+    el<HTMLAnchorElement>('#source').href = calendar?`https://vhlru.ru/calendar/${season.id}/0/`:players?playerSource(season,players.post,players.team):
       `https://vhlru.ru/stats/${analytics?'teams':'players'}/${season.id}/`
     if(players){
       const {post,team,rival}=players
@@ -116,6 +117,7 @@ function routeClub() {
       else if(advanced) advancedPage(clubPage,code==='goalies',team,post)
       else statsPage(team??null,clubPage,post)
     }
+    else if(calendar) leagueCalendar(clubPage,code)
     else if(playoffs) playoffPage(clubPage,code)
     else if(cards) cardsPage(clubPage,code,section,game)
     else if(schedule) schedulePage(clubPage,code,section)

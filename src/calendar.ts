@@ -14,6 +14,12 @@ function calendarAbbreviation(t:Team){
     'Торпедо-Горький':'ТГН','Горняк-УГМК':'ГОР','Динамо Бшх':'ДБШ','Динамо Тв':'ДТВ'}
   return codes[name]??name.slice(0,3).toUpperCase()
 }
+function calendarTarget(t:Team,m:Meeting){
+  if('a' in m||!m.round)return `href="${gameHref(t,m)}"`
+  if(!m.game)return `href="${playoffHref(season,t)}"`
+  return `href="https://online.vhlru.ru/online/${m.game}.html" target="_blank" rel="noopener noreferrer"`
+}
+
 function calendarGame(t:Team,m:Meeting,day:number){
   const home=m.home===t.name,played='a' in m
   const rival=season.teams.find(team=>team.name===(home?m.away:m.home))!
@@ -24,11 +30,8 @@ function calendarGame(t:Team,m:Meeting,day:number){
   const band=played?'':scheduleBand(rival)
   const label=[m.day,place,rival.name,outcome,value,played?m.extra:m.time?'МСК':'',stageLabel(m),
     !played&&rival.all.rank?rival.all.rank+'-е место':'',action].filter(Boolean).join(' · ')
-  const external=!played&&m.round&&m.game
-  const url=external?'https://online.vhlru.ru/online/'+m.game+'.html':
-    !played&&m.round?playoffHref(season,t):gameHref(t,m)
   return `<a class="match-line cal-game ${home?'home':'away'} ${played?'review-link':band+(m.round?'':' preview-link')}"
-      href="${url}" ${external?'target="_blank" rel="noopener noreferrer"':''} aria-label="${h(label)}" title="${h(label)}">
+      ${calendarTarget(t,m)} aria-label="${h(label)}" title="${h(label)}">
     <span class="cal-date">${day}<span class="cal-place">${place}</span></span>
     <span class="cal-rival">${logo(rival)}<span class="cal-full">${h(rival.name)}</span><span class="cal-short">${h(calendarAbbreviation(rival))}</span></span>
     <span class="cal-result">${played?'':'<i></i>'}<b class="${played?(won(t,m)?'positive':'negative'):''}">${h(value)}</b>${played&&m.extra?`<span>${h(m.extra)}</span>`:''}</span>
@@ -36,29 +39,36 @@ function calendarGame(t:Team,m:Meeting,day:number){
   </a>`
 }
 
-function calendarGrid(t:Team,key:string,rows:Meeting[],today:number){
+const calendarWeek=()=>'<div class="cal-week">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<span>'+d+'</span>').join('')+'</div>'
+const moscowDay=()=>Math.floor((Date.now()+3*3600000)/dayMs)
+
+function calendarCells(key:string,cell:(day:number,date:number,iso:string)=>string){
   const first=new Date(key+'-01T00:00Z')
   const offset=(first.getUTCDay()+6)%7
   const end=new Date(first)
   end.setUTCMonth(end.getUTCMonth()+1,0)
   const days=end.getUTCDate()
+  const slots=Math.ceil((days+offset)/7)*7
+  return Array.from({length:slots},(_,i)=>{
+    const day=i-offset+1
+    if(day<1||day>days)return '<div class="cal-blank" aria-hidden="true"></div>'
+    return cell(day,first.getTime()/dayMs+day-1,key+'-'+String(day).padStart(2,'0'))
+  }).join('')
+}
+
+function calendarGrid(t:Team,key:string,rows:Meeting[],today:number){
   const byDay=new Map<number,Meeting[]>()
   for(const g of rows){
     const date=fixtureDay(season,g)
     if(!byDay.has(date))byDay.set(date,[])
     byDay.get(date)!.push(g)
   }
-  const slots=Math.ceil((days+offset)/7)*7
-  return `<div class="cal-grid" data-month="${key}" hidden>${Array.from({length:slots},(_,i)=>{
-    const day=i-offset+1
-    if(day<1||day>days)return '<div class="cal-blank" aria-hidden="true"></div>'
-    const date=first.getTime()/dayMs+day-1
+  return `<div class="cal-grid" data-month="${key}" hidden>${calendarCells(key,(day,date,iso)=>{
     const games=byDay.get(date)
-    const iso=key+'-'+String(day).padStart(2,'0')
     return `<div class="cal-cell" data-day="${iso}" ${date===today?'aria-current="date"':''}>
       ${games?games.map(g=>calendarGame(t,g,day)).join(''):`<time datetime="${iso}">${day}</time>`}
     </div>`
-  }).join('')}</div>`
+  })}</div>`
 }
 
 function gamesPage(t:Team,root:HTMLElement,initialMonth?:string){
@@ -66,7 +76,7 @@ function gamesPage(t:Team,root:HTMLElement,initialMonth?:string){
   const future=[...upcoming(t),...(season.playoffs?.upcoming.filter(g=>g.home===t.name||g.away===t.name)??[])]
   const saved=calendarReturn?.team===t?calendarReturn:undefined
   calendarReturn=undefined
-  const today=Math.floor((Date.now()+3*3600000)/dayMs)
+  const today=moscowDay()
   root.innerHTML=`<article class="panel box game-calendar">
     <div class="box-title"><h2>Календарь матчей</h2>
       ${future.length?`<a href="${scheduleHref(t)}">Сложность календаря →</a>`:''}
@@ -86,7 +96,7 @@ function gamesPage(t:Team,root:HTMLElement,initialMonth?:string){
     </div>
     <div id="matches">
       <div class="cal-summary" role="status"></div>
-      <div class="cal-week">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>`<span>${d}</span>`).join('')}</div>
+      ${calendarWeek()}
       <div class="cal-months"></div>
       <div class="cal-footer"><small>Счёт со стороны клуба «${h(t.name)}». Время по Москве. Нажмите на игру для подробностей.</small>${scheduleLegend()}</div>
     </div>

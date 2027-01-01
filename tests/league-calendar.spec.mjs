@@ -1,0 +1,93 @@
+import {test,expect} from '@playwright/test'
+import {readFile} from 'node:fs/promises'
+
+const index=new URL('../dist/index.html',import.meta.url).href
+const {seasons}=JSON.parse(await readFile('dist/league.json','utf8'))
+const current=seasons.find(s=>s.id==='1430')
+test.beforeEach(async({page})=>{
+  await page.route('https://**',route=>route.abort())
+  await page.clock.setFixedTime(new Date('2026-12-28T22:30:00Z'))
+})
+
+test('Главное меню открывает игровой день по Москве, ссылки и фильтры восстанавливаются',async({page})=>{
+  await page.goto(index)
+  const calendar=page.getByRole('button',{name:'Календарь лиги'})
+  await calendar.click()
+  await expect(calendar).toHaveAttribute('aria-pressed','true')
+  await expect(page).toHaveURL(/#calendar\/1430\/2026-12-29$/)
+  const day=page.locator('.lc-month [aria-current=date]')
+  await expect(day).toHaveAttribute('aria-pressed','true')
+  const count=current.matches.filter(m=>m.day==='29 декабря').length
+  await expect(day.locator('b')).toHaveText(String(count))
+  await expect(page.locator('.lc-game')).toHaveCount(count)
+  await page.locator('#lc-team').selectOption({label:'Югра'})
+  await page.locator('#lc-status').selectOption('played')
+  await expect(page.locator('.lc-game')).toHaveCount(1)
+  await expect(page.locator('.lc-game .lc-side')).toHaveText(['Югра','ХК Норильск'])
+  await expect(page.locator('.lc-score b')).toHaveText('6:2')
+  const link=page.url()
+  await page.reload()
+  await expect(page.locator('#lc-team')).toHaveValue('15540')
+  await page.locator('.lc-game').click()
+  await expect(page.locator('.review-score>b')).toHaveText('6:2')
+  await page.getByRole('link',{name:'← К календарю лиги'}).click()
+  await expect(page).toHaveURL(link)
+  await expect(page.locator('#lc-status')).toHaveValue('played')
+  await expect(page.locator('.lc-game')).toHaveCount(1)
+  await page.locator('[data-view="clubs"]').click()
+  await expect(page.locator('#listing')).toBeVisible()
+})
+
+test('Стрелки пропускают дни без матчей, время игр отсортировано, открывается превью',async({page})=>{
+  await page.goto(index+'#calendar/1430/2026-12-29')
+  await page.locator('#lc-after').click()
+  await expect(page).toHaveURL(/\/2027-01-06$/)
+  await expect(page.locator('#lc-month')).toHaveValue('2027-01')
+  await page.locator('#lc-before').click()
+  await expect(page.locator('#lc-month')).toHaveValue('2026-12')
+  await page.locator('#lc-next').click()
+  await expect(page.locator('.lc-heading')).toContainText('6 января')
+  await page.locator('#lc-prev').click()
+  await page.locator('[data-day="2026-12-29"]').click()
+  await expect(page.locator('.lc-heading')).toContainText('29 декабря')
+  if(!current.upcoming.length)return
+  await page.locator('#lc-status').selectOption('future')
+  await expect(page.locator('.lc-game').first()).toHaveClass(/preview-link/)
+  const times=await page.locator('.lc-score b').allTextContents()
+  expect(times).toEqual([...times].sort())
+  await page.locator('.lc-game').first().click()
+  await expect(page.locator('#club-title h1')).toHaveText('Превью матча')
+  await page.goBack()
+  await expect(page.locator('#lc-status')).toHaveValue('future')
+})
+
+test('Этапы, финал, пустой отбор и первый архивный сезон',async({page})=>{
+  await page.goto(index+'#calendar/1374/2026-05-26?stage=playoffs')
+  await expect(page.locator('.lc-heading')).toContainText('Финал')
+  await expect(page.locator('#lc-after')).toBeDisabled()
+  await expect(page.locator('.lc-game')).toHaveAttribute('href',/\/901974$/)
+  await page.locator('#lc-stage').selectOption('regular')
+  await expect(page.locator('.lc-heading')).toContainText('Регулярный чемпионат')
+  await page.locator('#lc-status').selectOption('future')
+  await expect(page.locator('.lc-empty')).toBeVisible()
+  await expect(page.locator('.lc-game')).toHaveCount(0)
+  await page.locator('.lc-empty button').click()
+  await expect(page.locator('.lc-game')).toBeVisible()
+  await page.locator('#season').selectOption({index:await page.locator('#season option').count()-1})
+  await expect(page).toHaveURL(/#calendar\/189\/2011-04-20$/)
+  await expect(page.locator('.lc-game')).toHaveAttribute('href',/\/30767$/)
+  await page.locator('#lc-month').selectOption({index:0})
+  await expect(page.locator('#lc-prev')).toBeDisabled()
+  await expect(page.locator('#lc-before')).toBeDisabled()
+})
+
+test('Календарь и меню помещаются в окно, включая тёмную тему',async({page})=>{
+  await page.goto(index+'#calendar/1374/2026-05-26?stage=playoffs')
+  await page.locator('#theme').click()
+  await expect(page.locator('.lc-game')).toBeVisible()
+  for(const width of [320,360,375,390,550,760,761,851,901,952,1021,1121,1271,1351,1441]){
+    await page.setViewportSize({width,height:760})
+    const excess=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.bar,.lc-game,.lc-month,.lc-filters')].map(e=>e.scrollWidth-e.clientWidth))
+    expect(Math.max(...excess),'width '+width).toBeLessThanOrEqual(1)
+  }
+})
